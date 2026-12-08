@@ -412,7 +412,6 @@ def build(lang: int) -> dict:
             "abort": {"not_loaded": migrate[4], "yaml_active": migrate[5]},
         },
     }
-    issues["migrate_yaml_entities"]["description"] = migrate[1]
     return {
         "config": {
             "step": steps,

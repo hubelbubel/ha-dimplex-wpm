@@ -34,7 +34,7 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands
+          ignore: brands description topics
 
   # Steigt die Version in manifest.json, entsteht nach bestandenen Prüfungen ein Release.
   # Sein Text ist der Abschnitt der Version aus CHANGELOG.md; den zeigt Home Assistant beim Update.

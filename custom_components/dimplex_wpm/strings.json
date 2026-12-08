@@ -489,8 +489,7 @@
           "not_loaded": "The integration is not loaded.",
           "yaml_active": "The YAML package is still running. Remove the file and restart first."
         }
-      },
-      "description": "The entity registry still contains entries from the former YAML package."
+      }
     }
   }
 }
