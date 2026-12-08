@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import functools
 import http.server
-import shutil
 from pathlib import Path
+import shutil
 import sys
 import threading
 
