@@ -39,4 +39,5 @@ class DimplexBinarySensor(DimplexEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        return self.device_value
+        value = self.device_value
+        return None if value is None else bool(value)

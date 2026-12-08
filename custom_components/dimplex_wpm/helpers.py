@@ -30,6 +30,5 @@ def create_modbus_params(data: Mapping[str, Any]) -> ModbusSerialParams | Modbus
 def overrides_from_options(options: Mapping[str, Any]) -> dict[str, Override]:
     """Die vom Nutzer gespeicherten Adress- und Faktoränderungen."""
     return {
-        key: Override.from_dict(value)
-        for key, value in (options.get(CONF_OVERRIDES) or {}).items()
+        key: Override.from_dict(value) for key, value in (options.get(CONF_OVERRIDES) or {}).items()
     }

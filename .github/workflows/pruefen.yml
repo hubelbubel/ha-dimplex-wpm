@@ -15,6 +15,9 @@ jobs:
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
       - run: pytest tests -q
+      - run: ruff check custom_components tests dev
+      - run: ruff format --check custom_components
+      - run: mypy
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -37,6 +40,8 @@ jobs:
           ignore: brands description topics
 
   # Steigt die Version in manifest.json, entsteht nach bestandenen Prüfungen ein Release.
+  # Versionen mit „b“ (etwa 0.2.0b1) werden Vorabversionen: HACS bietet sie nur an,
+  # wenn beim Repository „Beta-Versionen anzeigen“ eingeschaltet ist.
   # Sein Text ist der Abschnitt der Version aus CHANGELOG.md; den zeigt Home Assistant beim Update.
   release:
     name: Release für neue Version
@@ -60,5 +65,7 @@ jobs:
           if gh release view "$version" >/dev/null 2>&1; then
             gh release edit "$version" --notes-file notes.md
           else
-            gh release create "$version" --target "$GITHUB_SHA" --title "Dimplex Wärmepumpe $version" --notes-file notes.md
+            pre=""
+            case "$version" in *b*|*rc*) pre="--prerelease" ;; esac
+            gh release create "$version" $pre --target "$GITHUB_SHA" --title "Dimplex Wärmepumpe $version" --notes-file notes.md
           fi

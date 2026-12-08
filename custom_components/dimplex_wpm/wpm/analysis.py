@@ -96,9 +96,7 @@ def find_candidates(
             scaled = round(signed * scale, 3)
             deviation = round(abs(scaled - target), 3)
             if deviation <= tolerance:
-                found.append(
-                    Candidate(address, value, scale, scaled, deviation, used.get(address))
-                )
+                found.append(Candidate(address, value, scale, scaled, deviation, used.get(address)))
     found.sort(key=lambda c: (c.deviation, c.scale, c.address))
     return found
 
@@ -155,9 +153,14 @@ def findings(
                 out.append(Finding("invalid_raw", point.key, {"raw": first}))
             elif first == 0:
                 out.append(Finding("zero", point.key))
-        if point.kind == "enum" and isinstance(words, list) and words and words[0] is not None:
-            if values.get(point.key) is None:
-                out.append(Finding("unknown_code", point.key, {"code": words[0]}))
+        if (
+            point.kind == "enum"
+            and isinstance(words, list)
+            and words
+            and words[0] is not None
+            and values.get(point.key) is None
+        ):
+            out.append(Finding("unknown_code", point.key, {"code": words[0]}))
 
     outdoor = values.get("outdoor_temperature")
     if outdoor is not None and not -40 <= outdoor <= 50:
@@ -172,7 +175,9 @@ def findings(
     if values.get("compressor_1") is False and (heat or 0) > 0:
         out.append(Finding("power_without_compressor", "heating_power", {"value": heat}))
 
-    heat_total = (values.get("heat_energy_heating") or 0) + (values.get("heat_energy_hot_water") or 0)
+    heat_total = (values.get("heat_energy_heating") or 0) + (
+        values.get("heat_energy_hot_water") or 0
+    )
     other = values.get("environmental_energy")
     if heat_total and other:
         ratio = round(heat_total / other, 2)
@@ -181,9 +186,7 @@ def findings(
                 Finding("environmental_like_electric", "environmental_energy", {"ratio": ratio})
             )
         elif ratio < SPF_MIN:
-            out.append(
-                Finding("environmental_low_ratio", "environmental_energy", {"ratio": ratio})
-            )
+            out.append(Finding("environmental_low_ratio", "environmental_energy", {"ratio": ratio}))
 
     if values.get("status") == "heating" and values.get("cooling_pump_m17") is True:
         out.append(Finding("cooling_pump_while_heating", "cooling_pump_m17"))

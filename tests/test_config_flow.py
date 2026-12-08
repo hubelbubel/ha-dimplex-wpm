@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_TYPE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from modbus_connection import ModbusConnectionError
 from modbus_connection.mock import MockModbusUnit
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.dimplex_wpm.const import (
@@ -118,3 +118,34 @@ async def test_verbindung_aendern_scheitert(
     result = await hass.config_entries.flow.async_configure(result["flow_id"], LINK)
     assert result["errors"] == {"base": "cannot_connect"}
     assert loaded.data[CONF_TYPE] == TYPE_TCP
+
+
+async def test_optionen_ohne_aenderungen(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    result = await hass.config_entries.options.async_init(loaded.entry_id)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_overrides"
+
+
+async def test_optionen_setzen_aenderung_zurueck(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    from custom_components.dimplex_wpm.const import CONF_OVERRIDES
+
+    await hass.config.async_update(language="de")
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={CONF_OVERRIDES: {"regenerative_temperature": {"address": 23}}}
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "58.3"
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"reset": ["regenerative_temperature"]}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_OVERRIDES] == {}
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "0.0"

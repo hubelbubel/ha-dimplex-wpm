@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Mapping
+import logging
 from typing import Any
 
-import probatio
 from homeassistant.components.modbus import async_get_temporary_unit
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_TYPE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -20,9 +25,11 @@ from homeassistant.helpers.selector import (
     TextSelector,
 )
 from modbus_connection import ModbusError
+import probatio
 
 from .const import (
     CONF_BAUDRATE,
+    CONF_OVERRIDES,
     CONF_UNIT_ID,
     DEFAULT_BAUDRATE,
     DEFAULT_PORT,
@@ -33,7 +40,7 @@ from .const import (
     TYPE_TCP,
 )
 from .helpers import create_modbus_params
-from .wpm import WpmDevice
+from .wpm import POINTS_BY_KEY, WpmDevice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,11 +48,9 @@ TITLE = "Dimplex Wärmepumpe"
 TYPES = (TYPE_TCP, TYPE_RTU_OVER_TCP, TYPE_SERIAL)
 
 
-def _number(minimum: int, maximum: int) -> probatio.All:
+def _number(minimum: int, maximum: int) -> probatio.All[int]:
     return probatio.All(
-        NumberSelector(
-            NumberSelectorConfig(mode=NumberSelectorMode.BOX, min=minimum, max=maximum)
-        ),
+        NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, min=minimum, max=maximum)),
         probatio.Coerce(int),
     )
 
@@ -73,9 +78,9 @@ def _schema(connection_type: str, defaults: Mapping[str, Any]) -> probatio.Schem
             probatio.Required(
                 CONF_HOST, default=defaults.get(CONF_HOST, probatio.UNDEFINED)
             ): TextSelector(),
-            probatio.Required(
-                CONF_PORT, default=defaults.get(CONF_PORT, DEFAULT_PORT)
-            ): _number(1, 65535),
+            probatio.Required(CONF_PORT, default=defaults.get(CONF_PORT, DEFAULT_PORT)): _number(
+                1, 65535
+            ),
             **unit,
         }
     )
@@ -115,9 +120,12 @@ class DimplexWpmConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> DimplexOptionsFlow:
+        return DimplexOptionsFlow()
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Wie ist der WPM angeschlossen?"""
         return self.async_show_menu(step_id="user", menu_options=list(TYPES))
 
@@ -129,9 +137,7 @@ class DimplexWpmConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         return await self._async_step_link(TYPE_RTU_OVER_TCP, user_input)
 
-    async def async_step_serial(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_serial(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._async_step_link(TYPE_SERIAL, user_input)
 
     async def _async_step_link(
@@ -208,4 +214,52 @@ def _match(data: Mapping[str, Any]) -> dict[str, Any]:
     """Merkmale, an denen ein schon eingerichteter WPM erkannt wird."""
     if data[CONF_TYPE] == TYPE_SERIAL:
         return {CONF_DEVICE: data[CONF_DEVICE], CONF_UNIT_ID: data[CONF_UNIT_ID]}
-    return {CONF_HOST: data[CONF_HOST], CONF_PORT: data[CONF_PORT], CONF_UNIT_ID: data[CONF_UNIT_ID]}
+    return {
+        CONF_HOST: data[CONF_HOST],
+        CONF_PORT: data[CONF_PORT],
+        CONF_UNIT_ID: data[CONF_UNIT_ID],
+    }
+
+
+class DimplexOptionsFlow(OptionsFlow):
+    """Optionen: geänderte Adressen und Faktoren ansehen und zurücksetzen.
+
+    Gefunden und geändert werden sie in der Diagnose des Panels (Fühlersuche);
+    hier lassen sie sich ohne Panel wieder auf den Standard stellen.
+    """
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        overrides: dict[str, dict[str, Any]] = dict(
+            self.config_entry.options.get(CONF_OVERRIDES) or {}
+        )
+        if not overrides:
+            return self.async_abort(reason="no_overrides")
+        if user_input is not None:
+            for key in user_input.get("reset", []):
+                overrides.pop(key, None)
+                runtime = getattr(self.config_entry, "runtime_data", None)
+                if runtime is not None:
+                    runtime.device.overrides.pop(key, None)
+                    runtime.request_slow()
+            return self.async_create_entry(
+                data={**self.config_entry.options, CONF_OVERRIDES: overrides}
+            )
+        choices = {key: _describe(key, value) for key, value in overrides.items()}
+        return self.async_show_form(
+            step_id="init",
+            data_schema=probatio.Schema(
+                {probatio.Optional("reset", default=[]): cv.multi_select(choices)}
+            ),
+            description_placeholders={"count": str(len(overrides))},
+        )
+
+
+def _describe(key: str, value: Mapping[str, Any]) -> str:
+    """Kurztext einer Änderung, etwa „regenerative_temperature: Register 23 statt 10“."""
+    base = POINTS_BY_KEY[key]
+    parts = []
+    if value.get("address") is not None:
+        parts.append(f"Register {value['address']} statt {base.address}")
+    if value.get("scale") is not None:
+        parts.append(f"Faktor {value['scale']} statt {base.scale}")
+    return f"{key}: {', '.join(parts)}"

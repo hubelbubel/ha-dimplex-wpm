@@ -113,6 +113,11 @@
       "reconfigure_successful": "Die Verbindung wurde geändert."
     }
   },
+  "device": {
+    "wpm": {
+      "name": "Wärmepumpe"
+    }
+  },
   "entity": {
     "sensor": {
       "outdoor_temperature": {
@@ -442,6 +447,20 @@
           "active": "Sperre aktiv"
         }
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Geänderte Adressen",
+        "description": "{count} Datenpunkte lesen aus einem anderen Register oder mit anderem Faktor als im Standard. Gefunden und geändert werden sie im Panel unter Diagnose. Angehakte Änderungen werden zurückgesetzt.",
+        "data": {
+          "reset": "Zurücksetzen"
+        }
+      }
+    },
+    "abort": {
+      "no_overrides": "Es gibt keine geänderten Adressen. Ändern lassen sie sich im Panel unter Diagnose."
     }
   },
   "exceptions": {

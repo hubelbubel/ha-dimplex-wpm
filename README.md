@@ -60,7 +60,7 @@ Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
 
 - **Fühlersuche:** Wert vom Display eintragen. Die Integration liest die Register 1 bis 400 und zeigt alle, deren Wert mit Faktor 0,1 oder 1 auf ±0,5 passt. Ein paar Minuten später ein zweites Mal suchen: Dann bleiben nur die Register übrig, die beide Male passten. „Zuordnen“ speichert die Adresse für den Datenpunkt.
 - **Vorher/Nachher:** Register merken, am Display einen Wert verstellen, vergleichen. So findet man Einstellregister.
-- **Datenpunkte:** Register, Rohwert und Wert jedes Datenpunkts. Adresse und Faktor lassen sich ändern. Änderungen gelten sofort, stehen in den Optionen des Eintrags und bleiben bei Updates erhalten.
+- **Datenpunkte:** Register, Rohwert und Wert jedes Datenpunkts. Adresse und Faktor lassen sich ändern. Änderungen gelten sofort, stehen in den Optionen des Eintrags und bleiben bei Updates erhalten. Ansehen und zurücksetzen lassen sie sich auch ohne Panel: Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren.
 - **Auffälligkeiten:** dauerhaft 0,0, −99,9, unbekannte Codes, eine Leistungszahl außerhalb von 1 bis 7, Heizleistung bei stehendem Verdichter, das Verhältnis Wärmemenge zu „Umweltenergie“ und die Kühlpumpe M17 im Heizbetrieb.
 
 | Fühlersuche | Diagnose |
@@ -74,7 +74,9 @@ Der Diagnose-Download (Gerät → Diagnose herunterladen) enthält alle Rohwerte
 1. In HACS „Benutzerdefinierte Repositories“ → `https://github.com/hubelbubel/ha-dimplex-wpm`, Typ Integration, installieren, Home Assistant neu starten.
 2. **Vorher** `packages/dimplex_wpm.yaml` aus `/config/packages` entfernen und neu starten. Läuft das Package weiter, meldet die Integration das als Reparaturhinweis.
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → „Dimplex Wärmepumpe“. Beim Waveshare im Modus „Modbus TCP to RTU“: „Modbus TCP“, IP, Port 502, Adresse 1.
-4. Einstellungen → Reparaturen → „Entitäten aus dem YAML-Package übernehmen“. Die neuen Entitäten bekommen die alten IDs, etwa `sensor.wp_aussentemperatur`, `select.wp_smart_grid_setzen` oder `number.wp_warmwasser_hysterese_setzen`.
+4. Einstellungen → Reparaturen → „Entitäten aus dem YAML-Package übernehmen“. Die neuen Entitäten (anfangs nach dem Gerät benannt, etwa `sensor.warmepumpe_aussentemperatur`) bekommen die alten IDs, etwa `sensor.wp_aussentemperatur`, `select.wp_smart_grid_setzen` oder `number.wp_warmwasser_hysterese_setzen`.
+
+Beta-Versionen (etwa `0.2.0b1`) bietet HACS nur an, wenn beim Repository „Beta-Versionen anzeigen“ eingeschaltet ist. Sie dienen zum Testen an der Anlage, bevor eine Version stabil wird.
 
 Voraussetzung ist Home Assistant 2026.10 oder neuer.
 
@@ -88,7 +90,8 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 
 ## Bekannte Grenzen
 
-- Die Integration ist noch nicht an der echten Anlage gelaufen; die Tests nutzen einen simulierten WPM mit den Werten der Anlage.
+- Die Integration ist noch nicht an der echten Anlage gelaufen; Tests und Sandkasten nutzen einen simulierten WPM mit den Werten der Anlage.
+- Die Eindeutige ID hängt am Konfigurationseintrag, weil der WPM über Modbus keine Seriennummer liefert.
 - Heizleistung, elektrische Leistung, „Umweltenergie“, Regenerativspeicher und die Ausgänge M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle).
 - 2./3. Heizkreis, Schwimmbad, Lüftung, Solar und passive Kühlung sind nicht dabei.
 - Software H wird nicht unterstützt.
@@ -104,15 +107,23 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 
 ## Entwicklung
 
+Gedacht für Claude Code in der Cloud: Beim Start einer Sitzung richtet `dev/setup.sh` (über `.claude/settings.json`) eine `.venv` mit Python 3.14, Home Assistant, Test-Werkzeugen und Playwright ein.
+
 ```bash
-pip install -r requirements_test.txt
-pytest tests -q                          # 43 Tests mit echtem Home Assistant 2026.10
-node --test tests/test_panel.mjs         # 7 Tests der Panel-Funktionen
-python3 dev/build_translations.py        # strings.json und Übersetzungen erzeugen
-DIMPLEX_PREVIEW=1 pytest tests/test_websocket.py   # Beispieldaten für die Vorschau
-python3 dev/screenshot.py /tmp/shots     # Panel rendern (Playwright + Chrome)
+bash dev/setup.sh && source .venv/bin/activate   # von Hand, außerhalb von Claude Code
+pytest tests -q                          # Tests mit echtem Home Assistant 2026.10 und simuliertem WPM
+node --test tests/test_panel.mjs         # Panel-Funktionen
+ruff check custom_components tests dev && mypy   # Stil und strenge Typprüfung
+python dev/build_translations.py         # strings.json und Übersetzungen erzeugen
+python dev/brand.py                      # Icon (brand/) aus der Zeichnung erzeugen
+DIMPLEX_PREVIEW=1 pytest tests/test_websocket.py && python dev/screenshot.py /tmp/shots   # Panel-Vorschau
+python dev/ha_sandbox.py /tmp/ha-shots   # echtes HA mit WPM-Simulator, Einrichtung per Config-Flow, Screenshots
 ```
+
+`dev/ha_sandbox.py` startet `dev/wpm_simulator.py` (Modbus TCP mit den Werten der Anlage), ein frisches Home Assistant mit dieser Integration, richtet sie über die Config-Flow-API ein und fotografiert die Seiten aus `dev/sandbox.json`. Mit `--offen` bleibt HA laufen.
+
+Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Diagnose herunterladen) und im Chat anhängen. Die Rohwerte lassen sich in den Simulator laden und als Test festhalten.
 
 ## Stand
 
-Version 0.1.0, 43 pytest- und 7 node-Tests.
+Version 0.1.1, 45 pytest- und 7 node-Tests, mypy strict.

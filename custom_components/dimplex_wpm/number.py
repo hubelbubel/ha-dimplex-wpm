@@ -53,7 +53,8 @@ class DimplexNumber(DimplexEntity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        return self.device_value
+        value = self.device_value
+        return None if value is None else float(value)
 
     async def async_set_native_value(self, value: float) -> None:
         await self.async_write(value)

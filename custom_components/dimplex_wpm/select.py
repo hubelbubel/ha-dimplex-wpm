@@ -36,7 +36,8 @@ class DimplexSelect(DimplexEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        return self.device_value
+        value = self.device_value
+        return None if value is None else str(value)
 
     async def async_select_option(self, option: str) -> None:
         await self.async_write(option)

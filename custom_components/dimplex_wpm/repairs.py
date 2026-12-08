@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-import probatio
-from homeassistant.components.repairs import RepairsFlow
+from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResult
+import probatio
 
 from .const import ISSUE_MIGRATE
 from .migration import async_migrate, legacy_entries, yaml_active
@@ -19,10 +18,12 @@ class MigrateFlow(RepairsFlow):
     def __init__(self, entry_id: str) -> None:
         self.entry_id = entry_id
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         return await self.async_step_confirm()
 
-    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
         entry = self.hass.config_entries.async_get_entry(self.entry_id)
         if entry is None or not hasattr(entry, "runtime_data"):
             return self.async_abort(reason="not_loaded")

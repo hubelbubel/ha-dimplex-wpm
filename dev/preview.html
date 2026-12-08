@@ -31,7 +31,7 @@
              ?leser=1 (kein Administrator)
 -->
 <script type="module">
-  const VERSION = "0.1.0";
+  const VERSION = "0.1.1";
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "dark") document.body.className = "dark";
   const data = await (await fetch("./preview-data.json")).json();

@@ -421,7 +421,28 @@ def build(lang: int) -> dict:
                 "reconfigure_successful": ("Die Verbindung wurde geändert.", "The connection was changed.")[lang],
             },
         },
+        "device": {"wpm": {"name": ("Wärmepumpe", "Heat pump")[lang]}},
         "entity": entity,
+        "options": {
+            "step": {
+                "init": {
+                    "title": ("Geänderte Adressen", "Changed addresses")[lang],
+                    "description": (
+                        "{count} Datenpunkte lesen aus einem anderen Register oder mit anderem Faktor "
+                        "als im Standard. Gefunden und geändert werden sie im Panel unter Diagnose. "
+                        "Angehakte Änderungen werden zurückgesetzt.",
+                        "{count} data points use a different register or factor. Checked ones are reset.",
+                    )[lang],
+                    "data": {"reset": ("Zurücksetzen", "Reset")[lang]},
+                }
+            },
+            "abort": {
+                "no_overrides": (
+                    "Es gibt keine geänderten Adressen. Ändern lassen sie sich im Panel unter Diagnose.",
+                    "There are no changed addresses. Change them in the panel under Diagnose.",
+                )[lang]
+            },
+        },
         "exceptions": {k: {"message": v[lang]} for k, v in EXCEPTIONS.items()},
         "issues": issues,
     }

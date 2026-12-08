@@ -6,9 +6,9 @@ Modul bekommt nur die Unit und kennt Home Assistant nicht.
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
+import logging
 from typing import Any
 
 from modbus_connection import ModbusExceptionError, ModbusUnit
@@ -44,7 +44,9 @@ class Override:
         )
 
     def as_dict(self) -> dict[str, Any]:
-        return {k: v for k, v in (("address", self.address), ("scale", self.scale)) if v is not None}
+        return {
+            k: v for k, v in (("address", self.address), ("scale", self.scale)) if v is not None
+        }
 
 
 def plan_blocks(addresses: Iterable[int]) -> list[tuple[int, int]]:
@@ -222,9 +224,7 @@ class WpmDevice:
         for offset, value in enumerate(values):
             target[start + offset] = bool(value) if space == "coil" else int(value)
 
-    async def _read_single(
-        self, space: str, start: int, count: int, wanted: set[int]
-    ) -> list[int]:
+    async def _read_single(self, space: str, start: int, count: int, wanted: set[int]) -> list[int]:
         """Rückfall, wenn ein Block abgelehnt wird: jede gewünschte Adresse einzeln."""
         rejected: list[int] = []
         for address in range(start, start + count):

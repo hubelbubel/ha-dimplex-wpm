@@ -23,7 +23,9 @@ custom_components/dimplex_wpm/
   diagnostics.py     Rohwerte für den Diagnose-Download
   frontend/dimplex-wpm-panel.js   Panel, ES-Modul ohne Build und Abhängigkeiten
   strings.json, translations/     GENERIERT aus dev/build_translations.py
-dev/   build_translations.py, preview.html + preview-data.json, screenshot.py
+dev/   setup.sh (Sitzungsstart), build_translations.py, brand.py (Icon), preview.html + preview-data.json,
+       screenshot.py (Vorschau), ha_sandbox.py + sandbox.json + wpm_simulator.py (echtes HA mit Simulator)
+.claude/settings.json   SessionStart-Hook → dev/setup.sh
 tests/ pytest mit echtem HA (pytest-homeassistant-custom-component) und MockModbusUnit, node --test
 ```
 
@@ -34,16 +36,26 @@ tests/ pytest mit echtem HA (pytest-homeassistant-custom-component) und MockModb
 - **Neue oder geänderte Datenpunkte nur in `wpm/points.py`.** Was nicht an der Anlage bestätigt ist, bekommt `verified=False` und einen `note`. Alte YAML-IDs stehen in `legacy`.
 - **Texte** in `dev/build_translations.py` ändern, dann `python3 dev/build_translations.py` und alle erzeugten Dateien committen.
 - **Panel:** Rechnungen und Texte als `export function`, getestet in `tests/test_panel.mjs`. Nach Panel-Änderungen `DIMPLEX_PREVIEW=1 pytest tests/test_websocket.py` und `python3 dev/screenshot.py /tmp/shots`; **der Nutzer will zu jeder Panel-Änderung Screenshots** (Handy 390×844, Tablet 820×1180).
+- **Icon:** Zeichnung in `dev/brand.py`, danach `python dev/brand.py` und `brand/` committen.
 - **Version an vier Stellen:** `const.py` (`VERSION`), `manifest.json`, `dev/preview.html`, README „Stand“. Dazu ein Abschnitt in `CHANGELOG.md` („## 0.1.1 – Datum“). Die CI legt zur Version in `manifest.json` ein Release an.
 - **Sicherheit:** Schreiben nur mit bestandener Grundprüfung (`write_block_reason`). Grenzen der Einstellungen nicht weiter öffnen als in `points.py`.
 - Keine Pull Requests: Änderungen direkt auf `main`, Push erst nach ausdrücklichem „pushen“ des Nutzers.
 
-## Prüfen
+## Arbeitsweise (Claude Code in der Cloud, Nutzer am Handy)
+
+- Beim Sitzungsstart richtet `dev/setup.sh` die `.venv` ein und aktiviert sie. Fehlt sie, `bash dev/setup.sh` von Hand.
+- Neue Version zum Testen an der Anlage zuerst als Beta (`0.2.0b1`); die CI macht daraus eine Vorabversion. Erst nach Rückmeldung des Nutzers die stabile Version.
+- Rückmeldungen von der Anlage kommen als Diagnose-Datei oder Screenshot im Chat. Rohwerte aus der Diagnose in `tests/sample.py` oder einen eigenen Test übernehmen.
+- Die Cloud-Sitzung erreicht weder das HA des Nutzers noch den Waveshare.
+
+## Prüfen (vor jedem Commit)
 
 ```bash
 pytest tests -q
 node --test tests/test_panel.mjs
-python3 dev/screenshot.py /tmp/shots
+ruff check custom_components tests dev && ruff format --check custom_components && mypy
+python dev/screenshot.py /tmp/shots        # bei Panel-Änderungen, Bilder an den Nutzer
+python dev/ha_sandbox.py /tmp/ha-shots     # bei Änderungen an Einrichtung, Entitäten oder Panel
 ```
 
 Die Integration lief noch nie an der echten Anlage. Grüne Tests heißen nicht „funktioniert“; sag, was der Nutzer an der Anlage prüfen soll.

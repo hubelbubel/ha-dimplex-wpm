@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
 from modbus_connection import ModbusExceptionError
 from modbus_connection.mock import MockModbusConnection
+import pytest
 
 from custom_components.dimplex_wpm.wpm import POINTS, Override, WpmDevice, decode, encode
 from custom_components.dimplex_wpm.wpm.analysis import (

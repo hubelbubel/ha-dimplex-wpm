@@ -1,0 +1,16 @@
+{
+  "domain": "dimplex_wpm",
+  "simulator": ["dev/wpm_simulator.py", "--port", "15020"],
+  "flow": [
+    {"next_step_id": "tcp"},
+    {"host": "127.0.0.1", "port": 15020, "unit_id": 1}
+  ],
+  "settle_s": 5,
+  "shots": [
+    {"name": "ha-handy-panel", "path": "/dimplex-wpm", "size": [390, 844]},
+    {"name": "ha-tablet-panel", "path": "/dimplex-wpm", "size": [820, 1180]},
+    {"name": "ha-tablet-diagnose", "path": "/dimplex-wpm?tab=diagnose", "size": [820, 1180]},
+    {"name": "ha-tablet-geraet", "path": "/config/integrations/integration/dimplex_wpm", "size": [820, 1180]},
+    {"name": "ha-tablet-reparaturen", "path": "/config/repairs", "size": [820, 1180]}
+  ]
+}

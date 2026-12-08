@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import probatio
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TYPE
@@ -12,6 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 from modbus_connection import ModbusError
+import probatio
 
 from .const import CONF_OVERRIDES, CONF_UNIT_ID, DOMAIN, VERSION
 from .coordinator import DimplexConfigEntry
@@ -30,7 +30,7 @@ def async_register(hass: HomeAssistant) -> None:
 def _entry(hass: HomeAssistant, entry_id: str | None) -> DimplexConfigEntry | None:
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry_id in (None, entry.entry_id) and entry.state is ConfigEntryState.LOADED:
-            return entry  # type: ignore[return-value]
+            return entry
     return None
 
 
@@ -217,7 +217,9 @@ async def ws_compare(
         probatio.Required("type"): "dimplex_wpm/set_override",
         probatio.Optional("entry_id"): str,
         probatio.Required("key"): str,
-        probatio.Optional("address"): probatio.Any(None, probatio.All(int, probatio.Range(min=0, max=65535))),
+        probatio.Optional("address"): probatio.Any(
+            None, probatio.All(int, probatio.Range(min=0, max=65535))
+        ),
         probatio.Optional("scale"): probatio.Any(None, probatio.Coerce(float)),
     }
 )
@@ -239,7 +241,7 @@ async def ws_set_override(
     scale = msg.get("scale")
     if address == base.address:
         address = None
-    if scale == base.scale or scale == 0:
+    if scale in (base.scale, 0):
         scale = None
     overrides = dict(entry.options.get(CONF_OVERRIDES) or {})
     override = Override(address=address, scale=scale)

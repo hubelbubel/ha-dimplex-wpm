@@ -34,6 +34,8 @@ async def async_get_config_entry_diagnostics(
             "coil": sorted(device.rejected_coils),
         },
         "values": values,
-        "findings": [f.as_dict() for f in findings(device.points, values, raw, software=device.software)],
+        "findings": [
+            f.as_dict() for f in findings(device.points, values, raw, software=device.software)
+        ],
         "registers": registers,
     }

@@ -7,12 +7,11 @@ Einstellungen im Energy Hub erhalten.
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass, field
+import logging
 
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from .const import DOMAIN, ISSUE_MIGRATE, ISSUE_YAML_ACTIVE
 from .coordinator import DimplexConfigEntry

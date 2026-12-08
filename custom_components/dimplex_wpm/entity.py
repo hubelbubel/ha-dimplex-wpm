@@ -9,16 +9,17 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from modbus_connection import ModbusError
 
-from .const import DEFAULT_NAME, DOMAIN, MANUFACTURER
+from .const import DEVICE_TRANSLATION_KEY, DOMAIN, MANUFACTURER
 from .coordinator import DimplexCoordinator
 from .wpm import Point
 
 
 def device_info(coordinator: DimplexCoordinator) -> DeviceInfo:
+    """Ein Gerät je Eintrag; der Name kommt aus der Übersetzung („Wärmepumpe“)."""
     entry = coordinator.config_entry
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
-        name=DEFAULT_NAME,
+        translation_key=DEVICE_TRANSLATION_KEY,
         manufacturer=MANUFACTURER,
         model="Wärmepumpenmanager (WPM)",
         sw_version=coordinator.device.software,
@@ -26,6 +27,7 @@ def device_info(coordinator: DimplexCoordinator) -> DeviceInfo:
 
 
 def unique_id(coordinator: DimplexCoordinator, key: str) -> str:
+    """Der WPM liefert über Modbus keine Seriennummer, daher hängt die ID am Eintrag."""
     return f"{coordinator.config_entry.entry_id}_{key}"
 
 

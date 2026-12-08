@@ -18,8 +18,8 @@ async def test_info(hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client
     assert info["software"] == "M3.11"
     assert info["write_block"] is None
     points = {p["key"]: p for p in info["points"]}
-    assert points["outdoor_temperature"]["entity_id"] == "sensor.wp_aussentemperatur"
-    assert points["smart_grid"]["entity_id"] == "select.wp_smart_grid"
+    assert points["outdoor_temperature"]["entity_id"] == "sensor.warmepumpe_aussentemperatur"
+    assert points["smart_grid"]["entity_id"] == "select.warmepumpe_smart_grid"
     assert points["regenerative_temperature"]["verified"] is False
     assert points["heating_power"]["value"] == 5700
     assert {f["code"] for f in info["findings"]} >= {"zero", "cop_implausible"}
@@ -51,7 +51,7 @@ async def test_fuehlersuche_und_zuordnen(
     assert msg["success"], msg
     await hass.async_block_till_done()
     assert loaded.options[CONF_OVERRIDES] == {"regenerative_temperature": {"address": 23}}
-    assert hass.states.get("sensor.wp_regenerativspeicher_temperatur").state == "59.1"
+    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "59.1"
 
     # zurücksetzen
     await client.send_json_auto_id(
@@ -60,7 +60,7 @@ async def test_fuehlersuche_und_zuordnen(
     msg = await client.receive_json()
     await hass.async_block_till_done()
     assert loaded.options[CONF_OVERRIDES] == {}
-    assert hass.states.get("sensor.wp_regenerativspeicher_temperatur").state == "0.0"
+    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "0.0"
 
 
 async def test_faktor_aendern(hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client) -> None:
@@ -71,7 +71,7 @@ async def test_faktor_aendern(hass: HomeAssistant, loaded: MockConfigEntry, hass
     msg = await client.receive_json()
     assert msg["success"]
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.wp_elektrische_leistung").state == "8000.0"
+    assert hass.states.get("sensor.warmepumpe_elektrische_leistung").state == "8000.0"
 
 
 async def test_vorher_nachher(

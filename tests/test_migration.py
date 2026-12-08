@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -51,8 +50,8 @@ async def _fix(hass: HomeAssistant, hass_client) -> dict:
 async def test_umzug_uebernimmt_alte_ids(hass: HomeAssistant, entry: MockConfigEntry, hass_client) -> None:
     _old_entries(hass)
     await _setup(hass, entry)
-    # die alten IDs sind belegt, die neuen Entitäten weichen aus
-    assert hass.states.get("sensor.wp_aussentemperatur_2").state == "2.5"
+    # vor dem Umzug heißen die neuen Entitäten nach dem Gerät
+    assert hass.states.get("sensor.warmepumpe_aussentemperatur").state == "2.5"
     issues = ir.async_get(hass)
     assert issues.async_get_issue(DOMAIN, ISSUE_MIGRATE)
     assert not issues.async_get_issue(DOMAIN, ISSUE_YAML_ACTIVE)

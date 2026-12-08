@@ -9,8 +9,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
@@ -51,9 +50,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> bool:
-    unit = async_get_unit(
-        hass, entry, create_modbus_params(entry.data), entry.data[CONF_UNIT_ID]
-    )
+    unit = async_get_unit(hass, entry, create_modbus_params(entry.data), entry.data[CONF_UNIT_ID])
     device = WpmDevice(unit, overrides_from_options(entry.options))
     coordinator = DimplexCoordinator(hass, entry, device)
     await coordinator.async_config_entry_first_refresh()
@@ -97,9 +94,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
 async def async_unload_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded and not [
-        e
-        for e in hass.config_entries.async_loaded_entries(DOMAIN)
-        if e.entry_id != entry.entry_id
+        e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.entry_id != entry.entry_id
     ]:
         frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
     return unloaded

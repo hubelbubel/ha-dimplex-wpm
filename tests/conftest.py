@@ -7,10 +7,10 @@ from contextlib import asynccontextmanager
 from typing import Any
 from unittest.mock import patch
 
-import pytest
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TYPE
 from homeassistant.core import HomeAssistant
 from modbus_connection.mock import MockModbusConnection, MockModbusUnit
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.dimplex_wpm.const import CONF_UNIT_ID, DOMAIN, TYPE_TCP

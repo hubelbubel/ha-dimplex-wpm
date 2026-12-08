@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import functools
 import http.server
+import shutil
+from pathlib import Path
 import sys
 import threading
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
@@ -50,7 +51,8 @@ def main() -> int:
     base = f"http://127.0.0.1:{server.server_port}/dev/preview.html"
     errors: list[str] = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path="/usr/bin/google-chrome")
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        browser = pw.chromium.launch(executable_path=chrome) if chrome else pw.chromium.launch()
         for name, (w, h), query in SHOTS:
             page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=2)
             page.on("console", lambda m, n=name: m.type == "error" and errors.append(f"{n}: {m.text}"))

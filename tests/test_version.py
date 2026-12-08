@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
+import re
 
 from custom_components.dimplex_wpm.const import VERSION
 

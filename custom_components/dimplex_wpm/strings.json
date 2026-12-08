@@ -113,6 +113,11 @@
       "reconfigure_successful": "The connection was changed."
     }
   },
+  "device": {
+    "wpm": {
+      "name": "Heat pump"
+    }
+  },
   "entity": {
     "sensor": {
       "outdoor_temperature": {
@@ -442,6 +447,20 @@
           "active": "Lock active"
         }
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Changed addresses",
+        "description": "{count} data points use a different register or factor. Checked ones are reset.",
+        "data": {
+          "reset": "Reset"
+        }
+      }
+    },
+    "abort": {
+      "no_overrides": "There are no changed addresses. Change them in the panel under Diagnose."
     }
   },
   "exceptions": {

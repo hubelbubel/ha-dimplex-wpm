@@ -1,10 +1,11 @@
+# Selbsteinschätzung. Die Doku-Regeln beziehen sich auf die README (keine Seite auf home-assistant.io).
 rules:
   # Bronze
   action-setup:
     status: exempt
     comment: Die Integration bringt keine eigenen Aktionen mit; geschrieben wird über number und select.
   appropriate-polling: done
-  brands: todo
+  brands: done
   common-modules: done
   config-flow-test-coverage: done
   config-flow: done
@@ -49,7 +50,9 @@ rules:
     status: exempt
     comment: Keine Erkennung.
   docs-data-update: done
-  docs-examples: done
+  docs-examples:
+    status: todo
+    comment: Noch keine Beispiel-Automationen in der README.
   docs-known-limitations: done
   docs-supported-devices: done
   docs-supported-functions: done
@@ -74,4 +77,4 @@ rules:
   inject-websession:
     status: exempt
     comment: Kein HTTP.
-  strict-typing: todo
+  strict-typing: done
