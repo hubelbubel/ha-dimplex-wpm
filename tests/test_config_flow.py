@@ -125,8 +125,12 @@ async def test_optionen_stromzaehler_setzen_und_entfernen(
 ) -> None:
     from custom_components.dimplex_wpm.const import CONF_METER_ENERGY, CONF_METER_POWER
 
-    hass.states.async_set("sensor.wp_zaehler", "1234.5", {"device_class": "energy", "unit_of_measurement": "kWh"})
-    hass.states.async_set("sensor.wp_leistung", "820", {"device_class": "power", "unit_of_measurement": "W"})
+    hass.states.async_set(
+        "sensor.wp_zaehler", "1234.5", {"device_class": "energy", "unit_of_measurement": "kWh"}
+    )
+    hass.states.async_set(
+        "sensor.wp_leistung", "820", {"device_class": "power", "unit_of_measurement": "W"}
+    )
     result = await hass.config_entries.options.async_init(loaded.entry_id)
     assert result["type"] is FlowResultType.FORM
     assert "reset" not in str(result["data_schema"].schema)

@@ -142,7 +142,9 @@ async def test_auffaelligkeiten_an_der_anlage(unit) -> None:
     await device.async_update()
     values = {p.key: device.value(p.key) for p in device.points}
     raw = {p.key: device.raw(p.key) for p in device.points}
-    codes = {(f.code, f.key) for f in findings(device.points, values, raw, software=device.software)}
+    codes = {
+        (f.code, f.key) for f in findings(device.points, values, raw, software=device.software)
+    }
     assert ("zero", "regenerative_temperature") not in codes  # Register 25 bestätigt
     assert ("zero", "source_inlet_temperature") not in codes  # bekannt leer, anfangs aus
     # Stromverbrauch ist bestätigt, also keine Schätzung mehr
@@ -178,7 +180,14 @@ def test_abgleich_elektrische_leistung_mit_stromzaehler() -> None:
     # Klemme misst 7.600 W → Faktor 100 passt besser (Abweichung 5 %)
     suggest = meter_power_check(80, 10.0, 7600.0, True)
     assert suggest is not None and suggest.code == "electrical_factor"
-    assert suggest.data == {"raw": 80, "meter": 7600, "scale": 10.0, "suggest": 100.0, "value": 800.0, "value_suggest": 8000.0}
+    assert suggest.data == {
+        "raw": 80,
+        "meter": 7600,
+        "scale": 10.0,
+        "suggest": 100.0,
+        "value": 800.0,
+        "value_suggest": 8000.0,
+    }
     # Klemme misst 1.600 W → kein Faktor passt
     unclear = meter_power_check(80, 10.0, 1600.0, True)
     assert unclear is not None and unclear.code == "electrical_unclear"
@@ -186,3 +195,12 @@ def test_abgleich_elektrische_leistung_mit_stromzaehler() -> None:
     assert meter_power_check(80, 10.0, 820.0, False) is None
     assert meter_power_check(80, 10.0, 150.0, True) is None
     assert meter_power_check(None, 10.0, 820.0, True) is None
+
+
+async def test_bits_lesen() -> None:
+    """Alle Bits im Bereich, in Blöcken gelesen, für den Vergleich der Ausgänge."""
+    unit = MockModbusConnection().for_unit(1)
+    unit.load_raw({"coil": {41: True, 43: True}})
+    coils = await WpmDevice(unit).async_scan_coils(1, 96, block=32)
+    assert coils[41] is True and coils[43] is True and coils[42] is False
+    assert sorted(coils) == list(range(1, 97))

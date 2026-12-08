@@ -47,7 +47,9 @@ async def _fix(hass: HomeAssistant, hass_client) -> dict:
     return await resp.json()
 
 
-async def test_umzug_uebernimmt_alte_ids(hass: HomeAssistant, entry: MockConfigEntry, hass_client) -> None:
+async def test_umzug_uebernimmt_alte_ids(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_client
+) -> None:
     _old_entries(hass)
     await _setup(hass, entry)
     # vor dem Umzug heißen die neuen Entitäten nach dem Gerät

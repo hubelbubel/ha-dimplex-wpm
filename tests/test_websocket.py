@@ -33,7 +33,8 @@ async def test_abgleich_mit_stromzaehler(
 
     hass.states.async_set("sensor.wp_leistung", "7600")
     hass.config_entries.async_update_entry(
-        loaded, options={CONF_METER_ENERGY: "sensor.wp_zaehler", CONF_METER_POWER: "sensor.wp_leistung"}
+        loaded,
+        options={CONF_METER_ENERGY: "sensor.wp_zaehler", CONF_METER_POWER: "sensor.wp_leistung"},
     )
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "dimplex_wpm/info"})
@@ -114,6 +115,28 @@ async def test_vorher_nachher(
     ]
 
 
+async def test_vorher_nachher_ausgaenge(
+    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, hass_ws_client
+) -> None:
+    """Auch die Ein- und Ausgänge lassen sich vergleichen, um sie dem Display zuzuordnen."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "dimplex_wpm/snapshot"})
+    snap = (await client.receive_json())["result"]
+    assert snap["coils"]["41"] is True
+    assert snap["coils"]["90"] is False
+    wpm.load_raw({"coil": {46: True, 59: False, 90: True}})
+    await client.send_json_auto_id(
+        {"type": "dimplex_wpm/compare", "before": snap["raw"], "before_coils": snap["coils"]}
+    )
+    result = (await client.receive_json())["result"]
+    assert result["changes"] == []
+    assert result["coil_changes"] == [
+        {"address": 46, "before": False, "after": True, "used_by": "hot_water_pump_m18"},
+        {"address": 59, "before": True, "after": False, "used_by": "heating_pump_m14"},
+        {"address": 90, "before": False, "after": True, "used_by": None},
+    ]
+
+
 async def test_analyse_nur_fuer_admins(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client, hass_read_only_access_token
 ) -> None:
@@ -143,14 +166,17 @@ async def test_beispieldaten_fuer_die_vorschau(
     data = {"info": await ask(type="dimplex_wpm/info")}
     first = await ask(type="dimplex_wpm/search", target=58.5)
     data["search"] = first
-    before = (await ask(type="dimplex_wpm/snapshot"))["raw"]
-    wpm.load_raw({"holding": {25: 591, 252: 8, 2: 256}})
+    snap = await ask(type="dimplex_wpm/snapshot")
+    before = snap["raw"]
+    wpm.load_raw({"holding": {25: 591, 252: 8, 2: 256}, "coil": {46: True, 59: False}})
     data["narrow"] = await ask(
         type="dimplex_wpm/search",
         target=59,
         previous=[[c["address"], c["scale"]] for c in first["candidates"]],
     )
-    data["changes"] = (await ask(type="dimplex_wpm/compare", before=before))["changes"]
+    compared = await ask(type="dimplex_wpm/compare", before=before, before_coils=snap["coils"])
+    data["changes"] = compared["changes"]
+    data["coil_changes"] = compared["coil_changes"]
     assert data["info"]["points"][0]["name"] == "Außentemperatur"
     if os.environ.get("DIMPLEX_PREVIEW"):
         out = Path(__file__).parents[1] / "dev" / "preview-data.json"

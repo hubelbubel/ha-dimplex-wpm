@@ -25,6 +25,7 @@ MESSAGE_SPACING = 0.05
 """Pause zwischen zwei Anfragen in Sekunden; der WPM am RS485 mag es nicht zu schnell."""
 SCAN_FIRST = 1
 SCAN_LAST = 400
+SCAN_COILS_LAST = 128
 
 
 @dataclass(frozen=True)
@@ -261,6 +262,29 @@ class WpmDevice:
             else:
                 for offset, value in enumerate(values):
                     found[start + offset] = int(value)
+            start += count
+        return found
+
+    async def async_scan_coils(
+        self, first: int = SCAN_FIRST, last: int = SCAN_COILS_LAST, block: int = 32
+    ) -> dict[int, bool]:
+        """Liest alle Bits (Ein- und Ausgänge) im Bereich, für den Vergleich. Abgelehnte fehlen."""
+        found: dict[int, bool] = {}
+        start = first
+        while start <= last:
+            count = min(block, last - start + 1)
+            try:
+                values = await self.unit.read_coils(start, count)
+            except ModbusExceptionError:
+                for address in range(start, start + count):
+                    try:
+                        (value,) = await self.unit.read_coils(address, 1)
+                    except ModbusExceptionError:
+                        continue
+                    found[address] = bool(value)
+            else:
+                for offset, value in enumerate(values[:count]):
+                    found[start + offset] = bool(value)
             start += count
         return found
 

@@ -6,6 +6,8 @@
 - Register 334–336 heißen jetzt „Stromverbrauch“: Es ist der gesamte Stromverbrauch der Wärmepumpe in kWh (die Entitäts-ID bleibt). Die Arbeitszahl rechnet ohne eigenen Zähler damit.
 - Elektrische Leistung (Register 377, Faktor 10) bestätigt.
 - Heizleistung (Register 375) wieder mit Faktor 10 wie bei Dimplex; mit 100 ergab sich eine Leistungszahl von 30.
+- Vorher/Nachher vergleicht jetzt auch die Ein- und Ausgänge (Bits 1–128). So lassen sich die Ausgänge dem Display zuordnen.
+- Ausgänge nach dem Abgleich mit dem Display: M16 heißt jetzt „Erzeugerkreispumpe M16“, M15 „Heizkreispumpe 2 M15“ und ist eingeschaltet. M13, M14 und M17 sind als ungeprüft markiert, weil das Display dazu nichts zeigt.
 
 ## 0.2.0b2 – 08.12.2026
 

@@ -11,6 +11,11 @@ const REFRESH_MS = 30000;
 /* ------------------------------------------------------------ Reine Funktionen */
 
 /** Zahl deutsch formatiert, `null` als Gedankenstrich. */
+/** Ein Bit als „an“ oder „aus“. */
+export function onOff(value) {
+  return value ? "an" : "aus";
+}
+
 export function fmt(value, digits = 1, unit = "") {
   if (value === null || value === undefined || value === "" || Number.isNaN(Number(value))) return "–";
   const text = Number(value).toLocaleString("de-DE", {
@@ -111,7 +116,7 @@ export function findingText(f, names = {}) {
     case "environmental_low_ratio":
       return `Wärmemenge geteilt durch „Umweltenergie“ ergibt nur ${fmt(d.ratio, 2)}. Das ist unplausibel.`;
     case "cooling_pump_while_heating":
-      return `${name} meldet „in Betrieb“, während die Wärmepumpe heizt. Bei Software M sind die Ausgänge vermutlich verschoben.`;
+      return `${name} meldet „in Betrieb“, während die Wärmepumpe heizt. Bei Software M liegt auf diesem Bit vermutlich ein anderer Ausgang. Unter „Vorher / Nachher“ kannst du die Ausgänge zuordnen.`;
     case "electrical_factor":
       return `Die elektrische Leistung zeigt ${fmtPower(d.value)}, dein Stromzähler misst ${fmtPower(d.meter)}. Mit Faktor ${fmt(d.suggest, 0)} statt ${fmt(d.scale, 0)} wären es ${fmtPower(d.value_suggest)}.`;
     case "electrical_unclear":
@@ -399,6 +404,7 @@ main { width: 100%; max-width: 1100px; margin: 0 auto; padding: 24px 20px 64px; 
 section { background: var(--surface); border-radius: var(--radius); padding: 18px 20px; border: 1px solid var(--rule); }
 section + section { margin-top: 18px; }
 h2 { margin: 0 0 12px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+h3 { margin: 16px 0 8px; font-size: 14px; font-weight: 500; }
 .headline { margin: 0 0 4px; font-size: 28px; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
 .detail { margin: 0; color: var(--ink-2); font-size: 16px; max-width: 40em; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
@@ -1329,21 +1335,29 @@ class DimplexWpmPanel extends HTMLElement {
     const before = async () => {
       c.busy = true; this._render();
       try {
-        c.before = (await this._hass.callWS({ type: `${DOMAIN}/snapshot` })).raw;
+        const snap = await this._hass.callWS({ type: `${DOMAIN}/snapshot` });
+        c.before = snap.raw;
+        c.beforeCoils = snap.coils ?? null;
         c.at = new Date();
         c.changes = null;
+        c.coilChanges = null;
       } catch (err) { c.changes = { error: err?.message || String(err) }; }
       c.busy = false; this._render();
     };
     const compare = async () => {
       c.busy = true; this._render();
       try {
-        c.changes = (await this._hass.callWS({ type: `${DOMAIN}/compare`, before: c.before })).changes;
+        const msg = { type: `${DOMAIN}/compare`, before: c.before };
+        if (c.beforeCoils) msg.before_coils = c.beforeCoils;
+        const res = await this._hass.callWS(msg);
+        c.changes = res.changes;
+        c.coilChanges = res.coil_changes ?? null;
       } catch (err) { c.changes = { error: err?.message || String(err) }; }
       c.busy = false; this._render();
     };
     const body = [
-      h("p", { class: "intro" }, "So findest du ein Einstellregister: „Vorher merken“, dann am Display einen Wert verstellen (etwa die Warmwasser-Hysterese von 7 auf 8 K), dann „Vergleichen“. Die Liste zeigt, welche Register sich geändert haben."),
+      h("p", { class: "intro" }, "So findest du ein Register oder einen Ausgang: „Vorher merken“, dann am Display einen Wert verstellen (etwa die Warmwasser-Hysterese von 7 auf 8 K) oder warten, bis sich der Betrieb ändert, dann „Vergleichen“. Die Listen zeigen, welche Register und welche Ein- und Ausgänge sich geändert haben."),
+      h("p", { class: "intro" }, "Für die Ausgänge: beim Heizen merken und vergleichen, sobald Warmwasser bereitet wird, die Wärmepumpe abtaut oder der Kamin-Mischer fährt. Was dann umschaltet, gehört zu diesem Vorgang. Schreib dir dazu auf, was das Display unter „Ausgänge“ zeigt."),
       h("div", { class: "row" },
         h("button", { class: "solid", disabled: c.busy || !admin, onclick: before }, c.before ? "Neu merken" : "Vorher merken"),
         h("button", { class: "plain", disabled: c.busy || !admin || !c.before, onclick: compare }, "Vergleichen"),
@@ -1358,8 +1372,21 @@ class DimplexWpmPanel extends HTMLElement {
               h("tbody", {}, c.changes.map((x) => h("tr", {}, h("td", { class: "num" }, String(x.address)), h("td", { class: "num" }, String(x.before)), h("td", { class: "num" }, String(x.after)), h("td", {}, x.used_by ? this._names[x.used_by] ?? x.used_by : h("span", { class: "muted" }, "frei")))))))
           : h("p", { class: "muted" }, "Kein Register hat sich geändert.")
       );
+      if (Array.isArray(c.coilChanges)) body.push(this._coilChangesTable(c.coilChanges));
     }
     return h("section", {}, h("h2", {}, "Vorher / Nachher"), body);
+  }
+
+  _coilChangesTable(list) {
+    const title = h("h3", {}, "Ein- und Ausgänge");
+    if (!list.length) return h("div", {}, title, h("p", { class: "muted" }, "Kein Ein- oder Ausgang hat umgeschaltet."));
+    return h("div", {}, title, h("div", { class: "table-wrap" }, h("table", {},
+      h("thead", {}, h("tr", {}, h("th", { class: "num" }, "Bit"), h("th", {}, "Vorher"), h("th", {}, "Nachher"), h("th", {}, "Belegt durch"))),
+      h("tbody", {}, list.map((x) => h("tr", {},
+        h("td", { class: "num" }, String(x.address)),
+        h("td", {}, onOff(x.before)),
+        h("td", {}, h("b", {}, onOff(x.after))),
+        h("td", {}, x.used_by ? this._names[x.used_by] ?? x.used_by : h("span", { class: "muted" }, "frei"))))))));
   }
 
   _pointsSection() {

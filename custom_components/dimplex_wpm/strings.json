@@ -358,13 +358,13 @@
         "name": "Mixer M21 close"
       },
       "aux_pump_m16": {
-        "name": "Auxiliary pump M16"
+        "name": "Generator circuit pump M16"
       },
       "flange_heater_e9": {
         "name": "Flange heater E9"
       },
       "heating_pump_m15": {
-        "name": "Heating pump M15"
+        "name": "Heating circuit pump 2 M15"
       },
       "collective_fault_h5": {
         "name": "Collective fault H5"

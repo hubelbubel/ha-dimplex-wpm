@@ -16,4 +16,6 @@ def test_version_ueberall_gleich() -> None:
     assert manifest["version"] == VERSION
     assert f'const VERSION = "{VERSION}"' in (ROOT / "dev/preview.html").read_text()
     assert f"Version {VERSION}" in (ROOT / "README.md").read_text()
-    assert re.search(rf"^## {re.escape(VERSION)} – ", (ROOT / "CHANGELOG.md").read_text(), re.MULTILINE)
+    assert re.search(
+        rf"^## {re.escape(VERSION)} – ", (ROOT / "CHANGELOG.md").read_text(), re.MULTILINE
+    )

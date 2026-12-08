@@ -1,7 +1,7 @@
 {
  "info": {
   "version": "0.2.0b3",
-  "entry_id": "01M9BGCM7GWYDF0NK8G9Z1QJVB",
+  "entry_id": "01M9BGQ5YBQYBDZPCVD8DEXNJE",
   "connection": {
    "type": "tcp",
    "host": "192.168.20.50",
@@ -1690,8 +1690,8 @@
     "base_scale": 1.0,
     "words": 1,
     "writable": false,
-    "verified": true,
-    "note": "",
+    "verified": false,
+    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen. Im Heizbetrieb an, das Display (M3.11) zeigt dazu aber keinen eingeschalteten Ausgang.",
     "enabled_default": true,
     "options": null,
     "min": null,
@@ -1766,21 +1766,21 @@
     "words": 1,
     "writable": false,
     "verified": false,
-    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen.",
+    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen. Im Heizbetrieb an; das Display zeigt „Mischer 2. Heizkreis M22 Zu“.",
     "enabled_default": false,
     "options": null,
     "min": null,
     "max": null,
     "step": 1.0,
-    "value": false,
-    "raw": false
+    "value": true,
+    "raw": true
    },
    {
     "key": "aux_pump_m16",
-    "name": "Zusatzumwälzpumpe M16",
+    "name": "Erzeugerkreispumpe M16",
     "platform": "binary_sensor",
     "state_names": null,
-    "entity_id": "binary_sensor.warmepumpe_zusatzumwalzpumpe_m16",
+    "entity_id": "binary_sensor.warmepumpe_erzeugerkreispumpe_m16",
     "space": "coil",
     "kind": "bool",
     "quantity": "state",
@@ -1791,14 +1791,14 @@
     "words": 1,
     "writable": false,
     "verified": true,
-    "note": "",
+    "note": "Heißt im Display (M3.11) „Erzeugerkreispumpe M16“.",
     "enabled_default": true,
     "options": null,
     "min": null,
     "max": null,
     "step": 1.0,
-    "value": false,
-    "raw": false
+    "value": true,
+    "raw": true
    },
    {
     "key": "flange_heater_e9",
@@ -1827,10 +1827,10 @@
    },
    {
     "key": "heating_pump_m15",
-    "name": "Heizungspumpe M15",
+    "name": "Heizkreispumpe 2 M15",
     "platform": "binary_sensor",
     "state_names": null,
-    "entity_id": "binary_sensor.warmepumpe_heizungspumpe_m15",
+    "entity_id": "binary_sensor.warmepumpe_heizkreispumpe_2_m15",
     "space": "coil",
     "kind": "bool",
     "quantity": "state",
@@ -1841,14 +1841,14 @@
     "words": 1,
     "writable": false,
     "verified": false,
-    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen.",
-    "enabled_default": false,
+    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen. Passte im Heizbetrieb zum Display („Heizkreispumpe 2 M15 An“), bei Warmwasser noch prüfen.",
+    "enabled_default": true,
     "options": null,
     "min": null,
     "max": null,
     "step": 1.0,
-    "value": false,
-    "raw": false
+    "value": true,
+    "raw": true
    },
    {
     "key": "collective_fault_h5",
@@ -1891,14 +1891,14 @@
     "words": 1,
     "writable": false,
     "verified": false,
-    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen.",
+    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen. Im Heizbetrieb an, das Display (M3.11) zeigt dazu aber keinen eingeschalteten Ausgang.",
     "enabled_default": false,
     "options": null,
     "min": null,
     "max": null,
     "step": 1.0,
-    "value": false,
-    "raw": false
+    "value": true,
+    "raw": true
    },
    {
     "key": "cooling_pump_m17",
@@ -1916,7 +1916,7 @@
     "words": 1,
     "writable": false,
     "verified": false,
-    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen. Meldete im Heizbetrieb „in Betrieb“.",
+    "note": "Dimplex dokumentiert die Ausgänge nur für Software J und L. Bei Software M können sie verschoben sein: mit dem Display vergleichen. Im Heizbetrieb an, das Display (M3.11) zeigt dazu aber keinen eingeschalteten Ausgang.",
     "enabled_default": false,
     "options": null,
     "min": null,
@@ -2059,6 +2059,20 @@
    "before": 7,
    "after": 8,
    "used_by": "hot_water_hysteresis"
+  }
+ ],
+ "coil_changes": [
+  {
+   "address": 46,
+   "before": false,
+   "after": true,
+   "used_by": "hot_water_pump_m18"
+  },
+  {
+   "address": 59,
+   "before": true,
+   "after": false,
+   "used_by": "heating_pump_m14"
   }
  ]
 }

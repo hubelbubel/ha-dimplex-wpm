@@ -76,15 +76,15 @@ COILS: dict[int, bool] = {
     42: False,
     43: True,
     44: False,
-    45: True,
+    45: True,  # im Display kein passender Ausgang
     46: False,
     47: False,
-    48: False,
-    49: False,
+    48: True,  # Display: Mischer 2. Heizkreis M22 Zu
+    49: True,  # Display: Erzeugerkreispumpe M16 An
     50: False,
-    51: False,
+    51: True,  # Display: Heizkreispumpe 2 M15 An
     57: False,
-    59: False,
+    59: True,  # im Display kein passender Ausgang
     60: True,  # Kühlpumpe M17 meldet im Heizbetrieb „in Betrieb“
     61: False,
     66: False,

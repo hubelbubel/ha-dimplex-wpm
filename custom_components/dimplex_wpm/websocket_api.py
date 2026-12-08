@@ -33,6 +33,7 @@ from .wpm.analysis import (
     meter_power_check,
     narrow,
     used_addresses,
+    used_coils,
 )
 
 
@@ -191,6 +192,16 @@ async def _scan(
     return entry, raw
 
 
+async def _scan_coils(
+    entry: DimplexConfigEntry, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> dict[int, bool] | None:
+    try:
+        return await entry.runtime_data.device.async_scan_coils()
+    except ModbusError as err:
+        connection.send_error(msg["id"], "read_failed", str(err))
+        return None
+
+
 @websocket_api.websocket_command(
     {
         probatio.Required("type"): "dimplex_wpm/search",
@@ -230,8 +241,16 @@ async def ws_snapshot(
     """Alle Register lesen, als „Vorher“ für den Vergleich."""
     if (scanned := await _scan(hass, connection, msg)) is None:
         return
-    _, raw = scanned
-    connection.send_result(msg["id"], {"raw": {str(a): v for a, v in raw.items()}})
+    entry, raw = scanned
+    if (coils := await _scan_coils(entry, connection, msg)) is None:
+        return
+    connection.send_result(
+        msg["id"],
+        {
+            "raw": {str(a): v for a, v in raw.items()},
+            "coils": {str(a): v for a, v in coils.items()},
+        },
+    )
 
 
 @websocket_api.websocket_command(
@@ -239,6 +258,7 @@ async def ws_snapshot(
         probatio.Required("type"): "dimplex_wpm/compare",
         probatio.Optional("entry_id"): str,
         probatio.Required("before"): {str: int},
+        probatio.Optional("before_coils"): {str: bool},
     }
 )
 @websocket_api.require_admin
@@ -251,10 +271,18 @@ async def ws_compare(
         return
     entry, raw = scanned
     before = {int(a): int(v) for a, v in msg["before"].items()}
-    used = used_addresses(entry.runtime_data.device.points)
-    connection.send_result(
-        msg["id"], {"changes": [c.as_dict() for c in changes(before, raw, used)]}
-    )
+    points = entry.runtime_data.device.points
+    result: dict[str, Any] = {
+        "changes": [c.as_dict() for c in changes(before, raw, used_addresses(points))]
+    }
+    if "before_coils" in msg:
+        if (coils := await _scan_coils(entry, connection, msg)) is None:
+            return
+        before_coils = {int(a): bool(v) for a, v in msg["before_coils"].items()}
+        result["coil_changes"] = [
+            c.as_dict() for c in changes(before_coils, coils, used_coils(points))
+        ]
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(

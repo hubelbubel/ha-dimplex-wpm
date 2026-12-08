@@ -74,6 +74,11 @@ def used_addresses(points: Iterable[Point]) -> dict[int, str]:
     return used
 
 
+def used_coils(points: Iterable[Point]) -> dict[int, str]:
+    """Bits, die schon einem Datenpunkt gehören: Adresse → Schlüssel."""
+    return {p.address: p.key for p in points if p.space == "coil"}
+
+
 def find_candidates(
     raw: Mapping[int, int],
     target: float,
@@ -110,7 +115,7 @@ def narrow(previous: Iterable[Candidate], current: Iterable[Candidate]) -> list[
 def changes(
     before: Mapping[int, int], after: Mapping[int, int], used: Mapping[int, str] | None = None
 ) -> list[Change]:
-    """Register, die sich zwischen zwei Lesungen geändert haben, nach Adresse."""
+    """Register oder Bits, die sich zwischen zwei Lesungen geändert haben, nach Adresse."""
     used = used or {}
     return [
         Change(address, before[address], after[address], used.get(address))

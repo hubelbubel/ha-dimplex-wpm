@@ -128,8 +128,8 @@
       switch (msg.type) {
         case "dimplex_wpm/info": return info;
         case "dimplex_wpm/search": return msg.previous ? data.narrow : data.search;
-        case "dimplex_wpm/snapshot": return { raw: {} };
-        case "dimplex_wpm/compare": return { changes: data.changes };
+        case "dimplex_wpm/snapshot": return { raw: {}, coils: {} };
+        case "dimplex_wpm/compare": return { changes: data.changes, coil_changes: data.coil_changes };
         case "dimplex_wpm/set_override": return info;
         case "logbook/get_events": return q.get("leer") ? [] : logbook;
         case "recorder/statistics_during_period": return q.get("leer") ? {} : stats;

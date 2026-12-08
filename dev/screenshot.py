@@ -32,6 +32,7 @@ SHOTS = [
     ("handy-fuehlersuche", PHONE, "?tab=diagnose&gesucht=1"),
     ("handy-eingrenzen", PHONE, "?tab=diagnose&eingrenzen=1"),
     ("handy-vergleich", PHONE, "?tab=diagnose&vergleich=1"),
+    ("tablet-vergleich", TABLET, "?tab=diagnose&vergleich=1"),
     ("handy-aendern", PHONE, "?tab=diagnose&aendern=1"),
     ("tablet-uebersicht", TABLET, "?tab=overview"),
     ("tablet-diagnose", TABLET, "?tab=diagnose&gesucht=1"),

@@ -21,7 +21,9 @@ from pytest_homeassistant_custom_component.components.diagnostics import (
 from custom_components.dimplex_wpm.const import DOMAIN
 
 
-async def test_entitaeten_mit_ids_wie_im_package(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+async def test_entitaeten_mit_ids_wie_im_package(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
     assert loaded.state is ConfigEntryState.LOADED
     assert hass.states.get("sensor.warmepumpe_aussentemperatur").state == "2.5"
     assert hass.states.get("sensor.warmepumpe_vorlauftemperatur").state == "28.4"
@@ -44,12 +46,16 @@ async def test_schreiben(hass: HomeAssistant, loaded: MockConfigEntry, wpm: Mock
     written: list[tuple[int, int]] = []
     wpm.on_write(lambda e: written.append((e.address, e.values[0])))
     await hass.services.async_call(
-        "select", "select_option",
-        {"entity_id": "select.warmepumpe_smart_grid", "option": "strong_boost"}, blocking=True,
+        "select",
+        "select_option",
+        {"entity_id": "select.warmepumpe_smart_grid", "option": "strong_boost"},
+        blocking=True,
     )
     await hass.services.async_call(
-        "number", "set_value",
-        {"entity_id": "number.warmepumpe_parallelverschiebung", "value": 3}, blocking=True,
+        "number",
+        "set_value",
+        {"entity_id": "number.warmepumpe_parallelverschiebung", "value": 3},
+        blocking=True,
     )
     assert written == [(374, 13), (243, 22)]
     assert hass.states.get("select.warmepumpe_smart_grid").state == "strong_boost"
@@ -66,8 +72,10 @@ async def test_schreiben_gesperrt_bei_unplausibler_aussentemperatur(
     await hass.async_block_till_done()
     with pytest.raises(HomeAssistantError) as err:
         await hass.services.async_call(
-            "number", "set_value",
-            {"entity_id": "number.warmepumpe_warmwasser_hysterese", "value": 3}, blocking=True,
+            "number",
+            "set_value",
+            {"entity_id": "number.warmepumpe_warmwasser_hysterese", "value": 3},
+            blocking=True,
         )
     assert err.value.translation_key == "write_blocked_outdoor_implausible"
 
@@ -78,14 +86,19 @@ async def test_schreibfehler_wird_gemeldet(
     wpm.fail_write(252, ModbusExceptionError(2))
     with pytest.raises(HomeAssistantError) as err:
         await hass.services.async_call(
-            "number", "set_value",
-            {"entity_id": "number.warmepumpe_warmwasser_hysterese", "value": 3}, blocking=True,
+            "number",
+            "set_value",
+            {"entity_id": "number.warmepumpe_warmwasser_hysterese", "value": 3},
+            blocking=True,
         )
     assert err.value.translation_key == "write_failed"
 
 
 async def test_verbindung_weg_und_wieder_da(
-    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, freezer: FrozenDateTimeFactory
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    wpm: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
     wpm.fail_requests(ModbusConnectionError("weg"))
     freezer.tick(timedelta(seconds=31))
@@ -137,7 +150,10 @@ async def test_software_h_wird_gemeldet(
 
 
 async def test_haengender_wandler_wird_neu_verbunden(
-    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, freezer: FrozenDateTimeFactory
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    wpm: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
     from unittest.mock import AsyncMock
 
@@ -162,7 +178,12 @@ async def test_uebernommene_adresse_faellt_aus_den_optionen(
     entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
         entry,
-        options={CONF_OVERRIDES: {"regenerative_temperature": {"address": 25}, "electrical_power": {"scale": 100}}},
+        options={
+            CONF_OVERRIDES: {
+                "regenerative_temperature": {"address": 25},
+                "electrical_power": {"scale": 100},
+            }
+        },
     )
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

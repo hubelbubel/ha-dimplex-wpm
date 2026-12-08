@@ -38,8 +38,12 @@ Abgelesen werden die Betriebsdaten alle 30 s, Einstellungen, Zähler und Softwar
 | Stromverbrauch (Dimplex: „Umweltenergie“) | 334–336 | kWh | geprüft: gesamter Stromverbrauch |
 | Betriebsmodus, Smart Grid, Sperre extern | 222, 374, 337 | Code | – |
 | Einstellungen Heizkreis und Warmwasser | 46, 47, 223, 224, 243–245, 252, 254, 255, 352 | – | – |
-| Eingänge, Verdichter, Ventilator, M13, M16, M18, E9, H5 | Coils 3–6, 41–50, 57 | – | – |
-| M14, M15, M17, M20, M21, N9 | Coils 47, 48, 51, 59–61, 66 | – | **ungeprüft**, anfangs aus |
+| Eingänge, Verdichter 1, Ventilator, Warmwasserpumpe M18, Erzeugerkreispumpe M16, Störmeldung H5 | Coils 3–6, 41, 43, 46, 49, 57 | – | passt zum Display (Heizbetrieb) |
+| 2. Wärmeerzeuger, Flanschheizung E9 | Coils 44, 50 | – | aus, ohne Gegenprobe |
+| Heizkreispumpe 2 M15 | Coil 51 | – | **ungeprüft**, passte im Heizbetrieb |
+| M13, M14, M17 | Coils 45, 59, 60 | – | **ungeprüft**: im Heizbetrieb an, das Display zeigt dazu nichts |
+| Mischer M21 auf/zu | Coils 47, 48 | – | **ungeprüft**; 48 war an, als das Display „M22 Zu“ zeigte |
+| M20, N9 | Coils 61, 66 | – | **ungeprüft**, anfangs aus |
 
 Unterstützt ist die WPM-Software J, L und M. Software H hat andere Adressen; die Integration meldet das als Reparaturhinweis und sperrt das Schreiben.
 
@@ -84,7 +88,7 @@ Unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurie
 Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
 
 - **Fühlersuche:** Wert vom Display eintragen. Die Integration liest die Register 1 bis 400 und zeigt alle, deren Wert mit Faktor 0,1 oder 1 auf ±0,5 passt. Ein paar Minuten später ein zweites Mal suchen: Dann bleiben nur die Register übrig, die beide Male passten. „Zuordnen“ speichert die Adresse für den Datenpunkt.
-- **Vorher/Nachher:** Register merken, am Display einen Wert verstellen, vergleichen. So findet man Einstellregister.
+- **Vorher/Nachher:** Register und Bits 1–128 merken, am Display einen Wert verstellen oder einen Betriebswechsel abwarten, vergleichen. So findet man Einstellregister und ordnet die Ausgänge zu: beim Heizen merken, vergleichen bei Warmwasser, Abtauen oder wenn der Kamin-Mischer fährt.
 - **Datenpunkte:** Register, Rohwert und Wert jedes Datenpunkts. Adresse und Faktor lassen sich ändern. Änderungen gelten sofort, stehen in den Optionen des Eintrags und bleiben bei Updates erhalten. Ansehen und zurücksetzen lassen sie sich auch ohne Panel: Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren.
 - **Auffälligkeiten:** dauerhaft 0,0, −99,9, unbekannte Codes, eine Leistungszahl außerhalb von 1 bis 7, Heizleistung bei stehendem Verdichter, das Verhältnis Wärmemenge zu Register 334–336 (solange nicht bestätigt) und die Kühlpumpe M17 im Heizbetrieb.
 
@@ -121,7 +125,7 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 
 - Die Integration ist noch nicht an der echten Anlage gelaufen; Tests und Sandkasten nutzen einen simulierten WPM mit den Werten der Anlage.
 - Die Eindeutige ID hängt am Konfigurationseintrag, weil der WPM über Modbus keine Seriennummer liefert.
-- Heizleistung und die Ausgänge M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle).
+- Heizleistung und die Ausgänge M13/M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle). Bei Software M3.11 zeigt das Display Ausgänge, für die es kein dokumentiertes Bit gibt: 4-Wege-Ventil, Düsenringheizung, Mischer Regenerativ M27, Mischer M22, Zirkulationspumpe M24, Tauchheizkörper E10.1.
 - 2./3. Heizkreis, Schwimmbad, Lüftung, Solar und passive Kühlung sind nicht dabei.
 - Software H wird nicht unterstützt.
 
@@ -155,4 +159,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0b3, 48 pytest- und 14 node-Tests, mypy strict.
+Version 0.2.0b3, 50 pytest- und 14 node-Tests, mypy strict.

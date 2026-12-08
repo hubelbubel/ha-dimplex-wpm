@@ -193,6 +193,9 @@ OUTPUT_NOTE = (
     "Dimplex dokumentiert die Ausgänge nur für Software J und L. "
     "Bei Software M können sie verschoben sein: mit dem Display vergleichen."
 )
+NO_DISPLAY = (
+    " Im Heizbetrieb an, das Display (M3.11) zeigt dazu aber keinen eingeschalteten Ausgang."
+)
 NO_SENSOR_NOTE = "Lieferte an der Anlage dauerhaft 0,0: vermutlich kein Fühler angeschlossen."
 
 
@@ -492,7 +495,13 @@ POINTS: tuple[Point, ...] = (
     _coil("compressor_2", 42, "binary_sensor.wp_verdichter_2", enabled_default=False),
     _coil("fan", 43, "binary_sensor.wp_ventilator"),
     _coil("second_heat_generator", 44, "binary_sensor.wp_2_warmeerzeuger"),
-    _coil("heating_pump_m13", 45, "binary_sensor.wp_heizungspumpe_m13"),
+    _coil(
+        "heating_pump_m13",
+        45,
+        "binary_sensor.wp_heizungspumpe_m13",
+        verified=False,
+        note=OUTPUT_NOTE + NO_DISPLAY,
+    ),
     _coil("hot_water_pump_m18", 46, "binary_sensor.wp_warmwasserpumpe_m18"),
     _coil(
         "mixer_m21_open",
@@ -507,18 +516,23 @@ POINTS: tuple[Point, ...] = (
         48,
         "binary_sensor.wp_mischer_m21_zu",
         verified=False,
-        note=OUTPUT_NOTE,
+        note=OUTPUT_NOTE + " Im Heizbetrieb an; das Display zeigt „Mischer 2. Heizkreis M22 Zu“.",
         enabled_default=False,
     ),
-    _coil("aux_pump_m16", 49, "binary_sensor.wp_zusatzumwalzpumpe_m16"),
+    _coil(
+        "aux_pump_m16",
+        49,
+        "binary_sensor.wp_zusatzumwalzpumpe_m16",
+        note="Heißt im Display (M3.11) „Erzeugerkreispumpe M16“.",
+    ),
     _coil("flange_heater_e9", 50, "binary_sensor.wp_flanschheizung_e9"),
     _coil(
         "heating_pump_m15",
         51,
         "binary_sensor.wp_heizungspumpe_m15",
         verified=False,
-        note=OUTPUT_NOTE,
-        enabled_default=False,
+        note=OUTPUT_NOTE + " Passte im Heizbetrieb zum Display („Heizkreispumpe 2 M15 An“), "
+        "bei Warmwasser noch prüfen.",
     ),
     _coil("collective_fault_h5", 57, "binary_sensor.wp_sammelstormeldung_h5"),
     _coil(
@@ -526,7 +540,7 @@ POINTS: tuple[Point, ...] = (
         59,
         "binary_sensor.wp_heizungspumpe_m14",
         verified=False,
-        note=OUTPUT_NOTE,
+        note=OUTPUT_NOTE + NO_DISPLAY,
         enabled_default=False,
     ),
     _coil(
@@ -534,7 +548,7 @@ POINTS: tuple[Point, ...] = (
         60,
         "binary_sensor.wp_kuhlpumpe_m17",
         verified=False,
-        note=OUTPUT_NOTE + " Meldete im Heizbetrieb „in Betrieb“.",
+        note=OUTPUT_NOTE + NO_DISPLAY,
         enabled_default=False,
     ),
     _coil(

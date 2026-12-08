@@ -358,13 +358,13 @@
         "name": "Mischer M21 zu"
       },
       "aux_pump_m16": {
-        "name": "Zusatzumwälzpumpe M16"
+        "name": "Erzeugerkreispumpe M16"
       },
       "flange_heater_e9": {
         "name": "Flanschheizung E9"
       },
       "heating_pump_m15": {
-        "name": "Heizungspumpe M15"
+        "name": "Heizkreispumpe 2 M15"
       },
       "collective_fault_h5": {
         "name": "Sammelstörmeldung H5"
