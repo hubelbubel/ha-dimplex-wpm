@@ -28,10 +28,11 @@
   Dann:   http://localhost:8000/dev/preview.html
   Parameter: ?theme=dark  ?tab=overview|diagnose  ?lage=heizen|regenerativ|warmwasser|stoerung
              ?gesucht=1 (Fühlersuche mit Ergebnis)  ?eingrenzen=1  ?vergleich=1  ?aendern=regenerative_temperature
-             ?leser=1 (kein Administrator)
+             ?leser=1 (kein Administrator)  ?frage=1 (Rückfrage beim Ändern)  ?hilfe=1 (alle Erklärungen offen)
+             ?leer=1 (noch keine Statistik und kein Verlauf)
 -->
 <script type="module">
-  const VERSION = "0.1.1";
+  const VERSION = "0.2.0b1";
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "dark") document.body.className = "dark";
   const data = await (await fetch("./preview-data.json")).json();
@@ -53,13 +54,58 @@
 
   const states = {};
   for (const p of info.points) {
-    if (!p.entity_id) continue;
+    if (!p.entity_id || !p.enabled_default) continue;
     let s = p.value;
     if (p.platform === "binary_sensor") s = p.value ? "on" : "off";
     if (s === null || s === undefined) s = "unknown";
     states[p.entity_id] = { entity_id: p.entity_id, state: String(s), attributes: {} };
   }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const byKey = Object.fromEntries(info.points.map((p) => [p.key, p]));
+  const now = Date.now();
+  const DAY = 86400000;
+  const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
+  // 30 Tage Statistik: kälter = mehr Wärme, Arbeitszahl um 3,8
+  const stats = { [byKey.heat_energy_heating.entity_id]: [], [byKey.heat_energy_hot_water.entity_id]: [], [byKey.environmental_energy.entity_id]: [] };
+  for (let i = 29; i >= 0; i--) {
+    const day = midnight.getTime() - i * DAY;
+    const outside = 4 + 4 * Math.sin(i / 4);
+    const heat = Math.round((95 - outside * 5 + (i % 3) * 4) * (i === 0 ? 0.55 : 1));
+    const dhw = Math.round((9 + (i % 4)) * (i === 0 ? 0.5 : 1));
+    const ratio = 3.4 + outside * 0.06 + (i % 5) * 0.05;
+    stats[byKey.heat_energy_heating.entity_id].push({ start: day, change: heat });
+    stats[byKey.heat_energy_hot_water.entity_id].push({ start: day, change: dhw });
+    stats[byKey.environmental_energy.entity_id].push({ start: day, change: Math.round(((heat + dhw) / ratio) * 10) / 10 });
+  }
+  // 48 h Verlauf: Verdichter taktet in langen Läufen, Temperaturen folgen
+  const hist = {};
+  const comp = [];
+  const flow = [], ret = [], dhwT = [], out = [];
+  let on = false;
+  for (let t = now - 2 * DAY; t <= now; t += 15 * 60000) {
+    const hour = new Date(t).getHours();
+    const minute = Math.floor((t / 60000) % 180);
+    const want = minute < 110 && !(hour >= 13 && hour < 15);
+    if (want !== on) { comp.push({ s: want ? "on" : "off", lu: t / 1000 }); on = want; }
+    const o = 2.5 + 3 * Math.sin(((hour - 9) / 24) * 2 * Math.PI);
+    out.push({ s: o.toFixed(1), lu: t / 1000 });
+    flow.push({ s: (on ? 31 - o * 0.4 : 26).toFixed(1), lu: t / 1000 });
+    ret.push({ s: (on ? 26.5 - o * 0.3 : 24.5).toFixed(1), lu: t / 1000 });
+    dhwT.push({ s: (hour === 13 || hour === 14 ? 54 : 50 - (minute % 60) / 30).toFixed(1), lu: t / 1000 });
+  }
+  hist[byKey.compressor_1.entity_id] = comp;
+  hist[byKey.flow_temperature.entity_id] = flow;
+  hist[byKey.return_temperature.entity_id] = ret;
+  hist[byKey.hot_water_temperature.entity_id] = dhwT;
+  hist[byKey.outdoor_temperature.entity_id] = out;
+  const logbook = [
+    { when: (now - 5 * DAY) / 1000, entity_id: byKey.hot_water_target.entity_id, state: "48" },
+    { when: (now - 4 * DAY) / 1000, entity_id: byKey.parallel_shift.entity_id, state: "1" },
+    { when: (now - 2 * DAY) / 1000, entity_id: byKey.smart_grid.entity_id, state: "boost" },
+    { when: (now - 2 * DAY + 3 * 3600000) / 1000, entity_id: byKey.smart_grid.entity_id, state: "hardware_input" },
+    { when: (now - DAY) / 1000, entity_id: byKey.hot_water_target.entity_id, state: "50" },
+    { when: (now - 3 * 3600000) / 1000, entity_id: byKey.parallel_shift.entity_id, state: "0" },
+  ];
   const hass = {
     states,
     user: { is_admin: !q.get("leser") },
@@ -72,9 +118,17 @@
         case "dimplex_wpm/snapshot": return { raw: {} };
         case "dimplex_wpm/compare": return { changes: data.changes };
         case "dimplex_wpm/set_override": return info;
+        case "logbook/get_events": return q.get("leer") ? [] : logbook;
+        case "recorder/statistics_during_period": return q.get("leer") ? {} : stats;
+        case "history/history_during_period": return q.get("leer") ? {} : hist;
       }
       throw new Error(`unbekannt: ${msg.type}`);
     },
+  };
+  hass.callService = async (domain, service, data) => {
+    await wait(30);
+    const st = states[data.entity_id];
+    if (st) st.state = String(data.value ?? data.option);
   };
   customElements.define("ha-menu-button", class extends HTMLElement {});
   await import(`../custom_components/dimplex_wpm/frontend/dimplex-wpm-panel.js?v=${VERSION}`);
@@ -109,6 +163,18 @@
     [...root.querySelectorAll("tr")].find((tr) => tr.textContent.includes("Regenerativspeicher"))?.querySelector("button.plain")?.click();
     await wait(60);
     [...root.querySelectorAll("tr")].find((tr) => tr.textContent.includes("Regenerativspeicher"))?.scrollIntoView();
+  }
+  if (q.get("frage")) {
+    // Rückfrage beim Ändern der Warmwasser-Hysterese von 7 auf 8 K
+    const row = [...root.querySelectorAll(".setting")].find((r) => r.textContent.includes("Warmwasser Hysterese"));
+    row.querySelector("button[aria-label=mehr]").click();
+    await wait(60);
+    [...root.querySelectorAll(".setting")].find((r) => r.textContent.includes("Warmwasser Hysterese")).querySelector("button.solid").click();
+    await wait(200);
+  }
+  if (q.get("hilfe")) {
+    for (const b of root.querySelectorAll(".setting button.info")) { b.click(); await wait(20); }
+    await wait(60);
   }
   document.body.dataset.ready = "1";
 </script>

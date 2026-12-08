@@ -141,6 +141,167 @@ export function searchable(points) {
   return points.filter((p) => p.quantity === "temperature" || p.quantity === "humidity");
 }
 
+/* ---------------------------------------------------------- Einstellungen */
+
+/** Gruppen im Reiter Einstellungen, in dieser Reihenfolge. */
+export const SETTING_GROUPS = [
+  { title: "Warmwasser", keys: ["hot_water_target", "hot_water_hysteresis", "hot_water_maximum", "hot_water_minimum"] },
+  { title: "Heizung", keys: ["parallel_shift", "heating_curve_end", "heating_hysteresis", "room_target_temperature", "fixed_target_temperature"] },
+  { title: "Betrieb", keys: ["operating_mode", "smart_grid", "external_lock"] },
+  { title: "Party und Urlaub", keys: ["party_hours", "vacation_days"] },
+];
+
+/** Was eine Einstellung bewirkt. `hub`: wird oft von einer Regelung wie dem Energy Hub gestellt. */
+export const SETTING_HELP = {
+  hot_water_target: {
+    text: "Auf diese Temperatur lädt die Wärmepumpe das Warmwasser im Normalbetrieb. Jedes Grad mehr kostet etwas Effizienz; 45 bis 50 °C reichen meist.",
+  },
+  hot_water_hysteresis: {
+    text: "So weit darf das Warmwasser unter den Sollwert fallen, bevor nachgeladen wird. Bei 7 K und 50 °C Soll startet die Wärmepumpe bei 43 °C. Größer heißt seltener, aber länger laden.",
+    hub: "Der Energy Hub senkt die Hysterese nachmittags kurz, um mit PV-Strom nachzuladen, und stellt sie danach zurück.",
+  },
+  hot_water_maximum: {
+    text: "Ziel beim verstärkten Betrieb (Smart Grid grün): So weit lädt die Wärmepumpe das Warmwasser, wenn Strom übrig ist. Darf nicht unter dem Sollwert liegen.",
+  },
+  hot_water_minimum: {
+    text: "Ziel im abgesenkten Betrieb (Smart Grid rot). Darf nicht über dem Sollwert liegen.",
+  },
+  parallel_shift: {
+    text: "Verschiebt die ganze Heizkurve nach oben oder unten. +1 K heißt etwa 1 K wärmeres Heizwasser bei jeder Außentemperatur. Gut, wenn es überall gleich zu kalt oder zu warm ist.",
+    hub: "Wählt der Energy Hub die Parallelverschiebung als Eingriff, stellt er sie beim Anheben selbst und danach zurück.",
+  },
+  heating_curve_end: {
+    text: "Rücklauftemperatur bei −20 °C draußen. Bestimmt, wie steil die Heizkurve ist: höher heißt mehr Wärme an kalten Tagen. Kleine Schritte (1 bis 2 °C) und ein paar Tage abwarten.",
+  },
+  heating_hysteresis: {
+    text: "So weit darf der Rücklauf um den Sollwert schwanken, bevor die Wärmepumpe startet oder stoppt. Größer heißt weniger Starts, aber stärkere Schwankung.",
+  },
+  room_target_temperature: {
+    text: "Nur wirksam mit Raumregelung über einen Raumfühler. Ohne Raumfühler ändert der Wert nichts.",
+  },
+  fixed_target_temperature: {
+    text: "Nur wirksam, wenn der Heizkreis am WPM auf Festwert statt Heizkurve steht.",
+  },
+  operating_mode: {
+    text: "Sommer: nur Warmwasser. Winter: Heizung und Warmwasser. Urlaub und Party nutzen die Tage bzw. Stunden unten. 2. Wärmeerzeuger heizt ohne Wärmepumpe. Kühlen nur bei Geräten mit Kühlfunktion.",
+  },
+  smart_grid: {
+    text: "Gelb: normal. Grün: verstärkt (Warmwasser bis zum Maximum, Heizung angehoben). Dunkelgrün: noch stärker. Rot: abgesenkt. „Hardware-Eingang“ heißt, die Kontakte am WPM entscheiden. Nach einem Stromausfall steht der WPM wieder auf Hardware-Eingang.",
+    hub: "Der Energy Hub stellt Smart Grid nach PV-Überschuss. Eine Änderung hier überschreibt er beim nächsten Durchlauf wieder.",
+  },
+  external_lock: {
+    text: "Wirkt wie der Kontakt „Sperre extern“. Was die Sperre bewirkt (etwa Frostschutz oder nur Warmwasser), wird am WPM eingestellt.",
+  },
+  party_hours: { text: "So viele Stunden läuft die Heizung ohne Absenkung (Betriebsmodus Party)." },
+  vacation_days: { text: "So viele Tage heizt die Wärmepumpe abgesenkt (Betriebsmodus Urlaub)." },
+};
+
+/** Einheit eines Einstellwerts für Anzeige und Rückfrage. */
+export function settingUnit(key) {
+  if (["parallel_shift", "heating_hysteresis", "hot_water_hysteresis"].includes(key)) return "K";
+  if (key === "party_hours") return "h";
+  if (key === "vacation_days") return "d";
+  return "°C";
+}
+
+/** Neuer Wert nach einem Schritt nach oben (+1) oder unten (−1), innerhalb der Grenzen. */
+export function stepValue(point, value, dir) {
+  const step = point.step || 1;
+  const base = value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) ? Number(value) : point.min;
+  const next = Math.round((base + dir * step) / step) * step;
+  return Math.round(Math.min(point.max, Math.max(point.min, next)) * 1000) / 1000;
+}
+
+/** Text der Rückfrage vor dem Schreiben. */
+export function confirmText(name, from, to, unit = "") {
+  const f = typeof from === "number" ? fmt(from, Number.isInteger(from) ? 0 : 1, unit) : from ?? "–";
+  const t = typeof to === "number" ? fmt(to, Number.isInteger(to) ? 0 : 1, unit) : to;
+  return `${name} von ${f} auf ${t} ändern?`;
+}
+
+/* ---------------------------------------------------------- Effizienz */
+
+const DAY_MS = 86400000;
+
+function toMs(t) {
+  if (typeof t === "number") return t > 1e12 ? t : t * 1000;
+  return Date.parse(t);
+}
+
+/**
+ * Tageswerte aus der Statistik (period "day", type "change").
+ * `ids`: { heat, dhw, counter } → Statistik-IDs. Ergebnis je Tag: Wärme, Warmwasser,
+ * Zähler „Umweltenergie“ und Wärme ÷ Zähler (nur wenn der Zähler > 0).
+ */
+export function dailyRows(stats, ids) {
+  const days = new Map();
+  for (const [field, id] of Object.entries(ids)) {
+    for (const row of stats?.[id] ?? []) {
+      const day = toMs(row.start);
+      const entry = days.get(day) ?? { day, heat: 0, dhw: 0, counter: 0 };
+      entry[field] += Math.max(0, Number(row.change) || 0);
+      days.set(day, entry);
+    }
+  }
+  return [...days.values()]
+    .sort((a, b) => a.day - b.day)
+    .map((r) => ({ ...r, ratio: r.counter > 0 ? Math.round(((r.heat + r.dhw) / r.counter) * 100) / 100 : null }));
+}
+
+/** Summe der letzten `n` Tage (inklusive heute) mit Arbeitszahl. */
+export function periodSum(rows, n, now = Date.now()) {
+  const from = new Date(now);
+  from.setHours(0, 0, 0, 0);
+  const start = from.getTime() - (n - 1) * DAY_MS;
+  const sel = rows.filter((r) => r.day >= start);
+  const heat = sel.reduce((s, r) => s + r.heat, 0);
+  const dhw = sel.reduce((s, r) => s + r.dhw, 0);
+  const counter = sel.reduce((s, r) => s + r.counter, 0);
+  return { heat, dhw, counter, ratio: counter > 0 ? Math.round(((heat + dhw) / counter) * 100) / 100 : null, days: sel.length };
+}
+
+/** Verlauf eines Ein/Aus-Sensors → Starts und Laufzeit (h) im Zeitraum. */
+export function runStats(states, start, end) {
+  let starts = 0;
+  let onMs = 0;
+  let prevOn = null;
+  let since = start;
+  for (const s of states ?? []) {
+    const t = Math.min(end, Math.max(start, toMs(s.lu ?? s.last_changed ?? s.lc)));
+    const on = (s.s ?? s.state) === "on";
+    if (prevOn === true) onMs += t - since;
+    if (on && prevOn === false) starts += 1;
+    prevOn = on;
+    since = t;
+  }
+  if (prevOn === true) onMs += end - since;
+  return { starts, hours: Math.round((onMs / 3600000) * 10) / 10 };
+}
+
+/** Verlauf eines Zahlensensors → Punkte [ms, Wert] ohne ungültige Werte. */
+export function seriesPoints(states) {
+  return (states ?? [])
+    .map((s) => [toMs(s.lu ?? s.last_changed), Number(s.s ?? s.state)])
+    .filter(([t, v]) => Number.isFinite(t) && Number.isFinite(v));
+}
+
+/** Obere Achsgrenze, aufgerundet auf 10, 20, 50, 100 … */
+export function niceMax(value) {
+  const exp = 10 ** Math.floor(Math.log10(Math.max(value, 1)));
+  for (const f of [1, 2, 2.5, 5, 10]) if (value <= f * exp) return f * exp;
+  return 10 * exp;
+}
+
+/** SVG-Pfad als Treppe (Werte gelten bis zur nächsten Änderung), bis `end`. */
+export function stepPath(points, x, y, end) {
+  let d = "";
+  points.forEach(([t, v], i) => {
+    d += i === 0 ? `M${x(t).toFixed(1)} ${y(v).toFixed(1)}` : ` H${x(t).toFixed(1)} V${y(v).toFixed(1)}`;
+  });
+  if (points.length) d += ` H${x(end).toFixed(1)}`;
+  return d;
+}
+
 /* ------------------------------------------------------------ DOM-Helfer */
 
 function h(tag, attrs = {}, ...children) {
@@ -278,6 +439,43 @@ button.info[aria-expanded="true"] { background: var(--ink); color: var(--surface
 .edit input { width: 6em; }
 .small { padding: 4px 10px; font-size: 13px; }
 
+
+.settings { display: grid; gap: 4px; }
+.setting { padding: 12px 0; border-top: 1px solid var(--rule); }
+.setting:first-child { border-top: 0; padding-top: 2px; }
+.set-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.set-name { font-size: 15px; font-weight: 500; }
+.set-value { font-size: 20px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.small-text { font-size: 12px; margin: 2px 0 0; }
+.help { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 7%, transparent); font-size: 14px; max-width: 46em; }
+.help .hub { color: var(--ink-2); }
+.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.stepper input { width: 5.5em; text-align: center; }
+.round { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.seg button { padding: 7px 12px; border: 1px solid var(--rule); border-radius: 999px; background: transparent; cursor: pointer; font-size: 14px; }
+.seg button.on { background: var(--ink); color: var(--surface); border-color: var(--ink); opacity: 1; }
+.seg button:disabled:not(.on) { opacity: 0.45; cursor: default; }
+dialog.confirm { border: 0; border-radius: var(--radius); padding: 20px; max-width: min(420px, 92vw); background: var(--surface); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+dialog.confirm::backdrop { background: rgba(0, 0, 0, 0.35); }
+dialog.confirm h2 { font-size: 18px; font-weight: 400; line-height: 1.35; }
+.row.end { justify-content: flex-end; margin-bottom: 0; }
+.changes { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.changes li { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--rule); }
+.changes li:first-child { border-top: 0; }
+.changes .when { color: var(--ink-2); flex: none; font-variant-numeric: tabular-nums; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .tick { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .line { fill: none; stroke-width: 2; }
+.chart .band { fill: color-mix(in srgb, var(--c-ok) 14%, transparent); }
+.chart .ratio { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.chart .ratio-dot { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; color: var(--ink-2); font-size: 13px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend i.dot { border-radius: 50%; border: 1.5px solid var(--ink); background: var(--surface); }
+.legend i.bandkey { background: color-mix(in srgb, var(--c-ok) 22%, transparent); }
+
 @media (max-width: 600px) {
   main { padding: 14px 10px 48px; }
   section { padding: 14px; }
@@ -285,6 +483,8 @@ button.info[aria-expanded="true"] { background: var(--ink); color: var(--surface
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .facts dd { font-size: 17px; }
   .hide-narrow { display: none; }
+  .bar .tabs button { padding: 8px 8px 9px; font-size: 14px; }
+  .set-value { font-size: 17px; }
 }
 `;
 
@@ -301,6 +501,10 @@ class DimplexWpmPanel extends HTMLElement {
     this._compare = { before: null, at: null, changes: null, busy: false };
     this._open = new Set();
     this._editing = null;
+    this._drafts = {};
+    this._confirm = null;
+    this._changes = null;
+    this._eff = null;
   }
 
   set hass(hass) {
@@ -313,10 +517,15 @@ class DimplexWpmPanel extends HTMLElement {
     // Nur neu zeichnen, wenn sich ein Wert der Wärmepumpe geändert hat; auf der
     // Diagnose-Seite gar nicht, damit Eingaben nicht verloren gehen.
     const sig = this._signature();
-    if (sig !== this._lastSig && this._tab !== "diagnose") {
+    if (sig !== this._lastSig && this._tab !== "diagnose" && !this._confirm && !this._editingInput()) {
       this._lastSig = sig;
       this._queue();
     }
+  }
+
+  _editingInput() {
+    const active = this.shadowRoot.activeElement;
+    return Boolean(active && ["INPUT", "SELECT"].includes(active.tagName));
   }
 
   _signature() {
@@ -370,7 +579,7 @@ class DimplexWpmPanel extends HTMLElement {
     this._menu = document.createElement("ha-menu-button");
     this._tabs = {};
     const tabs = h("div", { class: "tabs", role: "tablist" });
-    for (const [id, label] of [["overview", "Übersicht"], ["diagnose", "Diagnose"]]) {
+    for (const [id, label] of [["overview", "Übersicht"], ["settings", "Einstellungen"], ["efficiency", "Effizienz"], ["diagnose", "Diagnose"]]) {
       const b = h("button", { role: "tab", onclick: () => this._setTab(id) }, label);
       this._tabs[id] = b;
       tabs.append(b);
@@ -381,6 +590,7 @@ class DimplexWpmPanel extends HTMLElement {
 
   _setTab(id) {
     this._tab = id;
+    this._flash = null;
     this._render();
   }
 
@@ -403,6 +613,8 @@ class DimplexWpmPanel extends HTMLElement {
     this._names = Object.fromEntries(info.points.map((p) => [p.key, p.name]));
     this._stateNames = Object.fromEntries(info.points.filter((p) => p.state_names).map((p) => [p.key, p.state_names]));
     if (this._tab === "diagnose") this._renderDiagnose(main);
+    else if (this._tab === "settings") this._renderSettings(main);
+    else if (this._tab === "efficiency") this._renderEfficiency(main);
     else this._renderOverview(main);
   }
 
@@ -591,6 +803,307 @@ class DimplexWpmPanel extends HTMLElement {
         fact("Softwarestand", v.software ?? this._info.software ?? "–")
       )
     );
+  }
+
+  /* ---------------------------------------------------------- Einstellungen */
+
+  _renderSettings(main) {
+    const info = this._info;
+    const admin = this._isAdmin;
+    if (info.write_block) {
+      main.append(h("section", {}, h("p", { class: "note" }, `Schreiben ist gesperrt: ${writeBlockText(info.write_block)} Erst in der Diagnose klären.`)));
+    }
+    main.append(
+      h("section", {}, h("p", { class: "intro" },
+        "Jede Änderung geht direkt an den Wärmepumpenmanager, nach einer Rückfrage. Über das „i“ steht, was eine Einstellung bewirkt. ",
+        "Die Grenzen sind enger als am WPM, damit nichts Unsinniges ankommt."))
+    );
+    for (const group of SETTING_GROUPS) {
+      const rows = group.keys.map((k) => this._byKey[k]).filter(Boolean).map((p) => this._settingRow(p, admin));
+      if (rows.length) main.append(h("section", {}, h("h2", {}, group.title), h("div", { class: "settings" }, rows)));
+    }
+    main.append(this._changesSection());
+    if (this._confirm) main.append(this._confirmDialog());
+  }
+
+  _settingRow(p, admin) {
+    const st = p.entity_id ? this._hass?.states?.[p.entity_id] : undefined;
+    const usable = st && st.state !== "unavailable" && st.state !== "unknown";
+    const blocked = Boolean(this._info.write_block) || !usable;
+    const open = this._open.has(`set:${p.key}`);
+    const help = SETTING_HELP[p.key];
+    const unit = settingUnit(p.key);
+    const info = help
+      ? h("button", { class: "info", "aria-expanded": String(open), title: "Was bewirkt das?",
+          onclick: () => { open ? this._open.delete(`set:${p.key}`) : this._open.add(`set:${p.key}`); this._render(); } }, "i")
+      : null;
+    let current;
+    let control;
+    if (p.kind === "enum") {
+      current = this._stateName(p.key);
+      control = h("div", { class: "seg", role: "group", "aria-label": p.name },
+        (p.options ?? []).map((o) =>
+          h("button", {
+            class: o === this._values[p.key] ? "on" : "",
+            "aria-pressed": String(o === this._values[p.key]),
+            disabled: blocked || o === this._values[p.key],
+            onclick: () => this._ask(p, o),
+          }, p.state_names?.[o] ?? o)));
+    } else {
+      const value = this._values[p.key];
+      current = fmt(value, p.step < 1 ? 1 : 0, unit);
+      const draft = this._drafts[p.key] ?? (value ?? "");
+      const input = h("input", { type: "text", inputmode: "decimal", value: String(draft).replace(".", ","), size: 5,
+        "aria-label": `${p.name} neu`, disabled: blocked,
+        oninput: (e) => { this._drafts[p.key] = e.target.value.replace(",", "."); } });
+      const bump = (dir) => {
+        this._drafts[p.key] = stepValue(p, Number(this._drafts[p.key] ?? value), dir);
+        this._render();
+      };
+      control = h("div", { class: "stepper" },
+        h("button", { class: "plain round", disabled: blocked, "aria-label": "weniger", onclick: () => bump(-1) }, "−"),
+        input,
+        h("button", { class: "plain round", disabled: blocked, "aria-label": "mehr", onclick: () => bump(1) }, "+"),
+        h("button", { class: "solid small", disabled: blocked, onclick: () => {
+          const v = Number(String(this._drafts[p.key] ?? value).replace(",", "."));
+          if (Number.isFinite(v)) this._ask(p, Math.min(p.max, Math.max(p.min, v)));
+        } }, "Übernehmen"));
+    }
+    return h("div", { class: "setting" },
+      h("div", { class: "set-head" },
+        h("div", {}, h("div", { class: "set-name" }, p.name, " ", info),
+          h("div", { class: "muted small-text" }, p.kind === "enum" ? "Auswahl" : `${fmt(p.min, p.step < 1 ? 1 : 0)} bis ${fmt(p.max, p.step < 1 ? 1 : 0)} ${unit}, Schritt ${fmt(p.step, p.step < 1 ? 1 : 0)}`)),
+        h("div", { class: "set-value" }, current)),
+      open && help ? h("p", { class: "help" }, help.text, help.hub ? h("span", { class: "hub" }, ` ${help.hub}`) : null) : null,
+      !usable ? h("p", { class: "muted small-text" }, st ? "Die Entität ist gerade nicht verfügbar." : "Die Entität ist ausgeschaltet. Einschalten unter Einstellungen → Geräte & Dienste → Wärmepumpe → Entitäten.") : control,
+      !admin && usable ? h("p", { class: "muted small-text" }, "Ändern dürfen alle Benutzer; Home Assistant protokolliert jede Änderung im Logbuch.") : null);
+  }
+
+  _ask(point, value) {
+    this._confirm = { point, value, error: null, busy: false };
+    this._render();
+  }
+
+  _confirmDialog() {
+    const c = this._confirm;
+    const p = c.point;
+    const unit = p.kind === "enum" ? "" : settingUnit(p.key);
+    const from = p.kind === "enum" ? this._stateName(p.key) : this._values[p.key];
+    const to = p.kind === "enum" ? p.state_names?.[c.value] ?? c.value : c.value;
+    const close = () => { this._confirm = null; this._render(); };
+    const send = async () => {
+      c.busy = true; this._render();
+      try {
+        if (p.kind === "enum") await this._hass.callService("select", "select_option", { entity_id: p.entity_id, option: c.value });
+        else await this._hass.callService("number", "set_value", { entity_id: p.entity_id, value: c.value });
+        delete this._drafts[p.key];
+        this._confirm = null;
+        this._flash = `${p.name}: ${p.kind === "enum" ? to : fmt(to, Number.isInteger(to) ? 0 : 1, unit)} gesendet.`;
+        this._changes = null;
+        setTimeout(() => this._load(), 1500);
+      } catch (err) {
+        c.error = err?.message || String(err);
+        c.busy = false;
+      }
+      this._render();
+    };
+    const help = SETTING_HELP[p.key];
+    const dlg = h("dialog", { class: "confirm", oncancel: (e) => { e.preventDefault(); close(); } },
+      h("h2", {}, confirmText(p.name, from, to, unit)),
+      help?.hub ? h("p", { class: "muted" }, help.hub) : null,
+      c.error ? h("p", { class: "note" }, `Nicht gesendet: ${c.error}`) : null,
+      h("div", { class: "row end" },
+        h("button", { class: "plain", onclick: close }, "Abbrechen"),
+        h("button", { class: "solid", disabled: c.busy, onclick: send }, c.busy ? "Sendet …" : "Ändern")));
+    requestAnimationFrame(() => { if (dlg.isConnected && !dlg.open) dlg.showModal?.(); });
+    return dlg;
+  }
+
+  _changesSection() {
+    const ids = this._info.points.filter((p) => p.writable && p.entity_id).map((p) => p.entity_id);
+    if (this._changes === null || this._changes === undefined) {
+      if (!this._changesBusy && ids.length) this._loadChanges(ids);
+      return h("section", {}, h("h2", {}, "Letzte Änderungen"), h("p", { class: "muted" }, "Wird geladen …"));
+    }
+    const byEntity = Object.fromEntries(this._info.points.map((p) => [p.entity_id, p]));
+    const items = this._changes.slice(0, 12).map((e) => {
+      const p = byEntity[e.entity_id];
+      const value = p?.kind === "enum" ? p.state_names?.[e.state] ?? e.state : fmt(Number(e.state), Number(e.state) % 1 ? 1 : 0, settingUnit(p?.key));
+      const when = new Date(toMs(e.when));
+      return h("li", {}, h("span", { class: "when" }, when.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })),
+        h("span", {}, `${p?.name ?? e.entity_id}: ${value}`));
+    });
+    return h("section", {}, h("h2", {}, "Letzte Änderungen"),
+      this._flash ? h("p", { class: "note info" }, this._flash) : null,
+      items.length ? h("ul", { class: "changes" }, items) : h("p", { class: "muted" }, "In den letzten 14 Tagen wurde nichts geändert."),
+      h("p", { class: "muted small-text" }, "Aus dem Logbuch von Home Assistant, auch Änderungen durch Automationen und den Energy Hub."));
+  }
+
+  async _loadChanges(ids) {
+    this._changesBusy = true;
+    try {
+      const start = new Date(Date.now() - 14 * DAY_MS).toISOString();
+      const events = await this._hass.callWS({ type: "logbook/get_events", start_time: start, entity_ids: ids });
+      this._changes = (events ?? []).filter((e) => e.state !== undefined && e.state !== "unavailable" && e.state !== "unknown").reverse();
+    } catch {
+      this._changes = [];
+    }
+    this._changesBusy = false;
+    this._render();
+  }
+
+  /* ---------------------------------------------------------- Effizienz */
+
+  _renderEfficiency(main) {
+    const e = this._eff;
+    if (!e || Date.now() - e.at > 5 * 60000) {
+      if (!this._effBusy) this._loadEfficiency();
+      if (!e) { main.append(h("section", {}, h("p", { class: "detail" }, "Die Auswertung wird geladen."))); return; }
+    }
+    const fact = (label, value, small) => h("div", {}, h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
+    const periods = [["Heute", 1], ["7 Tage", 7], ["30 Tage", 30]].map(([label, n]) => [label, periodSum(e.rows, n)]);
+    const counterUnverified = this._byKey.environmental_energy && !this._byKey.environmental_energy.verified;
+    main.append(
+      h("section", {}, h("h2", {}, "Arbeitszahl"),
+        e.rows.length
+          ? h("dl", { class: "facts" }, periods.flatMap(([label, s]) => [
+              fact(`${label}: Wärme`, fmt(s.heat + s.dhw, 0, "kWh"), `Heizen ${fmt(s.heat, 0)} · Warmwasser ${fmt(s.dhw, 0)}`),
+              fact(`${label}: Arbeitszahl`, s.ratio === null ? "–" : fmt(s.ratio, 2), `Zähler ${fmt(s.counter, 0)} kWh`),
+            ]))
+          : h("p", { class: "muted" }, "Noch keine Tageswerte. Home Assistant sammelt sie ab der Einrichtung, die ersten erscheinen morgen."),
+        counterUnverified ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme durch den Zähler „Umweltenergie“ (Register 334–336). An deiner Anlage passt er zum Stromverbrauch; bestätigt ist das nicht. Mit einem eigenen Stromzähler wäre sie belastbar.") : null),
+      h("section", {}, h("h2", {}, "Wärme je Tag"), e.rows.length ? this._barChart(e.rows.slice(-30)) : h("p", { class: "muted" }, "Noch keine Tageswerte.")),
+      h("section", {}, h("h2", {}, "Verdichter"),
+        h("dl", { class: "facts" },
+          fact("Starts heute", String(e.run.today.starts), `gestern ${e.run.yesterday.starts}`),
+          fact("Laufzeit heute", fmt(e.run.today.hours, 1, "h"), `gestern ${fmt(e.run.yesterday.hours, 1)} h`),
+          fact("Je Start", e.run.today.starts ? fmt((e.run.today.hours * 60) / e.run.today.starts, 0, "min") : "–", "mehr als 3 Starts je Stunde gilt als Takten"))),
+      h("section", {}, h("h2", {}, "Temperaturen, letzte 24 Stunden"), this._lineChart(e.series, e.compressor, e.from, e.to))
+    );
+  }
+
+  async _loadEfficiency() {
+    this._effBusy = true;
+    const id = (k) => this._byKey[k]?.entity_id;
+    const now = Date.now();
+    const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
+    const start30 = new Date(midnight.getTime() - 29 * DAY_MS);
+    const from = now - DAY_MS;
+    const yStart = midnight.getTime() - DAY_MS;
+    const statIds = { heat: id("heat_energy_heating"), dhw: id("heat_energy_hot_water"), counter: id("environmental_energy") };
+    const lines = ["flow_temperature", "return_temperature", "hot_water_temperature", "outdoor_temperature"].map(id).filter(Boolean);
+    const comp = id("compressor_1");
+    let stats = {};
+    let hist = {};
+    try {
+      const ids = Object.values(statIds).filter(Boolean);
+      if (ids.length) {
+        stats = await this._hass.callWS({ type: "recorder/statistics_during_period", start_time: start30.toISOString(),
+          end_time: new Date(now).toISOString(), statistic_ids: ids, period: "day", types: ["change"] });
+      }
+    } catch { stats = {}; }
+    try {
+      hist = await this._hass.callWS({ type: "history/history_during_period", start_time: new Date(yStart).toISOString(),
+        end_time: new Date(now).toISOString(), entity_ids: [...lines, comp].filter(Boolean), minimal_response: true,
+        no_attributes: true, significant_changes_only: false });
+    } catch { hist = {}; }
+    const clean = Object.fromEntries(Object.entries(statIds).filter(([, v]) => v));
+    const compStates = comp ? hist[comp] ?? [] : [];
+    this._eff = {
+      at: Date.now(), from, to: now,
+      rows: dailyRows(stats, clean),
+      run: { today: runStats(compStates, midnight.getTime(), now), yesterday: runStats(compStates, yStart, midnight.getTime()) },
+      compressor: compStates,
+      series: Object.fromEntries(["flow_temperature", "return_temperature", "hot_water_temperature", "outdoor_temperature"]
+        .filter((k) => id(k)).map((k) => [k, seriesPoints(hist[id(k)]).filter(([t]) => t >= from)])),
+    };
+    this._effBusy = false;
+    this._render();
+  }
+
+  _chartWidth() {
+    return Math.max(300, Math.min(1040, (this._main?.clientWidth || 360) - 44));
+  }
+
+  _barChart(rows) {
+    const W = this._chartWidth();
+    const H = 200;
+    const M = { l: 36, r: 34, t: 12, b: 26 };
+    const max = niceMax(Math.max(10, ...rows.map((r) => r.heat + r.dhw)));
+    const n = rows.length;
+    const bw = (W - M.l - M.r) / Math.max(n, 7);
+    const y = (v) => M.t + (H - M.t - M.b) * (1 - v / max);
+    const yr = (v) => M.t + (H - M.t - M.b) * (1 - Math.min(v, 6) / 6);
+    const parts = [];
+    for (const tick of [0, max / 2, max]) {
+      parts.push(svg("line", { x1: M.l, x2: W - M.r, y1: y(tick), y2: y(tick), class: "grid" }),
+        svg("text", { x: M.l - 6, y: y(tick) + 4, class: "tick", "text-anchor": "end" }, fmt(tick, 0)));
+    }
+    parts.push(svg("text", { x: W - M.r + 6, y: yr(6) + 4, class: "tick" }, "6"), svg("text", { x: W - M.r + 6, y: yr(3) + 4, class: "tick" }, "3"));
+    const pts = [];
+    rows.forEach((r, i) => {
+      const x = M.l + i * bw + bw * 0.15;
+      const w = bw * 0.7;
+      parts.push(svg("rect", { x, y: y(r.heat), width: w, height: y(0) - y(r.heat), fill: "var(--c-flow)" }),
+        svg("rect", { x, y: y(r.heat + r.dhw), width: w, height: y(r.heat) - y(r.heat + r.dhw), fill: "var(--c-dhw)" }));
+      if (r.ratio !== null) pts.push([x + w / 2, yr(r.ratio)]);
+      if (i % Math.ceil(n / 6) === 0 || i === n - 1) {
+        parts.push(svg("text", { x: x + w / 2, y: H - 8, class: "tick", "text-anchor": "middle" },
+          new Date(r.day).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })));
+      }
+    });
+    if (pts.length > 1) parts.push(svg("polyline", { points: pts.map((p) => p.join(",")).join(" "), class: "ratio" }));
+    for (const [px, py] of pts) parts.push(svg("circle", { cx: px, cy: py, r: 3, class: "ratio-dot" }));
+    return h("div", {},
+      svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Wärme je Tag" }, parts),
+      h("div", { class: "legend" },
+        h("span", {}, h("i", { style: "background:var(--c-flow)" }), "Heizen (kWh)"),
+        h("span", {}, h("i", { style: "background:var(--c-dhw)" }), "Warmwasser (kWh)"),
+        h("span", {}, h("i", { class: "dot" }), "Arbeitszahl (rechte Achse)")));
+  }
+
+  _lineChart(series, compressor, from, to) {
+    const W = this._chartWidth();
+    const H = 220;
+    const M = { l: 36, r: 10, t: 12, b: 26 };
+    const all = Object.values(series).flat().map(([, v]) => v);
+    if (!all.length) return h("p", { class: "muted" }, "Noch kein Verlauf.");
+    const lo = Math.floor(Math.min(...all, 0) / 10) * 10;
+    const hi = Math.ceil(Math.max(...all, 30) / 10) * 10;
+    const x = (t) => M.l + ((t - from) / (to - from)) * (W - M.l - M.r);
+    const y = (v) => M.t + (H - M.t - M.b) * (1 - (v - lo) / (hi - lo));
+    const parts = [];
+    // Laufzeiten des Verdichters als Bänder
+    let onSince = null;
+    for (const s of compressor ?? []) {
+      const t = Math.max(from, toMs(s.lu ?? s.last_changed));
+      const on = (s.s ?? s.state) === "on";
+      if (on && onSince === null) onSince = t;
+      if (!on && onSince !== null) {
+        if (t > onSince) parts.push(svg("rect", { x: x(onSince), y: M.t, width: x(t) - x(onSince), height: H - M.t - M.b, class: "band" }));
+        onSince = null;
+      }
+    }
+    if (onSince !== null) parts.push(svg("rect", { x: x(onSince), y: M.t, width: x(to) - x(onSince), height: H - M.t - M.b, class: "band" }));
+    for (let v = lo; v <= hi; v += 10) {
+      parts.push(svg("line", { x1: M.l, x2: W - M.r, y1: y(v), y2: y(v), class: "grid" }),
+        svg("text", { x: M.l - 6, y: y(v) + 4, class: "tick", "text-anchor": "end" }, String(v)));
+    }
+    for (let i = 0; i <= 4; i++) {
+      const t = from + ((to - from) * i) / 4;
+      parts.push(svg("text", { x: x(t), y: H - 8, class: "tick", "text-anchor": i === 0 ? "start" : i === 4 ? "end" : "middle" },
+        new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })));
+    }
+    const colors = { flow_temperature: "var(--c-flow)", return_temperature: "var(--c-return)", hot_water_temperature: "var(--c-dhw)", outdoor_temperature: "var(--c-air)" };
+    for (const [key, pts] of Object.entries(series)) {
+      if (pts.length < 2) continue;
+      parts.push(svg("path", { d: stepPath(pts, x, y, to), class: "line", stroke: colors[key] }));
+    }
+    return h("div", {},
+      svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Temperaturen der letzten 24 Stunden" }, parts),
+      h("div", { class: "legend" },
+        Object.keys(series).map((k) => h("span", {}, h("i", { style: `background:${colors[k]}` }), this._names[k])),
+        h("span", {}, h("i", { class: "bandkey" }), "Verdichter läuft")));
   }
 
   /* ---------------------------------------------------------- Diagnose */

@@ -37,6 +37,14 @@ SHOTS = [
     ("tablet-diagnose", TABLET, "?tab=diagnose&gesucht=1"),
     ("tablet-warmwasser-dunkel", TABLET, "?tab=overview&lage=warmwasser&theme=dark"),
     ("handy-leser", PHONE, "?tab=diagnose&leser=1"),
+    ("handy-einstellungen", PHONE, "?tab=settings"),
+    ("handy-einstellungen-hilfe", PHONE, "?tab=settings&hilfe=1"),
+    ("handy-einstellungen-frage", PHONE, "?tab=settings&frage=1"),
+    ("handy-effizienz", PHONE, "?tab=efficiency"),
+    ("handy-effizienz-dunkel", PHONE, "?tab=efficiency&theme=dark"),
+    ("handy-effizienz-leer", PHONE, "?tab=efficiency&leer=1"),
+    ("tablet-einstellungen", TABLET, "?tab=settings"),
+    ("tablet-effizienz", TABLET, "?tab=efficiency"),
 ]
 
 

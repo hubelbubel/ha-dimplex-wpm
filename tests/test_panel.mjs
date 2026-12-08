@@ -61,3 +61,55 @@ test("Fühlersuche bietet Temperaturen und Feuchte an", () => {
   const pts = [{ key: "a", quantity: "temperature" }, { key: "b", quantity: "power" }, { key: "c", quantity: "humidity" }];
   assert.deepEqual(searchable(pts).map((p) => p.key), ["a", "c"]);
 });
+
+const { SETTING_GROUPS, SETTING_HELP, settingUnit, stepValue, confirmText, dailyRows, periodSum, runStats, seriesPoints, niceMax, stepPath } = panel;
+
+test("Jede Einstellung hat eine Erklärung und eine Gruppe", () => {
+  const keys = SETTING_GROUPS.flatMap((g) => g.keys);
+  assert.equal(new Set(keys).size, keys.length);
+  for (const k of keys) assert.ok(SETTING_HELP[k]?.text, k);
+  assert.match(SETTING_HELP.smart_grid.hub, /Energy Hub/);
+});
+
+test("Schritte bleiben in den Grenzen", () => {
+  const hyst = { min: 0.5, max: 5, step: 0.1 };
+  assert.equal(stepValue(hyst, 2.0, 1), 2.1);
+  assert.equal(stepValue(hyst, 5, 1), 5);
+  assert.equal(stepValue(hyst, 0.5, -1), 0.5);
+  assert.equal(stepValue({ min: -19, max: 19, step: 1 }, null, 1), -18);
+  assert.equal(settingUnit("parallel_shift"), "K");
+  assert.equal(settingUnit("hot_water_target"), "°C");
+  assert.equal(confirmText("Warmwasser Hysterese", 7, 8, "K"), "Warmwasser Hysterese von 7 K auf 8 K ändern?");
+  assert.equal(confirmText("Smart Grid", "Hardware-Eingang", "Verstärkter Betrieb (grün)"), "Smart Grid von Hardware-Eingang auf Verstärkter Betrieb (grün) ändern?");
+});
+
+test("Tageswerte und Arbeitszahl aus der Statistik", () => {
+  const day = (d) => new Date(2026, 11, d).getTime();
+  const stats = {
+    "sensor.h": [{ start: day(6), change: 80 }, { start: day(7), change: 60 }],
+    "sensor.w": [{ start: day(6), change: 10 }, { start: day(7), change: -1 }],
+    "sensor.z": [{ start: day(6), change: 25 }],
+  };
+  const rows = dailyRows(stats, { heat: "sensor.h", dhw: "sensor.w", counter: "sensor.z" });
+  assert.deepEqual(rows.map((r) => [r.heat, r.dhw, r.counter, r.ratio]), [[80, 10, 25, 3.6], [60, 0, 0, null]]);
+  const sum = periodSum(rows, 7, new Date(2026, 11, 8, 12).getTime());
+  assert.equal(sum.heat, 140);
+  assert.equal(sum.ratio, 6);
+  assert.equal(periodSum(rows, 1, new Date(2026, 11, 8, 12).getTime()).days, 0);
+});
+
+test("Starts und Laufzeit aus dem Verlauf", () => {
+  const h = 3600;
+  const states = [{ s: "on", lu: 0 }, { s: "off", lu: 2 * h }, { s: "on", lu: 3 * h }, { s: "off", lu: 4 * h }, { s: "on", lu: 5 * h }];
+  // Zeitraum ab Stunde 1: der erste Lauf zählt nicht als Start, läuft aber 1 h im Zeitraum
+  const r = runStats(states, 1 * h * 1000, 6 * h * 1000);
+  assert.deepEqual(r, { starts: 2, hours: 3 });
+  assert.deepEqual(seriesPoints([{ s: "21.5", lu: 10 }, { s: "unavailable", lu: 20 }]), [[10000, 21.5]]);
+});
+
+test("Achsen und Treppenlinie", () => {
+  assert.equal(niceMax(111), 200);
+  assert.equal(niceMax(48), 50);
+  assert.equal(niceMax(9), 10);
+  assert.equal(stepPath([[0, 1], [10, 2]], (t) => t, (v) => v, 20), "M0.0 1.0 H10.0 V2.0 H20.0");
+});

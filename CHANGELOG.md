@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0b1 – 08.12.2026
+
+- Beta zum Testen an der Anlage.
+- Neuer Reiter „Einstellungen“: Warmwasser, Heizung, Betrieb sowie Party und Urlaub mit aktuellem Wert, erlaubtem Bereich und Erklärung hinter dem „i“. Jede Änderung geht erst nach einer Rückfrage an die Wärmepumpe. Darunter die letzten Änderungen aus dem Logbuch.
+- Neuer Reiter „Effizienz“: Wärme und Arbeitszahl für heute, 7 und 30 Tage, Wärme je Tag als Balken mit Arbeitszahl, Starts und Laufzeit des Verdichters, Temperaturen der letzten 24 Stunden mit den Laufzeiten des Verdichters.
+
 ## 0.1.1 – 08.12.2026
 
 - Eigenes Zeichen (Icon) für Integration und Gerät.

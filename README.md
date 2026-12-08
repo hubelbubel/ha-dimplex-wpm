@@ -12,7 +12,11 @@ Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modb
 - **Einrichtung per UI:** Modbus TCP (Wandler übersetzt, Waveshare „Modbus TCP to RTU“), RTU über TCP (Wandler reicht durch) oder ein RS485-Adapter direkt am HA-Rechner. Beim Speichern liest die Integration Softwarestand und Außentemperatur.
 - **Gemeinsame Modbus-Verbindung von Home Assistant** (seit 2026.9): Andere Integrationen mit gleichen Verbindungsdaten teilen sich die Verbindung, statt sich zu stören.
 - **Entitäten:** Temperaturen, Leistung, Wärmemengen, Laufzeiten, Status, Sperre, Störung, Ein- und Ausgänge. Einstellungen als `number` und `select`.
-- **Panel „Wärmepumpe“:** Übersicht mit Anlagenbild (Außenluft → Wärmepumpe → Heizung, Warmwasser, Kamin-Speicher), Kennwerten und Erklärung der aktuellen Sperre. Reiter „Diagnose“ mit Auffälligkeiten, Fühlersuche, Vorher/Nachher und allen Datenpunkten.
+- **Panel „Wärmepumpe“** mit vier Reitern:
+  - **Übersicht:** Anlagenbild (Außenluft → Wärmepumpe → Heizung, Warmwasser, Kamin-Speicher), Kennwerte und Erklärung der aktuellen Sperre.
+  - **Einstellungen:** alle einstellbaren Werte mit Bereich und Erklärung, Änderung erst nach Rückfrage, die letzten Änderungen aus dem Logbuch.
+  - **Effizienz:** Wärme und Arbeitszahl (heute, 7, 30 Tage), Wärme je Tag, Starts und Laufzeit des Verdichters, Temperaturen der letzten 24 Stunden.
+  - **Diagnose:** Auffälligkeiten, Fühlersuche, Vorher/Nachher und alle Datenpunkte.
 - **Umzug vom YAML-Package:** Ein Reparaturhinweis übernimmt die alten Entitäts-IDs. Verlauf, Statistik, Dashboards und der Energy Hub laufen weiter.
 
 ## Datenpunkte
@@ -54,6 +58,17 @@ Geschrieben wird nur, wenn die Grundprüfung passt: Softwarestand gelesen und J/
 
 Smart Grid (`hardware_input`, `normal`, `boost`, `setback`, `strong_boost`) und Sperre extern fallen nach einem Spannungsreset des WPM auf „Hardware-Eingang“ zurück.
 
+### Effizienz
+
+| Kennwert | Quelle |
+|---|---|
+| Wärme je Tag | Tageswerte der Statistik von „Wärmemenge Heizen“ und „Wärmemenge Warmwasser“ |
+| Arbeitszahl | Wärme ÷ Zähler „Umweltenergie“ (passt an der Anlage zum Stromverbrauch, ungeprüft) |
+| Starts, Laufzeit | Verlauf von „Verdichter 1“ (heute und gestern) |
+| Temperaturen | Verlauf von Vorlauf, Rücklauf, Warmwasser und Außen, letzte 24 Stunden |
+
+Tageswerte gibt es ab dem Tag nach der Einrichtung.
+
 ## Registeranalyse
 
 Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
@@ -66,6 +81,10 @@ Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
 | Fühlersuche | Diagnose |
 |---|---|
 | ![Fühlersuche](docs/fuehlersuche.png) | ![Diagnose](docs/diagnose.png) |
+
+| Einstellungen | Effizienz |
+|---|---|
+| ![Einstellungen](docs/einstellungen.png) | ![Effizienz](docs/effizienz.png) |
 
 Der Diagnose-Download (Gerät → Diagnose herunterladen) enthält alle Rohwerte. Die IP-Adresse ist darin geschwärzt.
 
@@ -126,4 +145,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.1.1, 45 pytest- und 7 node-Tests, mypy strict.
+Version 0.2.0b1, 45 pytest- und 12 node-Tests, mypy strict.
