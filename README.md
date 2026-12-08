@@ -2,6 +2,9 @@
 
 Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modbus. Sie ersetzt das YAML-Package `dimplex_wpm.yaml`: Einrichtung in der Oberfläche, Entitäten mit Klartext, ein eigenes Panel „Wärmepumpe“ in der Seitenleiste und eine Registeranalyse, mit der sich falsche Adressen finden und korrigieren lassen.
 
+> [!WARNING]
+> **Nutzung auf eigene Gefahr.** Dies ist ein privates, inoffizielles Projekt, nicht von Dimplex oder Glen Dimplex unterstützt. Die Integration schreibt auf Wunsch Einstellungen direkt in den Wärmepumpenmanager. Für Probleme, Fehlfunktionen oder Schäden an Wärmepumpe, Heizung, Gebäude oder anderen Dingen, die durch die Nutzung entstehen, wird keine Haftung und keine Verantwortung übernommen. Es gilt die MIT-Lizenz ohne jede Gewährleistung (siehe `LICENSE`).
+
 ![Übersicht auf dem Tablet](docs/uebersicht.png)
 
 ## Was sie kann
