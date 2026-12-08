@@ -40,7 +40,7 @@ SENSORS = {
     "runtime_flange_heater": ("Laufzeit Flanschheizung", "Runtime flange heater"),
     "heat_energy_heating": ("Wärmemenge Heizen", "Heat energy heating"),
     "heat_energy_hot_water": ("Wärmemenge Warmwasser", "Heat energy hot water"),
-    "environmental_energy": ("Umweltenergie", "Environmental energy"),
+    "environmental_energy": ("Stromverbrauch", "Electrical energy"),
 }
 
 ENUMS = {

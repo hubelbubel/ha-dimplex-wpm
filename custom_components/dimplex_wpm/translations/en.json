@@ -199,7 +199,7 @@
         "name": "Heat energy hot water"
       },
       "environmental_energy": {
-        "name": "Environmental energy"
+        "name": "Electrical energy"
       },
       "status": {
         "name": "Status",

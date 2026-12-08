@@ -32,7 +32,7 @@
              ?leer=1 (noch keine Statistik und kein Verlauf)  ?zaehler=1|faktor (eigener Stromzähler, Faktor passt / passt nicht)
 -->
 <script type="module">
-  const VERSION = "0.2.0b2";
+  const VERSION = "0.2.0b3";
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "dark") document.body.className = "dark";
   const data = await (await fetch("./preview-data.json")).json();
@@ -45,8 +45,6 @@
   if (lage === "regenerativ") {
     set("status", "heating"); set("lock", "regenerative"); set("compressor_1", false); set("fan", false);
     set("heating_power", 0); set("electrical_power", 0);
-    info.points.find((x) => x.key === "regenerative_temperature").address = 23;
-    info.overrides = { regenerative_temperature: { address: 23 } };
     set("regenerative_temperature", 61.4);
   }
   if (lage === "warmwasser") { set("status", "hot_water"); set("hot_water_temperature", 46.2); }

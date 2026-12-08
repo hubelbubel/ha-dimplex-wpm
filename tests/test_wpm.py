@@ -47,8 +47,8 @@ async def test_werte_wie_an_der_anlage(unit) -> None:
     assert device.value("compressor_1") is True
     assert device.value("parallel_shift") == 0
     assert device.value("heating_hysteresis") == 2.0
-    # Faktor 100 laut Auswertung: Rohwert 57 → 5.700 W
-    assert device.value("heating_power") == 5700
+    # Faktor 10: Rohwert 57 → 570 W
+    assert device.value("heating_power") == 570
     assert device.value("electrical_power") == 800
 
 
@@ -79,9 +79,9 @@ async def test_rueckfall_bei_abgelehntem_block(unit) -> None:
 
 
 async def test_aenderung_von_adresse_und_faktor(unit) -> None:
-    device = WpmDevice(unit, {"regenerative_temperature": Override(address=23)})
+    device = WpmDevice(unit, {"regenerative_temperature": Override(address=150)})
     await device.async_update()
-    assert device.value("regenerative_temperature") == 58.3
+    assert device.value("regenerative_temperature") == 58.4
     device.overrides["electrical_power"] = Override(scale=100.0)
     assert device.value("electrical_power") == 8000
 
@@ -118,19 +118,19 @@ async def test_fuehlersuche_findet_den_speicher(unit) -> None:
     raw = await device.async_scan(1, 400)
     used = used_addresses(device.points)
     first = find_candidates(raw, 58.0, used=used)
-    assert {(c.address, c.scale) for c in first} == {(23, 0.1), (150, 0.1), (201, 1.0)}
+    assert {(c.address, c.scale) for c in first} == {(25, 0.1), (150, 0.1), (201, 1.0)}
     assert first[0].address == 201  # 58 genau, Faktor 1
-    # zweite Messung: Speicher 59,1 °C → nur Adresse 23 bleibt
-    unit.load_raw({"holding": {23: 591}})
+    # zweite Messung: Speicher 59,1 °C → nur Adresse 25 bleibt
+    unit.load_raw({"holding": {25: 591}})
     second = find_candidates(await device.async_scan(1, 400), 59.0, used=used)
-    assert [c.address for c in narrow(first, second)] == [23]
+    assert [c.address for c in narrow(first, second)] == [25]
 
 
 async def test_fuehlersuche_mit_abgelehnten_registern(unit) -> None:
     unit.fail_read(30, ModbusExceptionError(2))
     raw = await WpmDevice(unit).async_scan(1, 50, block=25)
     assert 30 not in raw
-    assert raw[23] == 583
+    assert raw[25] == 583
 
 
 def test_vorher_nachher() -> None:
@@ -143,11 +143,12 @@ async def test_auffaelligkeiten_an_der_anlage(unit) -> None:
     values = {p.key: device.value(p.key) for p in device.points}
     raw = {p.key: device.raw(p.key) for p in device.points}
     codes = {(f.code, f.key) for f in findings(device.points, values, raw, software=device.software)}
-    assert ("zero", "regenerative_temperature") in codes
+    assert ("zero", "regenerative_temperature") not in codes  # Register 25 bestätigt
     assert ("zero", "source_inlet_temperature") not in codes  # bekannt leer, anfangs aus
-    assert ("environmental_like_electric", "environmental_energy") in codes
+    # Stromverbrauch ist bestätigt, also keine Schätzung mehr
+    assert ("environmental_like_electric", "environmental_energy") not in codes
     assert ("cooling_pump_while_heating", "cooling_pump_m17") in codes
-    # 5.700 W / 800 W = 7,1 → unplausibel
+    # 570 W / 800 W = 0,7 → unplausibel (Rohwerte des ersten Auslesens)
     assert ("cop_implausible", "heating_power") in codes
 
 

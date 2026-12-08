@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.2.0b3 – 08.12.2026
+
+- An der Anlage bestätigt und übernommen: Der Kamin-Speicher (R13) liegt auf Register 25. Eine dafür gespeicherte Adressänderung fällt beim Update weg.
+- Register 334–336 heißen jetzt „Stromverbrauch“: Es ist der gesamte Stromverbrauch der Wärmepumpe in kWh (die Entitäts-ID bleibt). Die Arbeitszahl rechnet ohne eigenen Zähler damit.
+- Elektrische Leistung (Register 377, Faktor 10) bestätigt.
+- Heizleistung (Register 375) wieder mit Faktor 10 wie bei Dimplex; mit 100 ergab sich eine Leistungszahl von 30.
+
 ## 0.2.0b2 – 08.12.2026
 
 - Eigener Stromzähler der Wärmepumpe: unter Konfigurieren Energie (kWh) und Leistung (W) hinterlegen.

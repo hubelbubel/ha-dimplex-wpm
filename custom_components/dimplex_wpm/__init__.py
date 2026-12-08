@@ -14,6 +14,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    CONF_OVERRIDES,
     CONF_UNIT_ID,
     DOMAIN,
     ISSUE_SOFTWARE,
@@ -51,7 +52,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> bool:
     unit = async_get_unit(hass, entry, create_modbus_params(entry.data), entry.data[CONF_UNIT_ID])
-    device = WpmDevice(unit, overrides_from_options(entry.options))
+    overrides = overrides_from_options(entry.options)
+    cleaned = {key: value.as_dict() for key, value in overrides.items()}
+    if cleaned != (entry.options.get(CONF_OVERRIDES) or {}):
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_OVERRIDES: cleaned}
+        )
+    device = WpmDevice(unit, overrides)
     coordinator = DimplexCoordinator(hass, entry, device)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator

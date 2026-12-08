@@ -272,12 +272,11 @@ POINTS: tuple[Point, ...] = (
     ),
     _temp(
         "regenerative_temperature",
-        10,
+        25,
         "sensor.wp_regenerativspeicher_temperatur",
-        verified=False,
         note=(
-            "Das Dimplex-Wiki nennt Adresse 10 „Temperatur 3. Heizkreis (R13)“. "
-            "Zeigt der Wert 0 °C, mit der Fühlersuche die richtige Adresse finden."
+            "An der Anlage per Fühlersuche gefunden und bestätigt (Register 25). Das Dimplex-Wiki "
+            "nennt Register 10 „Temperatur 3. Heizkreis (R13)“; das zeigt hier 0 °C."
         ),
     ),
     _temp("room_temperature_1", 11, "sensor.wp_raumtemperatur_1", enabled_default=False),
@@ -311,11 +310,11 @@ POINTS: tuple[Point, ...] = (
         address=375,
         quantity="power",
         signed=True,
-        scale=100.0,
+        scale=10.0,
         verified=False,
         note=(
-            "Dimplex nennt „W/10“. Aus Wärmemenge und Verdichterstunden ergibt sich im "
-            "Schnitt etwa 5,9 kW, deshalb Faktor 100 statt 10. Im Verlauf prüfen."
+            "Faktor 10 wie bei Dimplex („W/10“). Mit Faktor 100 ergab sich an der Anlage eine "
+            "Leistungszahl von 30; mit 10 sind es etwa 3. Noch über ein paar Tage bestätigen."
         ),
         legacy=("sensor.wp_heizleistung",),
     ),
@@ -326,11 +325,7 @@ POINTS: tuple[Point, ...] = (
         quantity="power",
         signed=True,
         scale=10.0,
-        verified=False,
-        note=(
-            "Faktor 10 laut Dimplex ist unsicher: 800 W neben 5,7 kW Wärme wäre eine "
-            "Leistungszahl von 7. Im Verlauf prüfen, ob der Wert mit dem Verdichter auf 0 geht."
-        ),
+        note="An der Anlage mit einer Stromklemme bestätigt (Faktor 10, etwa 2,2 kW im Lauf).",
         legacy=("sensor.wp_elektrische_leistung",),
     ),
     # Systemstatus
@@ -481,11 +476,9 @@ POINTS: tuple[Point, ...] = (
         kind="counter3",
         quantity="energy",
         slow=True,
-        verified=False,
         note=(
-            "Dimplex nennt die Register „Umweltenergie“. Der Wert passt an der Anlage aber "
-            "genau zum Stromverbrauch (Jahresarbeitszahl 3,85). Bei Pumpen mit internem "
-            "Zähler beruhen die Werte auf Prozessdaten."
+            "Dimplex nennt die Register „Umweltenergie“. An der Anlage bestätigt: Es ist der "
+            "gesamte Stromverbrauch der Wärmepumpe in kWh."
         ),
         legacy=("sensor.wp_umweltenergie",),
     ),

@@ -26,16 +26,16 @@ Abgelesen werden die Betriebsdaten alle 30 s, Einstellungen, Zähler und Softwar
 | Bereich | Register | Faktor | Stand |
 |---|---|---|---|
 | Außen, Rücklauf, Warmwasser, Vorlauf | 1, 2, 3, 5 | 0,1 °C | geprüft |
-| Regenerativspeicher (R13) | 10 | 0,1 °C | **ungeprüft**, zeigt an der Anlage 0 °C |
+| Regenerativspeicher (R13) | 25 | 0,1 °C | geprüft (Dimplex-Wiki nennt 10, das zeigt 0 °C) |
 | Wärmequelle Ein/Aus, Raumtemperatur und -feuchte | 6, 7, 11–14 | 0,1 | anfangs aus, an der Anlage 0,0 |
 | Rücklauf-Soll, Warmwasser-Soll aktuell | 53, 58 | 0,1 °C | geprüft |
-| Heizleistung | 375 | **100 W** (Dimplex: 10) | **ungeprüft** |
-| Elektrische Leistung | 377 | 10 W | **ungeprüft** |
+| Heizleistung | 375 | 10 W | **ungeprüft**, Leistungszahl damit etwa 3 |
+| Elektrische Leistung | 377 | 10 W | geprüft mit Stromklemme |
 | Status, Sperre, Störung, Sensorfehler | 103–106 | Code | geprüft |
 | Softwarestand | 65–67 | – | geprüft |
 | Laufzeiten | 71–78 | h | geprüft |
 | Wärmemenge Heizen / Warmwasser | 303–305, 306–308 | kWh | geprüft |
-| „Umweltenergie“ | 334–336 | kWh | **ungeprüft**, passt eher zum Stromverbrauch |
+| Stromverbrauch (Dimplex: „Umweltenergie“) | 334–336 | kWh | geprüft: gesamter Stromverbrauch |
 | Betriebsmodus, Smart Grid, Sperre extern | 222, 374, 337 | Code | – |
 | Einstellungen Heizkreis und Warmwasser | 46, 47, 223, 224, 243–245, 252, 254, 255, 352 | – | – |
 | Eingänge, Verdichter, Ventilator, M13, M16, M18, E9, H5 | Coils 3–6, 41–50, 57 | – | – |
@@ -63,7 +63,7 @@ Smart Grid (`hardware_input`, `normal`, `boost`, `setback`, `strong_boost`) und 
 | Kennwert | Quelle |
 |---|---|
 | Wärme je Tag | Tageswerte der Statistik von „Wärmemenge Heizen“ und „Wärmemenge Warmwasser“ |
-| Arbeitszahl | Wärme ÷ Zähler „Umweltenergie“ (passt an der Anlage zum Stromverbrauch, ungeprüft) |
+| Arbeitszahl | Wärme ÷ Stromverbrauch (Register 334–336), mit eigenem Stromzähler Wärme ÷ gemessener Strom |
 | Starts, Laufzeit | Verlauf von „Verdichter 1“ (heute und gestern) |
 | Temperaturen | Verlauf von Vorlauf, Rücklauf, Warmwasser und Außen, letzte 24 Stunden |
 
@@ -75,7 +75,7 @@ Unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurie
 
 | Abgleich | Bedingung | Ergebnis |
 |---|---|---|
-| Arbeitszahl | Energiesensor hinterlegt | Wärme ÷ gemessener Strom statt Zähler „Umweltenergie“ |
+| Arbeitszahl | Energiesensor hinterlegt | Wärme ÷ gemessener Strom statt Stromverbrauch aus Register 334–336 |
 | Register 377 gegen gemessene Leistung | Verdichter läuft, Zähler über 300 W | Faktor 1, 10 oder 100, der am nächsten liegt; bis 35 % Abweichung gilt er als passend. Passt ein anderer als der eingestellte, schlägt die Diagnose ihn zum Übernehmen vor |
 | Register 334–336 gegen Stromzähler | mindestens 3 Tage mit je 2 kWh | Median des Verhältnisses zwischen 85 und 115 %: misst den Stromverbrauch, sonst etwas anderes |
 
@@ -86,7 +86,7 @@ Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
 - **Fühlersuche:** Wert vom Display eintragen. Die Integration liest die Register 1 bis 400 und zeigt alle, deren Wert mit Faktor 0,1 oder 1 auf ±0,5 passt. Ein paar Minuten später ein zweites Mal suchen: Dann bleiben nur die Register übrig, die beide Male passten. „Zuordnen“ speichert die Adresse für den Datenpunkt.
 - **Vorher/Nachher:** Register merken, am Display einen Wert verstellen, vergleichen. So findet man Einstellregister.
 - **Datenpunkte:** Register, Rohwert und Wert jedes Datenpunkts. Adresse und Faktor lassen sich ändern. Änderungen gelten sofort, stehen in den Optionen des Eintrags und bleiben bei Updates erhalten. Ansehen und zurücksetzen lassen sie sich auch ohne Panel: Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren.
-- **Auffälligkeiten:** dauerhaft 0,0, −99,9, unbekannte Codes, eine Leistungszahl außerhalb von 1 bis 7, Heizleistung bei stehendem Verdichter, das Verhältnis Wärmemenge zu „Umweltenergie“ und die Kühlpumpe M17 im Heizbetrieb.
+- **Auffälligkeiten:** dauerhaft 0,0, −99,9, unbekannte Codes, eine Leistungszahl außerhalb von 1 bis 7, Heizleistung bei stehendem Verdichter, das Verhältnis Wärmemenge zu Register 334–336 (solange nicht bestätigt) und die Kühlpumpe M17 im Heizbetrieb.
 
 | Fühlersuche | Diagnose |
 |---|---|
@@ -121,7 +121,7 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 
 - Die Integration ist noch nicht an der echten Anlage gelaufen; Tests und Sandkasten nutzen einen simulierten WPM mit den Werten der Anlage.
 - Die Eindeutige ID hängt am Konfigurationseintrag, weil der WPM über Modbus keine Seriennummer liefert.
-- Heizleistung, elektrische Leistung, „Umweltenergie“, Regenerativspeicher und die Ausgänge M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle).
+- Heizleistung und die Ausgänge M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle).
 - 2./3. Heizkreis, Schwimmbad, Lüftung, Solar und passive Kühlung sind nicht dabei.
 - Software H wird nicht unterstützt.
 
@@ -155,4 +155,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0b2, 47 pytest- und 14 node-Tests, mypy strict.
+Version 0.2.0b3, 48 pytest- und 14 node-Tests, mypy strict.

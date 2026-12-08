@@ -20,9 +20,10 @@ async def test_info(hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client
     points = {p["key"]: p for p in info["points"]}
     assert points["outdoor_temperature"]["entity_id"] == "sensor.warmepumpe_aussentemperatur"
     assert points["smart_grid"]["entity_id"] == "select.warmepumpe_smart_grid"
-    assert points["regenerative_temperature"]["verified"] is False
-    assert points["heating_power"]["value"] == 5700
-    assert {f["code"] for f in info["findings"]} >= {"zero", "cop_implausible"}
+    assert points["regenerative_temperature"]["verified"] is True
+    assert points["regenerative_temperature"]["address"] == 25
+    assert points["heating_power"]["value"] == 570
+    assert {f["code"] for f in info["findings"]} >= {"cop_implausible"}
 
 
 async def test_abgleich_mit_stromzaehler(
@@ -56,8 +57,8 @@ async def test_fuehlersuche_und_zuordnen(
     await client.send_json_auto_id({"type": "dimplex_wpm/search", "target": 58})
     msg = await client.receive_json()
     first = msg["result"]["candidates"]
-    assert {c["address"] for c in first} == {23, 150, 201}
-    wpm.load_raw({"holding": {23: 591}})
+    assert {c["address"] for c in first} == {25, 150, 201}
+    wpm.load_raw({"holding": {25: 591, 150: 600}})
     await client.send_json_auto_id(
         {
             "type": "dimplex_wpm/search",
@@ -66,16 +67,16 @@ async def test_fuehlersuche_und_zuordnen(
         }
     )
     msg = await client.receive_json()
-    assert [c["address"] for c in msg["result"]["candidates"]] == [23]
+    assert [c["address"] for c in msg["result"]["candidates"]] == [25]
 
     await client.send_json_auto_id(
-        {"type": "dimplex_wpm/set_override", "key": "regenerative_temperature", "address": 23}
+        {"type": "dimplex_wpm/set_override", "key": "regenerative_temperature", "address": 150}
     )
     msg = await client.receive_json()
     assert msg["success"], msg
     await hass.async_block_till_done()
-    assert loaded.options[CONF_OVERRIDES] == {"regenerative_temperature": {"address": 23}}
-    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "59.1"
+    assert loaded.options[CONF_OVERRIDES] == {"regenerative_temperature": {"address": 150}}
+    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "60.0"
 
     # zurücksetzen
     await client.send_json_auto_id(
@@ -84,7 +85,7 @@ async def test_fuehlersuche_und_zuordnen(
     msg = await client.receive_json()
     await hass.async_block_till_done()
     assert loaded.options[CONF_OVERRIDES] == {}
-    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "0.0"
+    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "59.1"
 
 
 async def test_faktor_aendern(hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client) -> None:
@@ -143,7 +144,7 @@ async def test_beispieldaten_fuer_die_vorschau(
     first = await ask(type="dimplex_wpm/search", target=58.5)
     data["search"] = first
     before = (await ask(type="dimplex_wpm/snapshot"))["raw"]
-    wpm.load_raw({"holding": {23: 591, 252: 8, 2: 256}})
+    wpm.load_raw({"holding": {25: 591, 252: 8, 2: 256}})
     data["narrow"] = await ask(
         type="dimplex_wpm/search",
         target=59,

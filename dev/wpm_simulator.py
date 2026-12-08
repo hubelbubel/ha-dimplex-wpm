@@ -33,7 +33,7 @@ class Wpm:
 
     def tick(self) -> None:
         """Lässt Temperaturen ein wenig schwanken."""
-        for address in (1, 2, 3, 5, 23):
+        for address in (1, 2, 3, 5, 25):
             self.holding[address] = max(0, self.holding[address] + random.choice((-1, 0, 0, 1)))
 
     def handle(self, pdu: bytes) -> bytes:

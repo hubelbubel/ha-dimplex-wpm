@@ -2,7 +2,7 @@
 
 Grundlage ist die Auswertung vom 08.12.2026: Außen 2,5 °C, Vorlauf 28,4 °C, Warmwasser
 50,4 °C, Status Heizen, Verdichter 1 und Ventilator laufen. Der Regenerativspeicher (R13)
-liegt im Beispiel auf Register 23 statt 10, damit die Fühlersuche etwas zu finden hat.
+liegt wie an der Anlage auf Register 25; Register 10 zeigt 0 °C.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ HOLDING: dict[int, int] = {
     12: 0,
     13: 0,
     14: 0,
-    23: 583,  # hier liegt im Beispiel der Kamin-Speicher: 58,3 °C
+    25: 583,  # Kamin-Speicher (R13) an der Anlage: Register 25, hier 58,3 °C
     46: 200,
     47: 20,
     53: 262,

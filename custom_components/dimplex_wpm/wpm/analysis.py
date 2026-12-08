@@ -131,6 +131,7 @@ def findings(
     ``values`` sind die umgerechneten Werte je Schlüssel, ``raw`` die Rohwerte
     (Liste der Register bzw. bool für Bits).
     """
+    points = list(points)
     out: list[Finding] = []
     if software is not None and software[0] not in SUPPORTED_SOFTWARE:
         out.append(Finding("software_unsupported", "software", {"software": software}))
@@ -179,7 +180,8 @@ def findings(
         values.get("heat_energy_hot_water") or 0
     )
     other = values.get("environmental_energy")
-    if heat_total and other:
+    counter_known = any(p.key == "environmental_energy" and p.verified for p in points)
+    if heat_total and other and not counter_known:
         ratio = round(heat_total / other, 2)
         if SPF_MIN <= ratio <= SPF_MAX:
             out.append(

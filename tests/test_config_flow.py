@@ -150,11 +150,11 @@ async def test_optionen_setzen_aenderung_zurueck(
     await hass.config.async_update(language="de")
     entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
-        entry, options={CONF_OVERRIDES: {"regenerative_temperature": {"address": 23}}}
+        entry, options={CONF_OVERRIDES: {"regenerative_temperature": {"address": 150}}}
     )
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "58.3"
+    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "58.4"
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.options.async_configure(
@@ -164,4 +164,4 @@ async def test_optionen_setzen_aenderung_zurueck(
     assert entry.options[CONF_OVERRIDES] == {}
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "0.0"
+    assert hass.states.get("sensor.warmepumpe_regenerativspeicher_temperatur").state == "58.3"

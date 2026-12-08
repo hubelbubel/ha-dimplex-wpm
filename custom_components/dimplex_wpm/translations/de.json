@@ -199,7 +199,7 @@
         "name": "Wärmemenge Warmwasser"
       },
       "environmental_energy": {
-        "name": "Umweltenergie"
+        "name": "Stromverbrauch"
       },
       "status": {
         "name": "Status",

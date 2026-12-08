@@ -29,7 +29,7 @@ async def test_entitaeten_mit_ids_wie_im_package(hass: HomeAssistant, loaded: Mo
     assert hass.states.get("sensor.warmepumpe_sperre").state == "none"
     assert hass.states.get("sensor.warmepumpe_storung").state == "none"
     assert hass.states.get("sensor.warmepumpe_warmemenge_heizen").state == "25198"
-    assert hass.states.get("sensor.warmepumpe_heizleistung").state == "5700.0"
+    assert hass.states.get("sensor.warmepumpe_heizleistung").state == "570.0"
     assert hass.states.get("binary_sensor.warmepumpe_verdichter_1").state == "on"
     assert hass.states.get("select.warmepumpe_smart_grid").state == "hardware_input"
     assert hass.states.get("number.warmepumpe_warmwasser_hysterese").state == "7.0"
@@ -121,7 +121,7 @@ async def test_diagnose(hass: HomeAssistant, loaded: MockConfigEntry, hass_clien
     assert result["entry"]["host"] == "**REDACTED**"
     assert result["registers"]["holding"]["1"] == 25 or result["registers"]["holding"][1] == 25
     codes = {f["code"] for f in result["findings"]}
-    assert "environmental_like_electric" in codes
+    assert "cop_implausible" in codes
 
 
 async def test_software_h_wird_gemeldet(
@@ -151,3 +151,19 @@ async def test_haengender_wandler_wird_neu_verbunden(
         await hass.async_block_till_done()
     wpm.disconnect.assert_awaited_once()
     assert hass.states.get("sensor.warmepumpe_aussentemperatur").state == STATE_UNAVAILABLE
+
+
+async def test_uebernommene_adresse_faellt_aus_den_optionen(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """Hat ein Update die gefundene Adresse übernommen, verschwindet die alte Änderung."""
+    from custom_components.dimplex_wpm.const import CONF_OVERRIDES
+
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry,
+        options={CONF_OVERRIDES: {"regenerative_temperature": {"address": 25}, "electrical_power": {"scale": 100}}},
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.options[CONF_OVERRIDES] == {"electrical_power": {"scale": 100.0}}

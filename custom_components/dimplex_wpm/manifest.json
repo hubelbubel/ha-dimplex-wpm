@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/hubelbubel/ha-dimplex-wpm/issues",
   "loggers": ["modbus_connection", "pymodbus", "tmodbus"],
   "requirements": [],
-  "version": "0.2.0b2"
+  "version": "0.2.0b3"
 }

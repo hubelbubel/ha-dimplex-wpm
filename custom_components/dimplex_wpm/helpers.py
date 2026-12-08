@@ -9,7 +9,7 @@ from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_TYPE
 from modbus_connection import ModbusSerialParams, ModbusTcpParams
 
 from .const import CONF_BAUDRATE, CONF_OVERRIDES, TYPE_RTU_OVER_TCP, TYPE_SERIAL
-from .wpm import Override
+from .wpm import POINTS_BY_KEY, Override
 
 
 def create_modbus_params(data: Mapping[str, Any]) -> ModbusSerialParams | ModbusTcpParams:
@@ -28,7 +28,19 @@ def create_modbus_params(data: Mapping[str, Any]) -> ModbusSerialParams | Modbus
 
 
 def overrides_from_options(options: Mapping[str, Any]) -> dict[str, Override]:
-    """Die vom Nutzer gespeicherten Adress- und Faktoränderungen."""
-    return {
-        key: Override.from_dict(value) for key, value in (options.get(CONF_OVERRIDES) or {}).items()
-    }
+    """Die vom Nutzer gespeicherten Adress- und Faktoränderungen.
+
+    Änderungen, die inzwischen dem Standard entsprechen (etwa nach einem Update, das die
+    gefundene Adresse übernommen hat), fallen weg.
+    """
+    result: dict[str, Override] = {}
+    for key, value in (options.get(CONF_OVERRIDES) or {}).items():
+        base = POINTS_BY_KEY.get(key)
+        if base is None:
+            continue
+        override = Override.from_dict(value)
+        address = None if override.address == base.address else override.address
+        scale = None if override.scale == base.scale else override.scale
+        if address is not None or scale is not None:
+            result[key] = Override(address=address, scale=scale)
+    return result
