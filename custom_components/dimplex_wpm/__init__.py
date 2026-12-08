@@ -1,0 +1,105 @@
+"""Dimplex Wärmepumpe: der Wärmepumpenmanager (WPM) über Modbus, mit eigenem Panel."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from homeassistant.components import frontend, panel_custom
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.modbus import async_get_unit
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.typing import ConfigType
+
+from .const import (
+    CONF_UNIT_ID,
+    DOMAIN,
+    ISSUE_SOFTWARE,
+    PANEL_COMPONENT,
+    PANEL_ICON,
+    PANEL_TITLE,
+    PANEL_URL_PATH,
+    STATIC_URL,
+    VERSION,
+)
+from .coordinator import DimplexConfigEntry, DimplexCoordinator
+from .helpers import create_modbus_params, overrides_from_options
+from .migration import async_check_issues
+from .websocket_api import async_register
+from .wpm import WpmDevice
+
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.NUMBER,
+    Platform.SELECT,
+    Platform.SENSOR,
+]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Websocket-Befehle und Dateien des Panels, einmal für alle Einträge."""
+    async_register(hass)
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), False)]
+    )
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> bool:
+    unit = async_get_unit(
+        hass, entry, create_modbus_params(entry.data), entry.data[CONF_UNIT_ID]
+    )
+    device = WpmDevice(unit, overrides_from_options(entry.options))
+    coordinator = DimplexCoordinator(hass, entry, device)
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
+
+    if device.software_supported is False:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            ISSUE_SOFTWARE,
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key=ISSUE_SOFTWARE,
+            translation_placeholders={"software": str(device.software)},
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_SOFTWARE)
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    if PANEL_URL_PATH not in hass.data.get(frontend.DATA_PANELS, {}):
+        await panel_custom.async_register_panel(
+            hass,
+            frontend_url_path=PANEL_URL_PATH,
+            webcomponent_name=PANEL_COMPONENT,
+            sidebar_title=PANEL_TITLE,
+            sidebar_icon=PANEL_ICON,
+            module_url=f"{STATIC_URL}/dimplex-wpm-panel.js?v={VERSION}",
+            require_admin=False,
+            config={"version": VERSION},
+        )
+
+    @callback
+    def _check(_hass: HomeAssistant) -> None:
+        async_check_issues(hass, entry)
+
+    entry.async_on_unload(async_at_started(hass, _check))
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> bool:
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded and not [
+        e
+        for e in hass.config_entries.async_loaded_entries(DOMAIN)
+        if e.entry_id != entry.entry_id
+    ]:
+        frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
+    return unloaded

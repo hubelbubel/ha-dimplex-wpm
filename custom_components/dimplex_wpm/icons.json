@@ -1,0 +1,51 @@
+{
+  "entity": {
+    "sensor": {
+      "status": { "default": "mdi:heat-pump" },
+      "lock": { "default": "mdi:lock-clock", "state": { "none": "mdi:lock-open-variant-outline" } },
+      "fault": { "default": "mdi:alert-circle-outline", "state": { "none": "mdi:check-circle-outline" } },
+      "sensor_fault": { "default": "mdi:thermometer-alert", "state": { "none": "mdi:thermometer-check" } },
+      "software": { "default": "mdi:chip" },
+      "regenerative_temperature": { "default": "mdi:fireplace" },
+      "hot_water_temperature": { "default": "mdi:water-thermometer" },
+      "hot_water_target_current": { "default": "mdi:water-thermometer-outline" },
+      "heating_power": { "default": "mdi:radiator" },
+      "electrical_power": { "default": "mdi:flash" },
+      "heat_energy_heating": { "default": "mdi:radiator" },
+      "heat_energy_hot_water": { "default": "mdi:water-boiler" },
+      "environmental_energy": { "default": "mdi:leaf" }
+    },
+    "binary_sensor": {
+      "compressor_1": { "default": "mdi:heat-pump-outline" },
+      "compressor_2": { "default": "mdi:heat-pump-outline" },
+      "fan": { "default": "mdi:fan" },
+      "second_heat_generator": { "default": "mdi:fire" },
+      "flange_heater_e9": { "default": "mdi:heating-coil" },
+      "heating_pump_m13": { "default": "mdi:pump" },
+      "hot_water_pump_m18": { "default": "mdi:pump" },
+      "aux_pump_m16": { "default": "mdi:pump" },
+      "input_smart_grid_1": { "default": "mdi:transmission-tower" },
+      "input_smart_grid_2": { "default": "mdi:transmission-tower" },
+      "input_utility_lock": { "default": "mdi:transmission-tower-off" },
+      "input_external_lock": { "default": "mdi:lock-outline" }
+    },
+    "number": {
+      "parallel_shift": { "default": "mdi:chart-line" },
+      "heating_curve_end": { "default": "mdi:chart-bell-curve-cumulative" },
+      "heating_hysteresis": { "default": "mdi:arrow-expand-vertical" },
+      "hot_water_target": { "default": "mdi:water-thermometer" },
+      "hot_water_maximum": { "default": "mdi:water-thermometer" },
+      "hot_water_minimum": { "default": "mdi:water-thermometer-outline" },
+      "hot_water_hysteresis": { "default": "mdi:arrow-expand-vertical" },
+      "party_hours": { "default": "mdi:party-popper" },
+      "vacation_days": { "default": "mdi:beach" },
+      "room_target_temperature": { "default": "mdi:home-thermometer" },
+      "fixed_target_temperature": { "default": "mdi:thermometer" }
+    },
+    "select": {
+      "operating_mode": { "default": "mdi:sun-snowflake-variant" },
+      "smart_grid": { "default": "mdi:transmission-tower" },
+      "external_lock": { "default": "mdi:lock-outline" }
+    }
+  }
+}

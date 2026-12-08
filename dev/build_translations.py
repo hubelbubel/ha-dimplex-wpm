@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""Erzeugt strings.json, translations/de.json und translations/en.json aus einer Quelle.
+
+Aufruf (im Hauptordner):  python3 dev/build_translations.py
+Die erzeugten Dateien nicht von Hand ändern, sondern hier und dann neu erzeugen.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1] / "custom_components" / "dimplex_wpm"
+
+# Schlüssel: (deutsch, englisch)
+SENSORS = {
+    "outdoor_temperature": ("Außentemperatur", "Outdoor temperature"),
+    "return_temperature": ("Rücklauftemperatur", "Return temperature"),
+    "hot_water_temperature": ("Warmwassertemperatur", "Hot water temperature"),
+    "flow_temperature": ("Vorlauftemperatur", "Flow temperature"),
+    "source_inlet_temperature": ("Wärmequelle Eintritt", "Heat source inlet"),
+    "source_outlet_temperature": ("Wärmequelle Austritt", "Heat source outlet"),
+    "regenerative_temperature": ("Regenerativspeicher Temperatur", "Regenerative storage temperature"),
+    "room_temperature_1": ("Raumtemperatur 1", "Room temperature 1"),
+    "room_temperature_2": ("Raumtemperatur 2", "Room temperature 2"),
+    "room_humidity_1": ("Raumfeuchte 1", "Room humidity 1"),
+    "room_humidity_2": ("Raumfeuchte 2", "Room humidity 2"),
+    "return_target_temperature": ("Rücklaufsolltemperatur", "Return target temperature"),
+    "hot_water_target_current": ("Warmwasser Soll aktuell", "Current hot water target"),
+    "heating_power": ("Heizleistung", "Heating power"),
+    "electrical_power": ("Elektrische Leistung", "Electrical power"),
+    "software": ("Softwarestand", "Software version"),
+    "runtime_aux_pump": ("Laufzeit Zusatzumwälzpumpe", "Runtime auxiliary pump"),
+    "runtime_compressor_1": ("Laufzeit Verdichter 1", "Runtime compressor 1"),
+    "runtime_compressor_2": ("Laufzeit Verdichter 2", "Runtime compressor 2"),
+    "runtime_fan": ("Laufzeit Ventilator", "Runtime fan"),
+    "runtime_second_generator": ("Laufzeit 2. Wärmeerzeuger", "Runtime second heat generator"),
+    "runtime_heating_pump": ("Laufzeit Heizungspumpe", "Runtime heating pump"),
+    "runtime_hot_water_pump": ("Laufzeit Warmwasserpumpe", "Runtime hot water pump"),
+    "runtime_flange_heater": ("Laufzeit Flanschheizung", "Runtime flange heater"),
+    "heat_energy_heating": ("Wärmemenge Heizen", "Heat energy heating"),
+    "heat_energy_hot_water": ("Wärmemenge Warmwasser", "Heat energy hot water"),
+    "environmental_energy": ("Umweltenergie", "Environmental energy"),
+}
+
+ENUMS = {
+    "status": (
+        ("Status", "Status"),
+        {
+            "off": ("Aus", "Off"),
+            "heating": ("Heizen", "Heating"),
+            "pool": ("Schwimmbad", "Pool"),
+            "hot_water": ("Warmwasser", "Hot water"),
+            "cooling": ("Kühlen", "Cooling"),
+            "defrost": ("Abtauen", "Defrost"),
+            "flow_monitoring": ("Durchflussüberwachung", "Flow monitoring"),
+            "mode_switch_delay": ("Verzögerung Betriebsmodusumschaltung", "Mode switch delay"),
+            "locked": ("Sperre", "Locked"),
+        },
+    ),
+    "lock": (
+        ("Sperre", "Lock"),
+        {
+            "none": ("Keine", "None"),
+            "flow_rate": ("Volumenstrom", "Flow rate"),
+            "function_check": ("Funktionskontrolle", "Function check"),
+            "limit_high_temperature": ("Einsatzgrenze HT", "High temperature limit"),
+            "system_check": ("Systemkontrolle", "System check"),
+            "cooling_switch_delay": ("Verzögerung Umschaltung Kühlen", "Cooling switch delay"),
+            "pump_prerun": ("Pumpenvorlauf", "Pump pre-run"),
+            "minimum_standstill": ("Mindeststandzeit", "Minimum standstill"),
+            "grid_load": ("Netzbelastung", "Grid load"),
+            "switching_cycle": ("Schaltspielsperre", "Switching cycle lock"),
+            "hot_water_reheating": ("Warmwasser Nacherwärmung", "Hot water reheating"),
+            "regenerative": ("Regenerativ", "Regenerative"),
+            "utility_lock": ("EVU-Sperre", "Utility lock"),
+            "soft_starter": ("Sanftanlasser", "Soft starter"),
+            "flow": ("Durchfluss", "Flow"),
+            "limit_heat_pump": ("Einsatzgrenze Wärmepumpe", "Heat pump limit"),
+            "high_pressure": ("Hochdruck", "High pressure"),
+            "low_pressure": ("Niederdruck", "Low pressure"),
+            "limit_heat_source": ("Einsatzgrenze Wärmequelle", "Heat source limit"),
+            "system_limit": ("System Grenze", "System limit"),
+            "primary_circuit_load": ("Last Primärkreis", "Primary circuit load"),
+            "external_lock": ("Sperre Extern", "External lock"),
+            "inverter": ("Inverter", "Inverter"),
+            "warm_up": ("Aufwärmen", "Warm-up"),
+            "evd_initialisation": ("EvD Initialisierung", "EVD initialisation"),
+            "second_generator_released": ("2. Wärmeerzeuger freigegeben", "Second generator released"),
+            "fault": ("Störung", "Fault"),
+        },
+    ),
+    "fault": (
+        ("Störung", "Fault"),
+        {
+            "none": ("Kein Fehler", "No fault"),
+            "n17_1": ("Fehler N17.1", "Fault N17.1"),
+            "n17_2": ("Fehler N17.2", "Fault N17.2"),
+            "n17_3": ("Fehler N17.3", "Fault N17.3"),
+            "n17_4": ("Fehler N17.4", "Fault N17.4"),
+            "expansion_valve": ("Elektronisches Expansionsventil", "Electronic expansion valve"),
+            "wpio": ("WPIO", "WPIO"),
+            "inverter": ("Inverter", "Inverter"),
+            "wqif": ("WQIF", "WQIF"),
+            "sensor": ("Sensorfehler", "Sensor fault"),
+            "low_pressure_brine": ("Niederdruck Sole", "Low pressure brine"),
+            "primary_circuit": ("Primärkreis", "Primary circuit"),
+            "defrost": ("Abtauen", "Defrost"),
+            "low_pressure_brine_2": ("Niederdruck Sole (Störung)", "Low pressure brine (fault)"),
+            "hot_water": ("Warmwasser", "Hot water"),
+            "compressor_load": ("Last Verdichter", "Compressor load"),
+            "coding": ("Codierung", "Coding"),
+            "low_pressure": ("Niederdruck", "Low pressure"),
+            "frost_protection": ("Frostschutz", "Frost protection"),
+            "high_pressure": ("Hochdruck", "High pressure"),
+            "temperature_difference": ("Temperaturdifferenz", "Temperature difference"),
+            "hot_gas_thermostat": ("Heißgasthermostat", "Hot gas thermostat"),
+            "flow": ("Durchfluss", "Flow"),
+            "warm_up": ("Aufwärmen", "Warm-up"),
+        },
+    ),
+    "sensor_fault": (
+        ("Sensorfehler", "Sensor fault"),
+        {
+            "none": ("Kein Fehler", "No fault"),
+            "r1": ("Außenfühler (R1)", "Outdoor sensor (R1)"),
+            "r2": ("Rücklauffühler (R2)", "Return sensor (R2)"),
+            "r3": ("Warmwasserfühler (R3)", "Hot water sensor (R3)"),
+            "r7": ("Codierung (R7)", "Coding (R7)"),
+            "r9": ("Vorlauffühler (R9)", "Flow sensor (R9)"),
+            "r5": ("2. Heizkreisfühler (R5)", "Heating circuit 2 sensor (R5)"),
+            "r13_circuit_3": ("3. Heizkreisfühler (R13)", "Heating circuit 3 sensor (R13)"),
+            "r13_regenerative": ("Regenerativfühler (R13)", "Regenerative sensor (R13)"),
+            "room_1": ("Raumfühler 1", "Room sensor 1"),
+            "room_2": ("Raumfühler 2", "Room sensor 2"),
+            "r6": ("Fühler Wärmequellenaustritt (R6)", "Heat source outlet sensor (R6)"),
+            "r24": ("Fühler Wärmequelleneintritt (R24)", "Heat source inlet sensor (R24)"),
+            "r23": ("Kollektorfühler (R23)", "Collector sensor (R23)"),
+            "r25": ("Niederdrucksensor (R25)", "Low pressure sensor (R25)"),
+            "r26": ("Hochdrucksensor (R26)", "High pressure sensor (R26)"),
+            "humidity_1": ("Raumfeuchte 1", "Room humidity 1"),
+            "humidity_2": ("Raumfeuchte 2", "Room humidity 2"),
+            "frost_protection": ("Fühler Frostschutz Kälte", "Frost protection sensor"),
+            "hot_gas": ("Heißgas", "Hot gas"),
+            "r2_1": ("Rücklauffühler (R2.1)", "Return sensor (R2.1)"),
+            "r20": ("Schwimmbadfühler (R20)", "Pool sensor (R20)"),
+            "r11": ("Vorlauffühler Kühlen passiv (R11)", "Passive cooling flow sensor (R11)"),
+            "r4": ("Rücklauffühler Kühlen passiv (R4)", "Passive cooling return sensor (R4)"),
+            "r22": ("Fühler Solarspeicher (R22)", "Solar storage sensor (R22)"),
+            "r2_2": ("Anforderungsfühler Heizen (R2.2)", "Heating demand sensor (R2.2)"),
+            "rtm_econ": ("RTM Econ", "RTM Econ"),
+            "r39": ("Anforderungsfühler Kühlen (R39)", "Cooling demand sensor (R39)"),
+            "oil_compressor_1": ("Öltemperaturfühler Verdichter 1", "Oil temperature compressor 1"),
+            "oil_compressor_2": ("Öltemperaturfühler Verdichter 2", "Oil temperature compressor 2"),
+            "hot_gas_compressor_1": ("Heißgasfühler Verdichter 1", "Hot gas sensor compressor 1"),
+            "hot_gas_compressor_2": ("Heißgasfühler Verdichter 2", "Hot gas sensor compressor 2"),
+            "evaporator_air_inlet": ("Verdampfer Lufteintrittsfühler", "Evaporator air inlet sensor"),
+            "flow_secondary": ("Durchflusssensor Sekundärkreis", "Secondary flow sensor"),
+            "pressure_secondary": ("Drucksensor Sekundärkreis", "Secondary pressure sensor"),
+            "flow_primary": ("Durchflusssensor Primärkreis", "Primary flow sensor"),
+            "pressure_primary": ("Drucksensor Primärkreis", "Primary pressure sensor"),
+            "suction_gas": ("Sauggasfühler", "Suction gas sensor"),
+        },
+    ),
+}
+
+SELECTS = {
+    "operating_mode": (
+        ("Betriebsmodus", "Operating mode"),
+        {
+            "summer": ("Sommer", "Summer"),
+            "winter": ("Winter", "Winter"),
+            "vacation": ("Urlaub", "Vacation"),
+            "party": ("Party", "Party"),
+            "second_heat_generator": ("2. Wärmeerzeuger", "Second heat generator"),
+            "cooling": ("Kühlen", "Cooling"),
+        },
+    ),
+    "smart_grid": (
+        ("Smart Grid", "Smart Grid"),
+        {
+            "hardware_input": ("Hardware-Eingang", "Hardware input"),
+            "normal": ("Normalbetrieb (gelb)", "Normal (yellow)"),
+            "boost": ("Verstärkter Betrieb (grün)", "Boost (green)"),
+            "setback": ("Abgesenkter Betrieb (rot)", "Setback (red)"),
+            "strong_boost": ("Verstärkt Stufe 3 (dunkelgrün)", "Strong boost (dark green)"),
+        },
+    ),
+    "external_lock": (
+        ("Sperre extern", "External lock"),
+        {
+            "hardware_input": ("Hardware-Eingang", "Hardware input"),
+            "inactive": ("Sperre nicht aktiv", "Lock inactive"),
+            "active": ("Sperre aktiv", "Lock active"),
+        },
+    ),
+}
+
+NUMBERS = {
+    "party_hours": ("Partystunden", "Party hours"),
+    "vacation_days": ("Urlaubstage", "Vacation days"),
+    "parallel_shift": ("Parallelverschiebung", "Parallel shift"),
+    "heating_curve_end": ("Heizkurvenendpunkt", "Heating curve end point"),
+    "heating_hysteresis": ("Heizkreis 1 Hysterese", "Heating circuit 1 hysteresis"),
+    "room_target_temperature": ("Raumsolltemperatur", "Room target temperature"),
+    "fixed_target_temperature": ("Festwertsolltemperatur", "Fixed target temperature"),
+    "hot_water_target": ("Warmwasser Solltemperatur", "Hot water target temperature"),
+    "hot_water_maximum": ("Warmwasser Maximaltemperatur", "Hot water maximum temperature"),
+    "hot_water_minimum": ("Warmwasser Minimaltemperatur", "Hot water minimum temperature"),
+    "hot_water_hysteresis": ("Warmwasser Hysterese", "Hot water hysteresis"),
+}
+
+BINARY = {
+    "input_smart_grid_1": ("Eingang Smart Grid 1", "Input Smart Grid 1"),
+    "input_smart_grid_2": ("Eingang Smart Grid 2", "Input Smart Grid 2"),
+    "input_utility_lock": ("Eingang EVU-Sperre", "Input utility lock"),
+    "input_external_lock": ("Eingang Sperre extern", "Input external lock"),
+    "compressor_1": ("Verdichter 1", "Compressor 1"),
+    "compressor_2": ("Verdichter 2", "Compressor 2"),
+    "fan": ("Ventilator", "Fan"),
+    "second_heat_generator": ("2. Wärmeerzeuger", "Second heat generator"),
+    "heating_pump_m13": ("Heizungspumpe M13", "Heating pump M13"),
+    "hot_water_pump_m18": ("Warmwasserpumpe M18", "Hot water pump M18"),
+    "mixer_m21_open": ("Mischer M21 auf", "Mixer M21 open"),
+    "mixer_m21_close": ("Mischer M21 zu", "Mixer M21 close"),
+    "aux_pump_m16": ("Zusatzumwälzpumpe M16", "Auxiliary pump M16"),
+    "flange_heater_e9": ("Flanschheizung E9", "Flange heater E9"),
+    "heating_pump_m15": ("Heizungspumpe M15", "Heating pump M15"),
+    "collective_fault_h5": ("Sammelstörmeldung H5", "Collective fault H5"),
+    "heating_pump_m14": ("Heizungspumpe M14", "Heating pump M14"),
+    "cooling_pump_m17": ("Kühlpumpe M17", "Cooling pump M17"),
+    "heating_pump_m20": ("Heizungspumpe M20", "Heating pump M20"),
+    "thermostat_switch_n9": ("Umschaltung Raumthermostate N9", "Room thermostat switch N9"),
+}
+
+LINK_DATA = {
+    "host": ("IP-Adresse oder Name", "Host"),
+    "port": ("Port", "Port"),
+    "unit_id": ("Modbus-Adresse des WPM", "Modbus address of the WPM"),
+    "device": ("Serieller Anschluss", "Serial port"),
+    "baudrate": ("Baudrate", "Baud rate"),
+}
+LINK_HELP = {
+    "host": (
+        "Die Adresse des Modbus-Wandlers (etwa Waveshare RS485 TO ETH) im Heimnetz.",
+        "The address of the Modbus gateway (for example Waveshare RS485 TO ETH).",
+    ),
+    "port": (
+        "Der „Local Port“ des Wandlers, meist 502.",
+        "The gateway's local port, usually 502.",
+    ),
+    "unit_id": (
+        "Am WPM unter Einstellungen → Netzwerk → Adresse. Werkseinstellung 1.",
+        "Set on the WPM under Settings → Network → Address. Factory default 1.",
+    ),
+    "device": (
+        "Ein RS485-Adapter direkt am Home-Assistant-Rechner.",
+        "An RS485 adapter connected to the Home Assistant host.",
+    ),
+    "baudrate": (
+        "Wie am WPM eingestellt, meist 9600 (8N1).",
+        "As set on the WPM, usually 9600 (8N1).",
+    ),
+}
+MENU = {
+    "tcp": ("Modbus TCP (Wandler übersetzt, Waveshare „Modbus TCP to RTU“)", "Modbus TCP (gateway translates)"),
+    "rtu_over_tcp": ("RTU über TCP (Wandler reicht durch, Waveshare „None“)", "RTU over TCP (transparent gateway)"),
+    "serial": ("Serieller Anschluss (RS485-Adapter)", "Serial port (RS485 adapter)"),
+}
+STEP_TEXT = {
+    "tcp": ("Modbus TCP", "Modbus TCP"),
+    "rtu_over_tcp": ("RTU über TCP", "RTU over TCP"),
+    "serial": ("Serieller Anschluss", "Serial port"),
+}
+DESCRIPTION = (
+    "Beim Speichern liest die Integration den Softwarestand und die Außentemperatur. "
+    "Unterstützt ist die WPM-Software J, L und M.",
+    "On saving, the integration reads the software version and the outdoor temperature. "
+    "WPM software J, L and M is supported.",
+)
+ERRORS = {
+    "cannot_connect": (
+        "Keine Antwort. IP, Port, Modus des Wandlers und die Modbus-Adresse prüfen.",
+        "No answer. Check host, port, gateway mode and Modbus address.",
+    ),
+    "in_use": (
+        "Der Wandler wird schon mit anderen Einstellungen benutzt.",
+        "The gateway is already in use with different settings.",
+    ),
+    "no_wpm": (
+        "Es kam eine Antwort, aber kein gültiger Softwarestand. Ist es ein Dimplex-WPM?",
+        "An answer came, but no valid software version. Is this a Dimplex WPM?",
+    ),
+    "software_unsupported": (
+        "Softwarestand {software} wird noch nicht unterstützt (nur J, L und M).",
+        "Software {software} is not supported yet (only J, L and M).",
+    ),
+}
+EXCEPTIONS = {
+    "timeout": ("Der WPM antwortet nicht: {error}", "The WPM does not answer: {error}"),
+    "read_failed": ("Lesen fehlgeschlagen: {error}", "Reading failed: {error}"),
+    "write_failed": ("Schreiben fehlgeschlagen: {error}", "Writing failed: {error}"),
+    "value_out_of_range": (
+        "Der Wert {value} liegt außerhalb des erlaubten Bereichs.",
+        "The value {value} is out of range.",
+    ),
+    "write_blocked_software_unknown": (
+        "Schreiben gesperrt: Der Softwarestand ist noch nicht gelesen.",
+        "Writing blocked: the software version has not been read yet.",
+    ),
+    "write_blocked_software_unsupported": (
+        "Schreiben gesperrt: Dieser Softwarestand wird nicht unterstützt.",
+        "Writing blocked: this software version is not supported.",
+    ),
+    "write_blocked_outdoor_implausible": (
+        "Schreiben gesperrt: Die Außentemperatur ist unplausibel, die Adressen passen vermutlich nicht.",
+        "Writing blocked: the outdoor temperature is implausible, the addresses probably do not match.",
+    ),
+}
+ISSUES = {
+    "yaml_package_active": (
+        (
+            "Das YAML-Package für den WPM läuft noch",
+            "Neben der Integration fragt noch das YAML-Package (`packages/dimplex_wpm.yaml`) "
+            "den WPM ab. Zwei Modbus-Verbindungen zum selben Wandler stören sich. "
+            "Entferne die Datei aus `/config/packages` und starte Home Assistant neu. "
+            "Danach bietet die Integration an, die alten Entitäts-IDs zu übernehmen.",
+        ),
+        (
+            "The YAML package for the WPM is still running",
+            "Besides the integration, the YAML package (`packages/dimplex_wpm.yaml`) still polls "
+            "the WPM. Two Modbus connections to the same gateway interfere. Remove the file "
+            "from `/config/packages` and restart Home Assistant.",
+        ),
+    ),
+    "software_unsupported": (
+        (
+            "WPM-Software {software} wird nicht unterstützt",
+            "Die Adressen der Integration gelten für die Software J, L und M. Bei {software} "
+            "können die Werte falsch sein. Schreiben ist gesperrt.",
+        ),
+        (
+            "WPM software {software} is not supported",
+            "The addresses apply to software J, L and M. With {software} values may be wrong. "
+            "Writing is blocked.",
+        ),
+    ),
+}
+MIGRATE = (
+    (
+        "Entitäten aus dem YAML-Package übernehmen",
+        "Im Entitätsregister stehen noch Einträge aus dem früheren YAML-Package.",
+        "Übernehmen",
+        "{count} alte Einträge (Modbus und Template) werden entfernt. Die Entitäten der "
+        "Integration bekommen deren IDs, etwa `sensor.wp_aussentemperatur` oder "
+        "`select.wp_smart_grid_setzen`. Verlauf, Statistik, Dashboards und der Energy Hub "
+        "laufen damit weiter. Status, Sperre und Störung liefern danach Zustände wie `heating` "
+        "oder `none` statt deutschem Text; in der Oberfläche erscheinen sie weiter deutsch.",
+        "Die Integration ist nicht geladen.",
+        "Das YAML-Package läuft noch. Erst die Datei entfernen und neu starten.",
+    ),
+    (
+        "Take over entities from the YAML package",
+        "The entity registry still contains entries from the former YAML package.",
+        "Take over",
+        "{count} old entries (Modbus and template) are removed. The integration's entities "
+        "take over their IDs, so history, statistics, dashboards and the Energy Hub keep working.",
+        "The integration is not loaded.",
+        "The YAML package is still running. Remove the file and restart first.",
+    ),
+)
+
+
+def build(lang: int) -> dict:
+    link_step = lambda t: {
+        "title": STEP_TEXT[t][lang],
+        "description": DESCRIPTION[lang],
+        "data": {k: LINK_DATA[k][lang] for k in _fields(t)},
+        "data_description": {k: LINK_HELP[k][lang] for k in _fields(t)},
+    }
+    steps = {
+        "user": {
+            "title": ("Wie ist der WPM angeschlossen?", "How is the WPM connected?")[lang],
+            "menu_options": {k: v[lang] for k, v in MENU.items()},
+        },
+        "reconfigure": {
+            "title": ("Verbindung ändern", "Change connection")[lang],
+            "menu_options": {f"reconfigure_{k}": v[lang] for k, v in MENU.items()},
+        },
+    }
+    for t in MENU:
+        steps[t] = link_step(t)
+        steps[f"reconfigure_{t}"] = link_step(t)
+    entity = {
+        "sensor": {k: {"name": v[lang]} for k, v in SENSORS.items()},
+        "binary_sensor": {k: {"name": v[lang]} for k, v in BINARY.items()},
+        "number": {k: {"name": v[lang]} for k, v in NUMBERS.items()},
+        "select": {},
+    }
+    for key, (name, states) in ENUMS.items():
+        entity["sensor"][key] = {"name": name[lang], "state": {s: t[lang] for s, t in states.items()}}
+    for key, (name, states) in SELECTS.items():
+        entity["select"][key] = {"name": name[lang], "state": {s: t[lang] for s, t in states.items()}}
+    migrate = MIGRATE[lang]
+    issues = {
+        key: {"title": text[lang][0], "description": text[lang][1]} for key, text in ISSUES.items()
+    }
+    issues["migrate_yaml_entities"] = {
+        "title": migrate[0],
+        "fix_flow": {
+            "step": {"confirm": {"title": migrate[2], "description": migrate[3]}},
+            "abort": {"not_loaded": migrate[4], "yaml_active": migrate[5]},
+        },
+    }
+    issues["migrate_yaml_entities"]["description"] = migrate[1]
+    return {
+        "config": {
+            "step": steps,
+            "error": {k: v[lang] for k, v in ERRORS.items()},
+            "abort": {
+                "already_configured": ("Dieser WPM ist schon eingerichtet.", "This WPM is already configured.")[lang],
+                "reconfigure_successful": ("Die Verbindung wurde geändert.", "The connection was changed.")[lang],
+            },
+        },
+        "entity": entity,
+        "exceptions": {k: {"message": v[lang]} for k, v in EXCEPTIONS.items()},
+        "issues": issues,
+    }
+
+
+def _fields(connection_type: str) -> list[str]:
+    if connection_type == "serial":
+        return ["device", "baudrate", "unit_id"]
+    return ["host", "port", "unit_id"]
+
+
+def main() -> None:
+    english = build(1)
+    (ROOT / "strings.json").write_text(json.dumps(english, ensure_ascii=False, indent=2) + "\n")
+    (ROOT / "translations" / "en.json").write_text(
+        json.dumps(english, ensure_ascii=False, indent=2) + "\n"
+    )
+    (ROOT / "translations" / "de.json").write_text(
+        json.dumps(build(0), ensure_ascii=False, indent=2) + "\n"
+    )
+
+
+if __name__ == "__main__":
+    main()

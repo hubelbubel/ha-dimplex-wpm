@@ -1,0 +1,15 @@
+{
+  "domain": "dimplex_wpm",
+  "name": "Dimplex Wärmepumpe",
+  "codeowners": ["@hubelbubel"],
+  "config_flow": true,
+  "connectivity": ["modbus"],
+  "dependencies": ["frontend", "http", "modbus", "panel_custom", "repairs", "usb", "websocket_api"],
+  "documentation": "https://github.com/hubelbubel/ha-dimplex-wpm",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/hubelbubel/ha-dimplex-wpm/issues",
+  "loggers": ["modbus_connection", "pymodbus", "tmodbus"],
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Dimplex Wärmepumpe – Vorschau</title>
+<style>
+  html, body { margin: 0; }
+  body { font-family: Roboto, system-ui, sans-serif; }
+  body.dark {
+    --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b;
+    --primary-background-color: #111111; --card-background-color: #1c1c1c;
+    --divider-color: rgba(225, 225, 225, 0.12); --primary-color: #03a9f4;
+  }
+  body.light {
+    --primary-text-color: #212121; --secondary-text-color: #727272;
+    --primary-background-color: #fafafa; --card-background-color: #ffffff;
+    --divider-color: rgba(0, 0, 0, 0.12); --primary-color: #03a9f4;
+  }
+</style>
+</head>
+<body class="light">
+<!--
+  Vorschau des Panels ohne Home Assistant. Die Daten in preview-data.json stammen aus
+  dem echten Code (tests/test_websocket.py mit DIMPLEX_PREVIEW=1) und dem simulierten WPM.
+  Start:  python3 -m http.server 8000   (im Hauptordner)
+  Dann:   http://localhost:8000/dev/preview.html
+  Parameter: ?theme=dark  ?tab=overview|diagnose  ?lage=heizen|regenerativ|warmwasser|stoerung
+             ?gesucht=1 (Fühlersuche mit Ergebnis)  ?eingrenzen=1  ?vergleich=1  ?aendern=regenerative_temperature
+             ?leser=1 (kein Administrator)
+-->
+<script type="module">
+  const VERSION = "0.1.0";
+  const q = new URLSearchParams(location.search);
+  if (q.get("theme") === "dark") document.body.className = "dark";
+  const data = await (await fetch("./preview-data.json")).json();
+  const info = structuredClone(data.info);
+  const lage = q.get("lage") || "heizen";
+  const set = (key, value) => {
+    const p = info.points.find((x) => x.key === key);
+    p.value = value;
+  };
+  if (lage === "regenerativ") {
+    set("status", "heating"); set("lock", "regenerative"); set("compressor_1", false); set("fan", false);
+    set("heating_power", 0); set("electrical_power", 0);
+    info.points.find((x) => x.key === "regenerative_temperature").address = 23;
+    info.overrides = { regenerative_temperature: { address: 23 } };
+    set("regenerative_temperature", 61.4);
+  }
+  if (lage === "warmwasser") { set("status", "hot_water"); set("hot_water_temperature", 46.2); }
+  if (lage === "stoerung") { set("fault", "high_pressure"); set("compressor_1", false); set("fan", false); set("heating_power", 0); set("electrical_power", 0); }
+
+  const states = {};
+  for (const p of info.points) {
+    if (!p.entity_id) continue;
+    let s = p.value;
+    if (p.platform === "binary_sensor") s = p.value ? "on" : "off";
+    if (s === null || s === undefined) s = "unknown";
+    states[p.entity_id] = { entity_id: p.entity_id, state: String(s), attributes: {} };
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const hass = {
+    states,
+    user: { is_admin: !q.get("leser") },
+    themes: { darkMode: q.get("theme") === "dark" },
+    async callWS(msg) {
+      await wait(30);
+      switch (msg.type) {
+        case "dimplex_wpm/info": return info;
+        case "dimplex_wpm/search": return msg.previous ? data.narrow : data.search;
+        case "dimplex_wpm/snapshot": return { raw: {} };
+        case "dimplex_wpm/compare": return { changes: data.changes };
+        case "dimplex_wpm/set_override": return info;
+      }
+      throw new Error(`unbekannt: ${msg.type}`);
+    },
+  };
+  customElements.define("ha-menu-button", class extends HTMLElement {});
+  await import(`../custom_components/dimplex_wpm/frontend/dimplex-wpm-panel.js?v=${VERSION}`);
+  history.replaceState(null, "", `?tab=${q.get("tab") || "overview"}`);
+  const panel = document.createElement("dimplex-wpm-panel");
+  document.body.append(panel);
+  panel.hass = hass;
+  panel.narrow = innerWidth < 870;
+  await wait(120);
+  const root = panel.shadowRoot;
+  const click = async (sel, text) => {
+    const el = [...root.querySelectorAll(sel)].find((b) => !text || b.textContent.includes(text));
+    el?.click();
+    await wait(120);
+  };
+  if (q.get("gesucht") || q.get("eingrenzen")) {
+    const input = root.querySelector("#target");
+    input.value = "58,5"; input.dispatchEvent(new Event("input"));
+    await click("button", "Suchen");
+    if (q.get("eingrenzen")) await click("button", "eingrenzen");
+    root.querySelector("#search").scrollIntoView();
+  }
+  if (q.get("vergleich")) {
+    await click("button", "Vorher merken");
+    await click("button", "Vergleichen");
+    [...root.querySelectorAll("h2")].find((x) => x.textContent.includes("Vorher"))?.scrollIntoView();
+  }
+  if (q.get("aendern")) {
+    const row = [...root.querySelectorAll("tr")].find((tr) => tr.textContent.includes("Regenerativspeicher"));
+    row?.querySelector("button.info")?.click();
+    await wait(60);
+    [...root.querySelectorAll("tr")].find((tr) => tr.textContent.includes("Regenerativspeicher"))?.querySelector("button.plain")?.click();
+    await wait(60);
+    [...root.querySelectorAll("tr")].find((tr) => tr.textContent.includes("Regenerativspeicher"))?.scrollIntoView();
+  }
+  document.body.dataset.ready = "1";
+</script>
+</body>
+</html>

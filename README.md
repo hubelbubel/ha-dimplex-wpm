@@ -1,0 +1,115 @@
+# Dimplex Wärmepumpe
+
+Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modbus. Sie ersetzt das YAML-Package `dimplex_wpm.yaml`: Einrichtung in der Oberfläche, Entitäten mit Klartext, ein eigenes Panel „Wärmepumpe“ in der Seitenleiste und eine Registeranalyse, mit der sich falsche Adressen finden und korrigieren lassen.
+
+![Übersicht auf dem Tablet](docs/uebersicht.png)
+
+## Was sie kann
+
+- **Einrichtung per UI:** Modbus TCP (Wandler übersetzt, Waveshare „Modbus TCP to RTU“), RTU über TCP (Wandler reicht durch) oder ein RS485-Adapter direkt am HA-Rechner. Beim Speichern liest die Integration Softwarestand und Außentemperatur.
+- **Gemeinsame Modbus-Verbindung von Home Assistant** (seit 2026.9): Andere Integrationen mit gleichen Verbindungsdaten teilen sich die Verbindung, statt sich zu stören.
+- **Entitäten:** Temperaturen, Leistung, Wärmemengen, Laufzeiten, Status, Sperre, Störung, Ein- und Ausgänge. Einstellungen als `number` und `select`.
+- **Panel „Wärmepumpe“:** Übersicht mit Anlagenbild (Außenluft → Wärmepumpe → Heizung, Warmwasser, Kamin-Speicher), Kennwerten und Erklärung der aktuellen Sperre. Reiter „Diagnose“ mit Auffälligkeiten, Fühlersuche, Vorher/Nachher und allen Datenpunkten.
+- **Umzug vom YAML-Package:** Ein Reparaturhinweis übernimmt die alten Entitäts-IDs. Verlauf, Statistik, Dashboards und der Energy Hub laufen weiter.
+
+## Datenpunkte
+
+Abgelesen werden die Betriebsdaten alle 30 s, Einstellungen, Zähler und Softwarestand alle 5 min sowie sofort nach jedem Schreiben.
+
+| Bereich | Register | Faktor | Stand |
+|---|---|---|---|
+| Außen, Rücklauf, Warmwasser, Vorlauf | 1, 2, 3, 5 | 0,1 °C | geprüft |
+| Regenerativspeicher (R13) | 10 | 0,1 °C | **ungeprüft**, zeigt an der Anlage 0 °C |
+| Wärmequelle Ein/Aus, Raumtemperatur und -feuchte | 6, 7, 11–14 | 0,1 | anfangs aus, an der Anlage 0,0 |
+| Rücklauf-Soll, Warmwasser-Soll aktuell | 53, 58 | 0,1 °C | geprüft |
+| Heizleistung | 375 | **100 W** (Dimplex: 10) | **ungeprüft** |
+| Elektrische Leistung | 377 | 10 W | **ungeprüft** |
+| Status, Sperre, Störung, Sensorfehler | 103–106 | Code | geprüft |
+| Softwarestand | 65–67 | – | geprüft |
+| Laufzeiten | 71–78 | h | geprüft |
+| Wärmemenge Heizen / Warmwasser | 303–305, 306–308 | kWh | geprüft |
+| „Umweltenergie“ | 334–336 | kWh | **ungeprüft**, passt eher zum Stromverbrauch |
+| Betriebsmodus, Smart Grid, Sperre extern | 222, 374, 337 | Code | – |
+| Einstellungen Heizkreis und Warmwasser | 46, 47, 223, 224, 243–245, 252, 254, 255, 352 | – | – |
+| Eingänge, Verdichter, Ventilator, M13, M16, M18, E9, H5 | Coils 3–6, 41–50, 57 | – | – |
+| M14, M15, M17, M20, M21, N9 | Coils 47, 48, 51, 59–61, 66 | – | **ungeprüft**, anfangs aus |
+
+Unterstützt ist die WPM-Software J, L und M. Software H hat andere Adressen; die Integration meldet das als Reparaturhinweis und sperrt das Schreiben.
+
+### Schreiben
+
+Geschrieben wird nur, wenn die Grundprüfung passt: Softwarestand gelesen und J/L/M, Außentemperatur zwischen −40 und 50 °C. Sonst lehnt die Entität mit Begründung ab. Die Grenzen sind enger als im Dimplex-Wiki:
+
+| Einstellung | Bereich |
+|---|---|
+| Warmwasser Soll / Max. / Min. | 30–60 / 40–65 / 10–50 °C |
+| Warmwasser Hysterese | 2–15 K |
+| Parallelverschiebung | −19 bis +19 K |
+| Heizkurvenendpunkt | 20–70 °C |
+| Heizkreis 1 Hysterese | 0,5–5 K |
+| Partystunden / Urlaubstage | 0–72 h / 0–150 d |
+
+Smart Grid (`hardware_input`, `normal`, `boost`, `setback`, `strong_boost`) und Sperre extern fallen nach einem Spannungsreset des WPM auf „Hardware-Eingang“ zurück.
+
+## Registeranalyse
+
+Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
+
+- **Fühlersuche:** Wert vom Display eintragen. Die Integration liest die Register 1 bis 400 und zeigt alle, deren Wert mit Faktor 0,1 oder 1 auf ±0,5 passt. Ein paar Minuten später ein zweites Mal suchen: Dann bleiben nur die Register übrig, die beide Male passten. „Zuordnen“ speichert die Adresse für den Datenpunkt.
+- **Vorher/Nachher:** Register merken, am Display einen Wert verstellen, vergleichen. So findet man Einstellregister.
+- **Datenpunkte:** Register, Rohwert und Wert jedes Datenpunkts. Adresse und Faktor lassen sich ändern. Änderungen gelten sofort, stehen in den Optionen des Eintrags und bleiben bei Updates erhalten.
+- **Auffälligkeiten:** dauerhaft 0,0, −99,9, unbekannte Codes, eine Leistungszahl außerhalb von 1 bis 7, Heizleistung bei stehendem Verdichter, das Verhältnis Wärmemenge zu „Umweltenergie“ und die Kühlpumpe M17 im Heizbetrieb.
+
+| Fühlersuche | Diagnose |
+|---|---|
+| ![Fühlersuche](docs/fuehlersuche.png) | ![Diagnose](docs/diagnose.png) |
+
+Der Diagnose-Download (Gerät → Diagnose herunterladen) enthält alle Rohwerte. Die IP-Adresse ist darin geschwärzt.
+
+## Installation
+
+1. In HACS „Benutzerdefinierte Repositories“ → `https://github.com/hubelbubel/ha-dimplex-wpm`, Typ Integration, installieren, Home Assistant neu starten.
+2. **Vorher** `packages/dimplex_wpm.yaml` aus `/config/packages` entfernen und neu starten. Läuft das Package weiter, meldet die Integration das als Reparaturhinweis.
+3. Einstellungen → Geräte & Dienste → Integration hinzufügen → „Dimplex Wärmepumpe“. Beim Waveshare im Modus „Modbus TCP to RTU“: „Modbus TCP“, IP, Port 502, Adresse 1.
+4. Einstellungen → Reparaturen → „Entitäten aus dem YAML-Package übernehmen“. Die neuen Entitäten bekommen die alten IDs, etwa `sensor.wp_aussentemperatur`, `select.wp_smart_grid_setzen` oder `number.wp_warmwasser_hysterese_setzen`.
+
+Voraussetzung ist Home Assistant 2026.10 oder neuer.
+
+### Hinweis zum Energy Hub
+
+Status, Sperre und Störung liefern jetzt Zustände wie `heating`, `none` oder `regenerative` statt deutschem Text. In der Oberfläche erscheinen sie weiter deutsch. Der Smart-Grid-Select hat die Optionen `normal`, `boost`, `strong_boost` und `setback`. Der Energy Hub braucht dafür eine Anpassung (Smart-Grid-Optionen, Sperrwert „Regenerativ“, Status „Warmwasser“).
+
+## Entfernen
+
+Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der Wärmepumpe wird dabei nichts verstellt. Danach in HACS deinstallieren.
+
+## Bekannte Grenzen
+
+- Die Integration ist noch nicht an der echten Anlage gelaufen; die Tests nutzen einen simulierten WPM mit den Werten der Anlage.
+- Heizleistung, elektrische Leistung, „Umweltenergie“, Regenerativspeicher und die Ausgänge M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle).
+- 2./3. Heizkreis, Schwimmbad, Lüftung, Solar und passive Kühlung sind nicht dabei.
+- Software H wird nicht unterstützt.
+
+## Fehlersuche
+
+| Meldung | Ursache |
+|---|---|
+| „Keine Antwort“ beim Einrichten | IP, Port, Modus des Waveshare, Baudrate am WPM (9600 8N1) und Adresse prüfen |
+| „Der Wandler wird schon mit anderen Einstellungen benutzt“ | Eine andere Integration nutzt denselben Wandler mit anderem Modus |
+| Werte „nicht verfügbar“ | WPM antwortet nicht; nach drei Zeitüberschreitungen wird die Verbindung neu aufgebaut |
+| „Schreiben gesperrt“ | Grundprüfung nicht bestanden, Diagnose ansehen |
+
+## Entwicklung
+
+```bash
+pip install -r requirements_test.txt
+pytest tests -q                          # 43 Tests mit echtem Home Assistant 2026.10
+node --test tests/test_panel.mjs         # 7 Tests der Panel-Funktionen
+python3 dev/build_translations.py        # strings.json und Übersetzungen erzeugen
+DIMPLEX_PREVIEW=1 pytest tests/test_websocket.py   # Beispieldaten für die Vorschau
+python3 dev/screenshot.py /tmp/shots     # Panel rendern (Playwright + Chrome)
+```
+
+## Stand
+
+Version 0.1.0, 43 pytest- und 7 node-Tests.

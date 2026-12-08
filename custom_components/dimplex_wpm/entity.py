@@ -1,0 +1,84 @@
+"""Gemeinsame Basis aller Entitäten."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from modbus_connection import ModbusError
+
+from .const import DEFAULT_NAME, DOMAIN, MANUFACTURER
+from .coordinator import DimplexCoordinator
+from .wpm import Point
+
+
+def device_info(coordinator: DimplexCoordinator) -> DeviceInfo:
+    entry = coordinator.config_entry
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=DEFAULT_NAME,
+        manufacturer=MANUFACTURER,
+        model="Wärmepumpenmanager (WPM)",
+        sw_version=coordinator.device.software,
+    )
+
+
+def unique_id(coordinator: DimplexCoordinator, key: str) -> str:
+    return f"{coordinator.config_entry.entry_id}_{key}"
+
+
+class DimplexEntity(CoordinatorEntity[DimplexCoordinator]):
+    """Eine Entität zu einem Datenpunkt des WPM."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: DimplexCoordinator, point: Point) -> None:
+        super().__init__(coordinator)
+        self.key = point.key
+        self._attr_translation_key = point.key
+        self._attr_unique_id = unique_id(coordinator, point.key)
+        self._attr_device_info = device_info(coordinator)
+        self._attr_entity_registry_enabled_default = point.enabled_default
+
+    @property
+    def point(self) -> Point:
+        """Der Datenpunkt mit der aktuell gültigen Adresse (Änderungen aus der Analyse)."""
+        return self.coordinator.device.point(self.key)
+
+    @property
+    def available(self) -> bool:
+        point = self.point
+        device = self.coordinator.device
+        rejected = device.rejected_coils if point.space == "coil" else device.rejected_holding
+        return super().available and point.address not in rejected
+
+    @property
+    def device_value(self) -> Any:
+        return self.coordinator.device.value(self.key)
+
+    async def async_write(self, value: Any) -> None:
+        """Schreibt in den WPM, wenn die Grundprüfung das erlaubt."""
+        reason = self.coordinator.data.write_block if self.coordinator.data else "software_unknown"
+        if reason is not None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=f"write_blocked_{reason}"
+            )
+        try:
+            await self.coordinator.device.async_write(self.key, value)
+        except ValueError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="value_out_of_range",
+                translation_placeholders={"value": str(value)},
+            ) from err
+        except ModbusError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="write_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
+        self.coordinator.async_update_listeners()
+        self.coordinator.request_slow()
+        await self.coordinator.async_request_refresh()

@@ -1,0 +1,211 @@
+"""Einrichtung: Wie ist der Wärmepumpenmanager erreichbar?"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Mapping
+from typing import Any
+
+import probatio
+from homeassistant.components.modbus import async_get_temporary_unit
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_TYPE
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SerialPortSelector,
+    TextSelector,
+)
+from modbus_connection import ModbusError
+
+from .const import (
+    CONF_BAUDRATE,
+    CONF_UNIT_ID,
+    DEFAULT_BAUDRATE,
+    DEFAULT_PORT,
+    DEFAULT_UNIT_ID,
+    DOMAIN,
+    TYPE_RTU_OVER_TCP,
+    TYPE_SERIAL,
+    TYPE_TCP,
+)
+from .helpers import create_modbus_params
+from .wpm import WpmDevice
+
+_LOGGER = logging.getLogger(__name__)
+
+TITLE = "Dimplex Wärmepumpe"
+TYPES = (TYPE_TCP, TYPE_RTU_OVER_TCP, TYPE_SERIAL)
+
+
+def _number(minimum: int, maximum: int) -> probatio.All:
+    return probatio.All(
+        NumberSelector(
+            NumberSelectorConfig(mode=NumberSelectorMode.BOX, min=minimum, max=maximum)
+        ),
+        probatio.Coerce(int),
+    )
+
+
+def _schema(connection_type: str, defaults: Mapping[str, Any]) -> probatio.Schema:
+    unit = {
+        probatio.Required(
+            CONF_UNIT_ID, default=defaults.get(CONF_UNIT_ID, DEFAULT_UNIT_ID)
+        ): _number(1, 247)
+    }
+    if connection_type == TYPE_SERIAL:
+        return probatio.Schema(
+            {
+                probatio.Required(
+                    CONF_DEVICE, default=defaults.get(CONF_DEVICE, probatio.UNDEFINED)
+                ): SerialPortSelector(),
+                probatio.Required(
+                    CONF_BAUDRATE, default=defaults.get(CONF_BAUDRATE, DEFAULT_BAUDRATE)
+                ): _number(1200, 115200),
+                **unit,
+            }
+        )
+    return probatio.Schema(
+        {
+            probatio.Required(
+                CONF_HOST, default=defaults.get(CONF_HOST, probatio.UNDEFINED)
+            ): TextSelector(),
+            probatio.Required(
+                CONF_PORT, default=defaults.get(CONF_PORT, DEFAULT_PORT)
+            ): _number(1, 65535),
+            **unit,
+        }
+    )
+
+
+async def async_probe(hass: HomeAssistant, data: Mapping[str, Any]) -> WpmDevice:
+    """Liest Softwarestand und Temperaturen über eine vorübergehende Verbindung."""
+    async with async_get_temporary_unit(
+        hass, create_modbus_params(data), data[CONF_UNIT_ID]
+    ) as unit:
+        device = WpmDevice(unit)
+        await device.async_update(slow=True)
+        return device
+
+
+async def _async_validate(
+    hass: HomeAssistant, data: Mapping[str, Any]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Fehler und Platzhalter für das Formular; leer heißt: alles gut."""
+    try:
+        device = await async_probe(hass, data)
+    except HomeAssistantError:
+        return {"base": "in_use"}, {}
+    except ModbusError as err:
+        _LOGGER.debug("WPM nicht erreichbar: %s", err)
+        return {"base": "cannot_connect"}, {}
+    software = device.software
+    if software is None:
+        return {"base": "no_wpm"}, {}
+    if not device.software_supported:
+        return {"base": "software_unsupported"}, {"software": software}
+    return {}, {"software": software}
+
+
+class DimplexWpmConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Richtet einen Dimplex-WPM ein."""
+
+    VERSION = 1
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Wie ist der WPM angeschlossen?"""
+        return self.async_show_menu(step_id="user", menu_options=list(TYPES))
+
+    async def async_step_tcp(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._async_step_link(TYPE_TCP, user_input)
+
+    async def async_step_rtu_over_tcp(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._async_step_link(TYPE_RTU_OVER_TCP, user_input)
+
+    async def async_step_serial(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._async_step_link(TYPE_SERIAL, user_input)
+
+    async def _async_step_link(
+        self, connection_type: str, user_input: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        placeholders: dict[str, str] = {}
+        if user_input is not None:
+            data = {CONF_TYPE: connection_type, **user_input}
+            self._async_abort_entries_match(_match(data))
+            errors, placeholders = await _async_validate(self.hass, data)
+            if not errors:
+                return self.async_create_entry(title=TITLE, data=data)
+        return self.async_show_form(
+            step_id=connection_type,
+            data_schema=self.add_suggested_values_to_schema(
+                _schema(connection_type, {}), user_input or {}
+            ),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Verbindung ändern, etwa eine neue IP des Waveshare."""
+        return self.async_show_menu(
+            step_id="reconfigure", menu_options=[f"reconfigure_{t}" for t in TYPES]
+        )
+
+    async def async_step_reconfigure_tcp(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._async_step_reconfigure_link(TYPE_TCP, user_input)
+
+    async def async_step_reconfigure_rtu_over_tcp(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._async_step_reconfigure_link(TYPE_RTU_OVER_TCP, user_input)
+
+    async def async_step_reconfigure_serial(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._async_step_reconfigure_link(TYPE_SERIAL, user_input)
+
+    async def _async_step_reconfigure_link(
+        self, connection_type: str, user_input: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        placeholders: dict[str, str] = {}
+        if user_input is not None:
+            data = {CONF_TYPE: connection_type, **user_input}
+            if create_modbus_params(data).endpoint != create_modbus_params(entry.data).endpoint:
+                self._async_abort_entries_match(_match(data))
+            # Die laufende Verbindung des Eintrags würde die neue Einstellung blockieren.
+            await self.hass.config_entries.async_unload(entry.entry_id)
+            errors, placeholders = await _async_validate(self.hass, data)
+            if not errors:
+                return self.async_update_reload_and_abort(entry, data=data)
+            await self.hass.config_entries.async_setup(entry.entry_id)
+        defaults = entry.data if entry.data.get(CONF_TYPE) == connection_type else {}
+        return self.async_show_form(
+            step_id=f"reconfigure_{connection_type}",
+            data_schema=self.add_suggested_values_to_schema(
+                _schema(connection_type, defaults), user_input or {}
+            ),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+
+def _match(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Merkmale, an denen ein schon eingerichteter WPM erkannt wird."""
+    if data[CONF_TYPE] == TYPE_SERIAL:
+        return {CONF_DEVICE: data[CONF_DEVICE], CONF_UNIT_ID: data[CONF_UNIT_ID]}
+    return {CONF_HOST: data[CONF_HOST], CONF_PORT: data[CONF_PORT], CONF_UNIT_ID: data[CONF_UNIT_ID]}

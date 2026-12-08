@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+Home-Assistant-Integration „Dimplex Wärmepumpe“ (Domain `dimplex_wpm`, per HACS installierbar). Sie liest und schreibt den Dimplex-Wärmepumpenmanager über Modbus und bringt das Panel „Wärmepumpe“ mit. Beschreibung für Nutzer: `README.md`.
+
+## Sprache und Stil
+
+- Alles ist deutsch: Panel, README, Kommentare, Docstrings, Testnamen, Commit-Messages. Nur Bezeichner im Code und die Zustands-Schlüssel der Entitäten (`heating`, `none`) sind englisch.
+- Commit-Messages kurz und ergebnisbezogen.
+- README sachlich, Schwellen und Register als Tabellen mit echten Zahlen. Ändert sich ein Register, Faktor oder Bereich, README im selben Commit anpassen, auch die Testanzahl unter „Stand“.
+
+## Aufbau
+
+```
+custom_components/dimplex_wpm/
+  wpm/points.py      Registerliste (Adresse, Faktor, Bereich, alte YAML-IDs, geprüft/ungeprüft) – ohne HA
+  wpm/device.py      Lesen in Blöcken mit Rückfall, Dekodieren, Schreiben, Fühlersuche – ohne HA
+  wpm/analysis.py    Fühlersuche, Vorher/Nachher, Auffälligkeiten, Schreibsperre – ohne HA
+  coordinator.py     alle 30 s lesen, jede 10. Runde auch Einstellungen/Zähler
+  config_flow.py     Menü TCP / RTU über TCP / seriell, reconfigure
+  entity.py, sensor.py, binary_sensor.py, number.py, select.py
+  migration.py, repairs.py   Umzug vom YAML-Package (alte Entitäts-IDs übernehmen)
+  websocket_api.py   Panel ↔ Integration (info, search, snapshot, compare, set_override)
+  diagnostics.py     Rohwerte für den Diagnose-Download
+  frontend/dimplex-wpm-panel.js   Panel, ES-Modul ohne Build und Abhängigkeiten
+  strings.json, translations/     GENERIERT aus dev/build_translations.py
+dev/   build_translations.py, preview.html + preview-data.json, screenshot.py
+tests/ pytest mit echtem HA (pytest-homeassistant-custom-component) und MockModbusUnit, node --test
+```
+
+## Regeln
+
+- **Modbus nur über die gemeinsame Verbindung von HA** (`homeassistant.components.modbus.async_get_unit` / `async_get_temporary_unit`). Keine eigene Verbindung, keine Zusatzbibliotheken in `requirements`; `modbus-connection` bringt HA mit.
+- **`wpm/` bleibt frei von Home-Assistant-Importen.**
+- **Neue oder geänderte Datenpunkte nur in `wpm/points.py`.** Was nicht an der Anlage bestätigt ist, bekommt `verified=False` und einen `note`. Alte YAML-IDs stehen in `legacy`.
+- **Texte** in `dev/build_translations.py` ändern, dann `python3 dev/build_translations.py` und alle erzeugten Dateien committen.
+- **Panel:** Rechnungen und Texte als `export function`, getestet in `tests/test_panel.mjs`. Nach Panel-Änderungen `DIMPLEX_PREVIEW=1 pytest tests/test_websocket.py` und `python3 dev/screenshot.py /tmp/shots`; **der Nutzer will zu jeder Panel-Änderung Screenshots** (Handy 390×844, Tablet 820×1180).
+- **Version an vier Stellen:** `const.py` (`VERSION`), `manifest.json`, `dev/preview.html`, README „Stand“. Dazu ein Abschnitt in `CHANGELOG.md` („## 0.1.1 – Datum“). Die CI legt zur Version in `manifest.json` ein Release an.
+- **Sicherheit:** Schreiben nur mit bestandener Grundprüfung (`write_block_reason`). Grenzen der Einstellungen nicht weiter öffnen als in `points.py`.
+- Keine Pull Requests: Änderungen direkt auf `main`, Push erst nach ausdrücklichem „pushen“ des Nutzers.
+
+## Prüfen
+
+```bash
+pytest tests -q
+node --test tests/test_panel.mjs
+python3 dev/screenshot.py /tmp/shots
+```
+
+Die Integration lief noch nie an der echten Anlage. Grüne Tests heißen nicht „funktioniert“; sag, was der Nutzer an der Anlage prüfen soll.
+
+## Anlage des Nutzers
+
+Dimplex HPL 12S-TUW, WPM pCO5 mit Software M3.11, LWPM 410, Waveshare RS485 TO ETH (B) im Modus „Modbus TCP to RTU“, 9600 8N1, Adresse 1. Wasserführender Kamin mit Speicher (Bivalent-Regenerativ, Fühler R13). Der Energy Hub (`hubelbubel/ha-energy-hub`) nutzt die Entitäten dieser Integration.

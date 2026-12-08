@@ -1,0 +1,132 @@
+"""Schnittstelle zum Panel: Info, Fühlersuche, Vorher/Nachher, Adresse ändern."""
+
+from __future__ import annotations
+
+from homeassistant.core import HomeAssistant
+from modbus_connection.mock import MockModbusUnit
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.dimplex_wpm.const import CONF_OVERRIDES
+
+
+async def test_info(hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client) -> None:
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "dimplex_wpm/info"})
+    msg = await client.receive_json()
+    assert msg["success"]
+    info = msg["result"]
+    assert info["software"] == "M3.11"
+    assert info["write_block"] is None
+    points = {p["key"]: p for p in info["points"]}
+    assert points["outdoor_temperature"]["entity_id"] == "sensor.wp_aussentemperatur"
+    assert points["smart_grid"]["entity_id"] == "select.wp_smart_grid"
+    assert points["regenerative_temperature"]["verified"] is False
+    assert points["heating_power"]["value"] == 5700
+    assert {f["code"] for f in info["findings"]} >= {"zero", "cop_implausible"}
+
+
+async def test_fuehlersuche_und_zuordnen(
+    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, hass_ws_client
+) -> None:
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "dimplex_wpm/search", "target": 58})
+    msg = await client.receive_json()
+    first = msg["result"]["candidates"]
+    assert {c["address"] for c in first} == {23, 150, 201}
+    wpm.load_raw({"holding": {23: 591}})
+    await client.send_json_auto_id(
+        {
+            "type": "dimplex_wpm/search",
+            "target": 59,
+            "previous": [[c["address"], c["scale"]] for c in first],
+        }
+    )
+    msg = await client.receive_json()
+    assert [c["address"] for c in msg["result"]["candidates"]] == [23]
+
+    await client.send_json_auto_id(
+        {"type": "dimplex_wpm/set_override", "key": "regenerative_temperature", "address": 23}
+    )
+    msg = await client.receive_json()
+    assert msg["success"], msg
+    await hass.async_block_till_done()
+    assert loaded.options[CONF_OVERRIDES] == {"regenerative_temperature": {"address": 23}}
+    assert hass.states.get("sensor.wp_regenerativspeicher_temperatur").state == "59.1"
+
+    # zurücksetzen
+    await client.send_json_auto_id(
+        {"type": "dimplex_wpm/set_override", "key": "regenerative_temperature", "address": None}
+    )
+    msg = await client.receive_json()
+    await hass.async_block_till_done()
+    assert loaded.options[CONF_OVERRIDES] == {}
+    assert hass.states.get("sensor.wp_regenerativspeicher_temperatur").state == "0.0"
+
+
+async def test_faktor_aendern(hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client) -> None:
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "dimplex_wpm/set_override", "key": "electrical_power", "scale": 100}
+    )
+    msg = await client.receive_json()
+    assert msg["success"]
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.wp_elektrische_leistung").state == "8000.0"
+
+
+async def test_vorher_nachher(
+    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, hass_ws_client
+) -> None:
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "dimplex_wpm/snapshot"})
+    before = (await client.receive_json())["result"]["raw"]
+    wpm.load_raw({"holding": {254: 52, 300: 1}})
+    await client.send_json_auto_id({"type": "dimplex_wpm/compare", "before": before})
+    result = (await client.receive_json())["result"]["changes"]
+    assert result == [
+        {"address": 254, "before": 50, "after": 52, "used_by": "hot_water_target"},
+        {"address": 300, "before": 0, "after": 1, "used_by": None},
+    ]
+
+
+async def test_analyse_nur_fuer_admins(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client, hass_read_only_access_token
+) -> None:
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json_auto_id({"type": "dimplex_wpm/search", "target": 58})
+    msg = await client.receive_json()
+    assert not msg["success"]
+    assert msg["error"]["code"] == "unauthorized"
+
+
+async def test_beispieldaten_fuer_die_vorschau(
+    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, hass_ws_client
+) -> None:
+    """Schreibt mit DIMPLEX_PREVIEW=1 die Antworten für dev/preview.html."""
+    import json
+    import os
+    from pathlib import Path
+
+    client = await hass_ws_client(hass)
+
+    async def ask(**msg):
+        await client.send_json_auto_id(msg)
+        reply = await client.receive_json()
+        assert reply["success"], reply
+        return reply["result"]
+
+    data = {"info": await ask(type="dimplex_wpm/info")}
+    first = await ask(type="dimplex_wpm/search", target=58.5)
+    data["search"] = first
+    before = (await ask(type="dimplex_wpm/snapshot"))["raw"]
+    wpm.load_raw({"holding": {23: 591, 252: 8, 2: 256}})
+    data["narrow"] = await ask(
+        type="dimplex_wpm/search",
+        target=59,
+        previous=[[c["address"], c["scale"]] for c in first["candidates"]],
+    )
+    data["changes"] = (await ask(type="dimplex_wpm/compare", before=before))["changes"]
+    assert data["info"]["points"][0]["name"] == "Außentemperatur"
+    if os.environ.get("DIMPLEX_PREVIEW"):
+        out = Path(__file__).parents[1] / "dev" / "preview-data.json"
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")

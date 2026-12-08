@@ -1,0 +1,153 @@
+"""Einrichtung, Entitäten, Schreiben und Diagnose in einem echten Home Assistant."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from modbus_connection import ModbusConnectionError, ModbusExceptionError
+from modbus_connection.mock import MockModbusUnit
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant_custom_component.components.diagnostics import (
+    get_diagnostics_for_config_entry,
+)
+
+from custom_components.dimplex_wpm.const import DOMAIN
+
+
+async def test_entitaeten_mit_ids_wie_im_package(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    assert loaded.state is ConfigEntryState.LOADED
+    assert hass.states.get("sensor.wp_aussentemperatur").state == "2.5"
+    assert hass.states.get("sensor.wp_vorlauftemperatur").state == "28.4"
+    assert hass.states.get("sensor.wp_status").state == "heating"
+    assert hass.states.get("sensor.wp_sperre").state == "none"
+    assert hass.states.get("sensor.wp_storung").state == "none"
+    assert hass.states.get("sensor.wp_warmemenge_heizen").state == "25198"
+    assert hass.states.get("sensor.wp_heizleistung").state == "5700.0"
+    assert hass.states.get("binary_sensor.wp_verdichter_1").state == "on"
+    assert hass.states.get("select.wp_smart_grid").state == "hardware_input"
+    assert hass.states.get("number.wp_warmwasser_hysterese").state == "7.0"
+    assert hass.states.get("number.wp_parallelverschiebung").state == "0.0"
+    # zweifelhafte Ausgänge und leere Fühler sind anfangs aus
+    registry = er.async_get(hass)
+    assert registry.async_get("binary_sensor.wp_kuhlpumpe_m17").disabled_by is not None
+    assert registry.async_get("sensor.wp_warmequelle_eintritt").disabled_by is not None
+
+
+async def test_schreiben(hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit) -> None:
+    written: list[tuple[int, int]] = []
+    wpm.on_write(lambda e: written.append((e.address, e.values[0])))
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": "select.wp_smart_grid", "option": "strong_boost"}, blocking=True,
+    )
+    await hass.services.async_call(
+        "number", "set_value",
+        {"entity_id": "number.wp_parallelverschiebung", "value": 3}, blocking=True,
+    )
+    assert written == [(374, 13), (243, 22)]
+    assert hass.states.get("select.wp_smart_grid").state == "strong_boost"
+    assert hass.states.get("number.wp_parallelverschiebung").state == "3.0"
+
+
+async def test_schreiben_gesperrt_bei_unplausibler_aussentemperatur(
+    hass: HomeAssistant, entry: MockConfigEntry, wpm: MockModbusUnit
+) -> None:
+    wpm.load_raw({"holding": {1: 6543}})
+    await hass.config.async_update(language="de")
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            "number", "set_value",
+            {"entity_id": "number.wp_warmwasser_hysterese", "value": 3}, blocking=True,
+        )
+    assert err.value.translation_key == "write_blocked_outdoor_implausible"
+
+
+async def test_schreibfehler_wird_gemeldet(
+    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit
+) -> None:
+    wpm.fail_write(252, ModbusExceptionError(2))
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            "number", "set_value",
+            {"entity_id": "number.wp_warmwasser_hysterese", "value": 3}, blocking=True,
+        )
+    assert err.value.translation_key == "write_failed"
+
+
+async def test_verbindung_weg_und_wieder_da(
+    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, freezer: FrozenDateTimeFactory
+) -> None:
+    wpm.fail_requests(ModbusConnectionError("weg"))
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.wp_aussentemperatur").state == STATE_UNAVAILABLE
+    # Zähler behalten ihren Wert, damit die Statistik keine Lücke hat
+    assert hass.states.get("sensor.wp_warmemenge_heizen").state == "25198"
+    wpm.fail_requests(None)
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.wp_aussentemperatur").state == "2.5"
+
+
+async def test_nicht_erreichbar_beim_start(
+    hass: HomeAssistant, entry: MockConfigEntry, wpm: MockModbusUnit
+) -> None:
+    wpm.fail_requests(ModbusConnectionError("weg"))
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_entladen(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    assert await hass.config_entries.async_unload(loaded.entry_id)
+    assert loaded.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_diagnose(hass: HomeAssistant, loaded: MockConfigEntry, hass_client) -> None:
+    result = await get_diagnostics_for_config_entry(hass, hass_client, loaded)
+    assert result["software"] == "M3.11"
+    assert result["entry"]["host"] == "**REDACTED**"
+    assert result["registers"]["holding"]["1"] == 25 or result["registers"]["holding"][1] == 25
+    codes = {f["code"] for f in result["findings"]}
+    assert "environmental_like_electric" in codes
+
+
+async def test_software_h_wird_gemeldet(
+    hass: HomeAssistant, entry: MockConfigEntry, wpm: MockModbusUnit
+) -> None:
+    from homeassistant.helpers import issue_registry as ir
+
+    wpm.load_raw({"holding": {65: 8}})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "software_unsupported")
+
+
+async def test_haengender_wandler_wird_neu_verbunden(
+    hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, freezer: FrozenDateTimeFactory
+) -> None:
+    from unittest.mock import AsyncMock
+
+    from modbus_connection import ModbusTimeoutError
+
+    wpm.disconnect = AsyncMock()
+    wpm.fail_requests(ModbusTimeoutError("keine Antwort"))
+    for _ in range(3):
+        freezer.tick(timedelta(seconds=31))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    wpm.disconnect.assert_awaited_once()
+    assert hass.states.get("sensor.wp_aussentemperatur").state == STATE_UNAVAILABLE

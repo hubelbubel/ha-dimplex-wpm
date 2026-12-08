@@ -1,0 +1,496 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "How is the WPM connected?",
+        "menu_options": {
+          "tcp": "Modbus TCP (gateway translates)",
+          "rtu_over_tcp": "RTU over TCP (transparent gateway)",
+          "serial": "Serial port (RS485 adapter)"
+        }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "menu_options": {
+          "reconfigure_tcp": "Modbus TCP (gateway translates)",
+          "reconfigure_rtu_over_tcp": "RTU over TCP (transparent gateway)",
+          "reconfigure_serial": "Serial port (RS485 adapter)"
+        }
+      },
+      "tcp": {
+        "title": "Modbus TCP",
+        "description": "On saving, the integration reads the software version and the outdoor temperature. WPM software J, L and M is supported.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Modbus address of the WPM"
+        },
+        "data_description": {
+          "host": "The address of the Modbus gateway (for example Waveshare RS485 TO ETH).",
+          "port": "The gateway's local port, usually 502.",
+          "unit_id": "Set on the WPM under Settings → Network → Address. Factory default 1."
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP",
+        "description": "On saving, the integration reads the software version and the outdoor temperature. WPM software J, L and M is supported.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Modbus address of the WPM"
+        },
+        "data_description": {
+          "host": "The address of the Modbus gateway (for example Waveshare RS485 TO ETH).",
+          "port": "The gateway's local port, usually 502.",
+          "unit_id": "Set on the WPM under Settings → Network → Address. Factory default 1."
+        }
+      },
+      "rtu_over_tcp": {
+        "title": "RTU over TCP",
+        "description": "On saving, the integration reads the software version and the outdoor temperature. WPM software J, L and M is supported.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Modbus address of the WPM"
+        },
+        "data_description": {
+          "host": "The address of the Modbus gateway (for example Waveshare RS485 TO ETH).",
+          "port": "The gateway's local port, usually 502.",
+          "unit_id": "Set on the WPM under Settings → Network → Address. Factory default 1."
+        }
+      },
+      "reconfigure_rtu_over_tcp": {
+        "title": "RTU over TCP",
+        "description": "On saving, the integration reads the software version and the outdoor temperature. WPM software J, L and M is supported.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Modbus address of the WPM"
+        },
+        "data_description": {
+          "host": "The address of the Modbus gateway (for example Waveshare RS485 TO ETH).",
+          "port": "The gateway's local port, usually 502.",
+          "unit_id": "Set on the WPM under Settings → Network → Address. Factory default 1."
+        }
+      },
+      "serial": {
+        "title": "Serial port",
+        "description": "On saving, the integration reads the software version and the outdoor temperature. WPM software J, L and M is supported.",
+        "data": {
+          "device": "Serial port",
+          "baudrate": "Baud rate",
+          "unit_id": "Modbus address of the WPM"
+        },
+        "data_description": {
+          "device": "An RS485 adapter connected to the Home Assistant host.",
+          "baudrate": "As set on the WPM, usually 9600 (8N1).",
+          "unit_id": "Set on the WPM under Settings → Network → Address. Factory default 1."
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Serial port",
+        "description": "On saving, the integration reads the software version and the outdoor temperature. WPM software J, L and M is supported.",
+        "data": {
+          "device": "Serial port",
+          "baudrate": "Baud rate",
+          "unit_id": "Modbus address of the WPM"
+        },
+        "data_description": {
+          "device": "An RS485 adapter connected to the Home Assistant host.",
+          "baudrate": "As set on the WPM, usually 9600 (8N1).",
+          "unit_id": "Set on the WPM under Settings → Network → Address. Factory default 1."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No answer. Check host, port, gateway mode and Modbus address.",
+      "in_use": "The gateway is already in use with different settings.",
+      "no_wpm": "An answer came, but no valid software version. Is this a Dimplex WPM?",
+      "software_unsupported": "Software {software} is not supported yet (only J, L and M)."
+    },
+    "abort": {
+      "already_configured": "This WPM is already configured.",
+      "reconfigure_successful": "The connection was changed."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "return_temperature": {
+        "name": "Return temperature"
+      },
+      "hot_water_temperature": {
+        "name": "Hot water temperature"
+      },
+      "flow_temperature": {
+        "name": "Flow temperature"
+      },
+      "source_inlet_temperature": {
+        "name": "Heat source inlet"
+      },
+      "source_outlet_temperature": {
+        "name": "Heat source outlet"
+      },
+      "regenerative_temperature": {
+        "name": "Regenerative storage temperature"
+      },
+      "room_temperature_1": {
+        "name": "Room temperature 1"
+      },
+      "room_temperature_2": {
+        "name": "Room temperature 2"
+      },
+      "room_humidity_1": {
+        "name": "Room humidity 1"
+      },
+      "room_humidity_2": {
+        "name": "Room humidity 2"
+      },
+      "return_target_temperature": {
+        "name": "Return target temperature"
+      },
+      "hot_water_target_current": {
+        "name": "Current hot water target"
+      },
+      "heating_power": {
+        "name": "Heating power"
+      },
+      "electrical_power": {
+        "name": "Electrical power"
+      },
+      "software": {
+        "name": "Software version"
+      },
+      "runtime_aux_pump": {
+        "name": "Runtime auxiliary pump"
+      },
+      "runtime_compressor_1": {
+        "name": "Runtime compressor 1"
+      },
+      "runtime_compressor_2": {
+        "name": "Runtime compressor 2"
+      },
+      "runtime_fan": {
+        "name": "Runtime fan"
+      },
+      "runtime_second_generator": {
+        "name": "Runtime second heat generator"
+      },
+      "runtime_heating_pump": {
+        "name": "Runtime heating pump"
+      },
+      "runtime_hot_water_pump": {
+        "name": "Runtime hot water pump"
+      },
+      "runtime_flange_heater": {
+        "name": "Runtime flange heater"
+      },
+      "heat_energy_heating": {
+        "name": "Heat energy heating"
+      },
+      "heat_energy_hot_water": {
+        "name": "Heat energy hot water"
+      },
+      "environmental_energy": {
+        "name": "Environmental energy"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "off": "Off",
+          "heating": "Heating",
+          "pool": "Pool",
+          "hot_water": "Hot water",
+          "cooling": "Cooling",
+          "defrost": "Defrost",
+          "flow_monitoring": "Flow monitoring",
+          "mode_switch_delay": "Mode switch delay",
+          "locked": "Locked"
+        }
+      },
+      "lock": {
+        "name": "Lock",
+        "state": {
+          "none": "None",
+          "flow_rate": "Flow rate",
+          "function_check": "Function check",
+          "limit_high_temperature": "High temperature limit",
+          "system_check": "System check",
+          "cooling_switch_delay": "Cooling switch delay",
+          "pump_prerun": "Pump pre-run",
+          "minimum_standstill": "Minimum standstill",
+          "grid_load": "Grid load",
+          "switching_cycle": "Switching cycle lock",
+          "hot_water_reheating": "Hot water reheating",
+          "regenerative": "Regenerative",
+          "utility_lock": "Utility lock",
+          "soft_starter": "Soft starter",
+          "flow": "Flow",
+          "limit_heat_pump": "Heat pump limit",
+          "high_pressure": "High pressure",
+          "low_pressure": "Low pressure",
+          "limit_heat_source": "Heat source limit",
+          "system_limit": "System limit",
+          "primary_circuit_load": "Primary circuit load",
+          "external_lock": "External lock",
+          "inverter": "Inverter",
+          "warm_up": "Warm-up",
+          "evd_initialisation": "EVD initialisation",
+          "second_generator_released": "Second generator released",
+          "fault": "Fault"
+        }
+      },
+      "fault": {
+        "name": "Fault",
+        "state": {
+          "none": "No fault",
+          "n17_1": "Fault N17.1",
+          "n17_2": "Fault N17.2",
+          "n17_3": "Fault N17.3",
+          "n17_4": "Fault N17.4",
+          "expansion_valve": "Electronic expansion valve",
+          "wpio": "WPIO",
+          "inverter": "Inverter",
+          "wqif": "WQIF",
+          "sensor": "Sensor fault",
+          "low_pressure_brine": "Low pressure brine",
+          "primary_circuit": "Primary circuit",
+          "defrost": "Defrost",
+          "low_pressure_brine_2": "Low pressure brine (fault)",
+          "hot_water": "Hot water",
+          "compressor_load": "Compressor load",
+          "coding": "Coding",
+          "low_pressure": "Low pressure",
+          "frost_protection": "Frost protection",
+          "high_pressure": "High pressure",
+          "temperature_difference": "Temperature difference",
+          "hot_gas_thermostat": "Hot gas thermostat",
+          "flow": "Flow",
+          "warm_up": "Warm-up"
+        }
+      },
+      "sensor_fault": {
+        "name": "Sensor fault",
+        "state": {
+          "none": "No fault",
+          "r1": "Outdoor sensor (R1)",
+          "r2": "Return sensor (R2)",
+          "r3": "Hot water sensor (R3)",
+          "r7": "Coding (R7)",
+          "r9": "Flow sensor (R9)",
+          "r5": "Heating circuit 2 sensor (R5)",
+          "r13_circuit_3": "Heating circuit 3 sensor (R13)",
+          "r13_regenerative": "Regenerative sensor (R13)",
+          "room_1": "Room sensor 1",
+          "room_2": "Room sensor 2",
+          "r6": "Heat source outlet sensor (R6)",
+          "r24": "Heat source inlet sensor (R24)",
+          "r23": "Collector sensor (R23)",
+          "r25": "Low pressure sensor (R25)",
+          "r26": "High pressure sensor (R26)",
+          "humidity_1": "Room humidity 1",
+          "humidity_2": "Room humidity 2",
+          "frost_protection": "Frost protection sensor",
+          "hot_gas": "Hot gas",
+          "r2_1": "Return sensor (R2.1)",
+          "r20": "Pool sensor (R20)",
+          "r11": "Passive cooling flow sensor (R11)",
+          "r4": "Passive cooling return sensor (R4)",
+          "r22": "Solar storage sensor (R22)",
+          "r2_2": "Heating demand sensor (R2.2)",
+          "rtm_econ": "RTM Econ",
+          "r39": "Cooling demand sensor (R39)",
+          "oil_compressor_1": "Oil temperature compressor 1",
+          "oil_compressor_2": "Oil temperature compressor 2",
+          "hot_gas_compressor_1": "Hot gas sensor compressor 1",
+          "hot_gas_compressor_2": "Hot gas sensor compressor 2",
+          "evaporator_air_inlet": "Evaporator air inlet sensor",
+          "flow_secondary": "Secondary flow sensor",
+          "pressure_secondary": "Secondary pressure sensor",
+          "flow_primary": "Primary flow sensor",
+          "pressure_primary": "Primary pressure sensor",
+          "suction_gas": "Suction gas sensor"
+        }
+      }
+    },
+    "binary_sensor": {
+      "input_smart_grid_1": {
+        "name": "Input Smart Grid 1"
+      },
+      "input_smart_grid_2": {
+        "name": "Input Smart Grid 2"
+      },
+      "input_utility_lock": {
+        "name": "Input utility lock"
+      },
+      "input_external_lock": {
+        "name": "Input external lock"
+      },
+      "compressor_1": {
+        "name": "Compressor 1"
+      },
+      "compressor_2": {
+        "name": "Compressor 2"
+      },
+      "fan": {
+        "name": "Fan"
+      },
+      "second_heat_generator": {
+        "name": "Second heat generator"
+      },
+      "heating_pump_m13": {
+        "name": "Heating pump M13"
+      },
+      "hot_water_pump_m18": {
+        "name": "Hot water pump M18"
+      },
+      "mixer_m21_open": {
+        "name": "Mixer M21 open"
+      },
+      "mixer_m21_close": {
+        "name": "Mixer M21 close"
+      },
+      "aux_pump_m16": {
+        "name": "Auxiliary pump M16"
+      },
+      "flange_heater_e9": {
+        "name": "Flange heater E9"
+      },
+      "heating_pump_m15": {
+        "name": "Heating pump M15"
+      },
+      "collective_fault_h5": {
+        "name": "Collective fault H5"
+      },
+      "heating_pump_m14": {
+        "name": "Heating pump M14"
+      },
+      "cooling_pump_m17": {
+        "name": "Cooling pump M17"
+      },
+      "heating_pump_m20": {
+        "name": "Heating pump M20"
+      },
+      "thermostat_switch_n9": {
+        "name": "Room thermostat switch N9"
+      }
+    },
+    "number": {
+      "party_hours": {
+        "name": "Party hours"
+      },
+      "vacation_days": {
+        "name": "Vacation days"
+      },
+      "parallel_shift": {
+        "name": "Parallel shift"
+      },
+      "heating_curve_end": {
+        "name": "Heating curve end point"
+      },
+      "heating_hysteresis": {
+        "name": "Heating circuit 1 hysteresis"
+      },
+      "room_target_temperature": {
+        "name": "Room target temperature"
+      },
+      "fixed_target_temperature": {
+        "name": "Fixed target temperature"
+      },
+      "hot_water_target": {
+        "name": "Hot water target temperature"
+      },
+      "hot_water_maximum": {
+        "name": "Hot water maximum temperature"
+      },
+      "hot_water_minimum": {
+        "name": "Hot water minimum temperature"
+      },
+      "hot_water_hysteresis": {
+        "name": "Hot water hysteresis"
+      }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "Operating mode",
+        "state": {
+          "summer": "Summer",
+          "winter": "Winter",
+          "vacation": "Vacation",
+          "party": "Party",
+          "second_heat_generator": "Second heat generator",
+          "cooling": "Cooling"
+        }
+      },
+      "smart_grid": {
+        "name": "Smart Grid",
+        "state": {
+          "hardware_input": "Hardware input",
+          "normal": "Normal (yellow)",
+          "boost": "Boost (green)",
+          "setback": "Setback (red)",
+          "strong_boost": "Strong boost (dark green)"
+        }
+      },
+      "external_lock": {
+        "name": "External lock",
+        "state": {
+          "hardware_input": "Hardware input",
+          "inactive": "Lock inactive",
+          "active": "Lock active"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "timeout": {
+      "message": "The WPM does not answer: {error}"
+    },
+    "read_failed": {
+      "message": "Reading failed: {error}"
+    },
+    "write_failed": {
+      "message": "Writing failed: {error}"
+    },
+    "value_out_of_range": {
+      "message": "The value {value} is out of range."
+    },
+    "write_blocked_software_unknown": {
+      "message": "Writing blocked: the software version has not been read yet."
+    },
+    "write_blocked_software_unsupported": {
+      "message": "Writing blocked: this software version is not supported."
+    },
+    "write_blocked_outdoor_implausible": {
+      "message": "Writing blocked: the outdoor temperature is implausible, the addresses probably do not match."
+    }
+  },
+  "issues": {
+    "yaml_package_active": {
+      "title": "The YAML package for the WPM is still running",
+      "description": "Besides the integration, the YAML package (`packages/dimplex_wpm.yaml`) still polls the WPM. Two Modbus connections to the same gateway interfere. Remove the file from `/config/packages` and restart Home Assistant."
+    },
+    "software_unsupported": {
+      "title": "WPM software {software} is not supported",
+      "description": "The addresses apply to software J, L and M. With {software} values may be wrong. Writing is blocked."
+    },
+    "migrate_yaml_entities": {
+      "title": "Take over entities from the YAML package",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Take over",
+            "description": "{count} old entries (Modbus and template) are removed. The integration's entities take over their IDs, so history, statistics, dashboards and the Energy Hub keep working."
+          }
+        },
+        "abort": {
+          "not_loaded": "The integration is not loaded.",
+          "yaml_active": "The YAML package is still running. Remove the file and restart first."
+        }
+      },
+      "description": "The entity registry still contains entries from the former YAML package."
+    }
+  }
+}

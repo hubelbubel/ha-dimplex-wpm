@@ -1,0 +1,496 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wie ist der WPM angeschlossen?",
+        "menu_options": {
+          "tcp": "Modbus TCP (Wandler übersetzt, Waveshare „Modbus TCP to RTU“)",
+          "rtu_over_tcp": "RTU über TCP (Wandler reicht durch, Waveshare „None“)",
+          "serial": "Serieller Anschluss (RS485-Adapter)"
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "menu_options": {
+          "reconfigure_tcp": "Modbus TCP (Wandler übersetzt, Waveshare „Modbus TCP to RTU“)",
+          "reconfigure_rtu_over_tcp": "RTU über TCP (Wandler reicht durch, Waveshare „None“)",
+          "reconfigure_serial": "Serieller Anschluss (RS485-Adapter)"
+        }
+      },
+      "tcp": {
+        "title": "Modbus TCP",
+        "description": "Beim Speichern liest die Integration den Softwarestand und die Außentemperatur. Unterstützt ist die WPM-Software J, L und M.",
+        "data": {
+          "host": "IP-Adresse oder Name",
+          "port": "Port",
+          "unit_id": "Modbus-Adresse des WPM"
+        },
+        "data_description": {
+          "host": "Die Adresse des Modbus-Wandlers (etwa Waveshare RS485 TO ETH) im Heimnetz.",
+          "port": "Der „Local Port“ des Wandlers, meist 502.",
+          "unit_id": "Am WPM unter Einstellungen → Netzwerk → Adresse. Werkseinstellung 1."
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP",
+        "description": "Beim Speichern liest die Integration den Softwarestand und die Außentemperatur. Unterstützt ist die WPM-Software J, L und M.",
+        "data": {
+          "host": "IP-Adresse oder Name",
+          "port": "Port",
+          "unit_id": "Modbus-Adresse des WPM"
+        },
+        "data_description": {
+          "host": "Die Adresse des Modbus-Wandlers (etwa Waveshare RS485 TO ETH) im Heimnetz.",
+          "port": "Der „Local Port“ des Wandlers, meist 502.",
+          "unit_id": "Am WPM unter Einstellungen → Netzwerk → Adresse. Werkseinstellung 1."
+        }
+      },
+      "rtu_over_tcp": {
+        "title": "RTU über TCP",
+        "description": "Beim Speichern liest die Integration den Softwarestand und die Außentemperatur. Unterstützt ist die WPM-Software J, L und M.",
+        "data": {
+          "host": "IP-Adresse oder Name",
+          "port": "Port",
+          "unit_id": "Modbus-Adresse des WPM"
+        },
+        "data_description": {
+          "host": "Die Adresse des Modbus-Wandlers (etwa Waveshare RS485 TO ETH) im Heimnetz.",
+          "port": "Der „Local Port“ des Wandlers, meist 502.",
+          "unit_id": "Am WPM unter Einstellungen → Netzwerk → Adresse. Werkseinstellung 1."
+        }
+      },
+      "reconfigure_rtu_over_tcp": {
+        "title": "RTU über TCP",
+        "description": "Beim Speichern liest die Integration den Softwarestand und die Außentemperatur. Unterstützt ist die WPM-Software J, L und M.",
+        "data": {
+          "host": "IP-Adresse oder Name",
+          "port": "Port",
+          "unit_id": "Modbus-Adresse des WPM"
+        },
+        "data_description": {
+          "host": "Die Adresse des Modbus-Wandlers (etwa Waveshare RS485 TO ETH) im Heimnetz.",
+          "port": "Der „Local Port“ des Wandlers, meist 502.",
+          "unit_id": "Am WPM unter Einstellungen → Netzwerk → Adresse. Werkseinstellung 1."
+        }
+      },
+      "serial": {
+        "title": "Serieller Anschluss",
+        "description": "Beim Speichern liest die Integration den Softwarestand und die Außentemperatur. Unterstützt ist die WPM-Software J, L und M.",
+        "data": {
+          "device": "Serieller Anschluss",
+          "baudrate": "Baudrate",
+          "unit_id": "Modbus-Adresse des WPM"
+        },
+        "data_description": {
+          "device": "Ein RS485-Adapter direkt am Home-Assistant-Rechner.",
+          "baudrate": "Wie am WPM eingestellt, meist 9600 (8N1).",
+          "unit_id": "Am WPM unter Einstellungen → Netzwerk → Adresse. Werkseinstellung 1."
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Serieller Anschluss",
+        "description": "Beim Speichern liest die Integration den Softwarestand und die Außentemperatur. Unterstützt ist die WPM-Software J, L und M.",
+        "data": {
+          "device": "Serieller Anschluss",
+          "baudrate": "Baudrate",
+          "unit_id": "Modbus-Adresse des WPM"
+        },
+        "data_description": {
+          "device": "Ein RS485-Adapter direkt am Home-Assistant-Rechner.",
+          "baudrate": "Wie am WPM eingestellt, meist 9600 (8N1).",
+          "unit_id": "Am WPM unter Einstellungen → Netzwerk → Adresse. Werkseinstellung 1."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Antwort. IP, Port, Modus des Wandlers und die Modbus-Adresse prüfen.",
+      "in_use": "Der Wandler wird schon mit anderen Einstellungen benutzt.",
+      "no_wpm": "Es kam eine Antwort, aber kein gültiger Softwarestand. Ist es ein Dimplex-WPM?",
+      "software_unsupported": "Softwarestand {software} wird noch nicht unterstützt (nur J, L und M)."
+    },
+    "abort": {
+      "already_configured": "Dieser WPM ist schon eingerichtet.",
+      "reconfigure_successful": "Die Verbindung wurde geändert."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_temperature": {
+        "name": "Außentemperatur"
+      },
+      "return_temperature": {
+        "name": "Rücklauftemperatur"
+      },
+      "hot_water_temperature": {
+        "name": "Warmwassertemperatur"
+      },
+      "flow_temperature": {
+        "name": "Vorlauftemperatur"
+      },
+      "source_inlet_temperature": {
+        "name": "Wärmequelle Eintritt"
+      },
+      "source_outlet_temperature": {
+        "name": "Wärmequelle Austritt"
+      },
+      "regenerative_temperature": {
+        "name": "Regenerativspeicher Temperatur"
+      },
+      "room_temperature_1": {
+        "name": "Raumtemperatur 1"
+      },
+      "room_temperature_2": {
+        "name": "Raumtemperatur 2"
+      },
+      "room_humidity_1": {
+        "name": "Raumfeuchte 1"
+      },
+      "room_humidity_2": {
+        "name": "Raumfeuchte 2"
+      },
+      "return_target_temperature": {
+        "name": "Rücklaufsolltemperatur"
+      },
+      "hot_water_target_current": {
+        "name": "Warmwasser Soll aktuell"
+      },
+      "heating_power": {
+        "name": "Heizleistung"
+      },
+      "electrical_power": {
+        "name": "Elektrische Leistung"
+      },
+      "software": {
+        "name": "Softwarestand"
+      },
+      "runtime_aux_pump": {
+        "name": "Laufzeit Zusatzumwälzpumpe"
+      },
+      "runtime_compressor_1": {
+        "name": "Laufzeit Verdichter 1"
+      },
+      "runtime_compressor_2": {
+        "name": "Laufzeit Verdichter 2"
+      },
+      "runtime_fan": {
+        "name": "Laufzeit Ventilator"
+      },
+      "runtime_second_generator": {
+        "name": "Laufzeit 2. Wärmeerzeuger"
+      },
+      "runtime_heating_pump": {
+        "name": "Laufzeit Heizungspumpe"
+      },
+      "runtime_hot_water_pump": {
+        "name": "Laufzeit Warmwasserpumpe"
+      },
+      "runtime_flange_heater": {
+        "name": "Laufzeit Flanschheizung"
+      },
+      "heat_energy_heating": {
+        "name": "Wärmemenge Heizen"
+      },
+      "heat_energy_hot_water": {
+        "name": "Wärmemenge Warmwasser"
+      },
+      "environmental_energy": {
+        "name": "Umweltenergie"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "off": "Aus",
+          "heating": "Heizen",
+          "pool": "Schwimmbad",
+          "hot_water": "Warmwasser",
+          "cooling": "Kühlen",
+          "defrost": "Abtauen",
+          "flow_monitoring": "Durchflussüberwachung",
+          "mode_switch_delay": "Verzögerung Betriebsmodusumschaltung",
+          "locked": "Sperre"
+        }
+      },
+      "lock": {
+        "name": "Sperre",
+        "state": {
+          "none": "Keine",
+          "flow_rate": "Volumenstrom",
+          "function_check": "Funktionskontrolle",
+          "limit_high_temperature": "Einsatzgrenze HT",
+          "system_check": "Systemkontrolle",
+          "cooling_switch_delay": "Verzögerung Umschaltung Kühlen",
+          "pump_prerun": "Pumpenvorlauf",
+          "minimum_standstill": "Mindeststandzeit",
+          "grid_load": "Netzbelastung",
+          "switching_cycle": "Schaltspielsperre",
+          "hot_water_reheating": "Warmwasser Nacherwärmung",
+          "regenerative": "Regenerativ",
+          "utility_lock": "EVU-Sperre",
+          "soft_starter": "Sanftanlasser",
+          "flow": "Durchfluss",
+          "limit_heat_pump": "Einsatzgrenze Wärmepumpe",
+          "high_pressure": "Hochdruck",
+          "low_pressure": "Niederdruck",
+          "limit_heat_source": "Einsatzgrenze Wärmequelle",
+          "system_limit": "System Grenze",
+          "primary_circuit_load": "Last Primärkreis",
+          "external_lock": "Sperre Extern",
+          "inverter": "Inverter",
+          "warm_up": "Aufwärmen",
+          "evd_initialisation": "EvD Initialisierung",
+          "second_generator_released": "2. Wärmeerzeuger freigegeben",
+          "fault": "Störung"
+        }
+      },
+      "fault": {
+        "name": "Störung",
+        "state": {
+          "none": "Kein Fehler",
+          "n17_1": "Fehler N17.1",
+          "n17_2": "Fehler N17.2",
+          "n17_3": "Fehler N17.3",
+          "n17_4": "Fehler N17.4",
+          "expansion_valve": "Elektronisches Expansionsventil",
+          "wpio": "WPIO",
+          "inverter": "Inverter",
+          "wqif": "WQIF",
+          "sensor": "Sensorfehler",
+          "low_pressure_brine": "Niederdruck Sole",
+          "primary_circuit": "Primärkreis",
+          "defrost": "Abtauen",
+          "low_pressure_brine_2": "Niederdruck Sole (Störung)",
+          "hot_water": "Warmwasser",
+          "compressor_load": "Last Verdichter",
+          "coding": "Codierung",
+          "low_pressure": "Niederdruck",
+          "frost_protection": "Frostschutz",
+          "high_pressure": "Hochdruck",
+          "temperature_difference": "Temperaturdifferenz",
+          "hot_gas_thermostat": "Heißgasthermostat",
+          "flow": "Durchfluss",
+          "warm_up": "Aufwärmen"
+        }
+      },
+      "sensor_fault": {
+        "name": "Sensorfehler",
+        "state": {
+          "none": "Kein Fehler",
+          "r1": "Außenfühler (R1)",
+          "r2": "Rücklauffühler (R2)",
+          "r3": "Warmwasserfühler (R3)",
+          "r7": "Codierung (R7)",
+          "r9": "Vorlauffühler (R9)",
+          "r5": "2. Heizkreisfühler (R5)",
+          "r13_circuit_3": "3. Heizkreisfühler (R13)",
+          "r13_regenerative": "Regenerativfühler (R13)",
+          "room_1": "Raumfühler 1",
+          "room_2": "Raumfühler 2",
+          "r6": "Fühler Wärmequellenaustritt (R6)",
+          "r24": "Fühler Wärmequelleneintritt (R24)",
+          "r23": "Kollektorfühler (R23)",
+          "r25": "Niederdrucksensor (R25)",
+          "r26": "Hochdrucksensor (R26)",
+          "humidity_1": "Raumfeuchte 1",
+          "humidity_2": "Raumfeuchte 2",
+          "frost_protection": "Fühler Frostschutz Kälte",
+          "hot_gas": "Heißgas",
+          "r2_1": "Rücklauffühler (R2.1)",
+          "r20": "Schwimmbadfühler (R20)",
+          "r11": "Vorlauffühler Kühlen passiv (R11)",
+          "r4": "Rücklauffühler Kühlen passiv (R4)",
+          "r22": "Fühler Solarspeicher (R22)",
+          "r2_2": "Anforderungsfühler Heizen (R2.2)",
+          "rtm_econ": "RTM Econ",
+          "r39": "Anforderungsfühler Kühlen (R39)",
+          "oil_compressor_1": "Öltemperaturfühler Verdichter 1",
+          "oil_compressor_2": "Öltemperaturfühler Verdichter 2",
+          "hot_gas_compressor_1": "Heißgasfühler Verdichter 1",
+          "hot_gas_compressor_2": "Heißgasfühler Verdichter 2",
+          "evaporator_air_inlet": "Verdampfer Lufteintrittsfühler",
+          "flow_secondary": "Durchflusssensor Sekundärkreis",
+          "pressure_secondary": "Drucksensor Sekundärkreis",
+          "flow_primary": "Durchflusssensor Primärkreis",
+          "pressure_primary": "Drucksensor Primärkreis",
+          "suction_gas": "Sauggasfühler"
+        }
+      }
+    },
+    "binary_sensor": {
+      "input_smart_grid_1": {
+        "name": "Eingang Smart Grid 1"
+      },
+      "input_smart_grid_2": {
+        "name": "Eingang Smart Grid 2"
+      },
+      "input_utility_lock": {
+        "name": "Eingang EVU-Sperre"
+      },
+      "input_external_lock": {
+        "name": "Eingang Sperre extern"
+      },
+      "compressor_1": {
+        "name": "Verdichter 1"
+      },
+      "compressor_2": {
+        "name": "Verdichter 2"
+      },
+      "fan": {
+        "name": "Ventilator"
+      },
+      "second_heat_generator": {
+        "name": "2. Wärmeerzeuger"
+      },
+      "heating_pump_m13": {
+        "name": "Heizungspumpe M13"
+      },
+      "hot_water_pump_m18": {
+        "name": "Warmwasserpumpe M18"
+      },
+      "mixer_m21_open": {
+        "name": "Mischer M21 auf"
+      },
+      "mixer_m21_close": {
+        "name": "Mischer M21 zu"
+      },
+      "aux_pump_m16": {
+        "name": "Zusatzumwälzpumpe M16"
+      },
+      "flange_heater_e9": {
+        "name": "Flanschheizung E9"
+      },
+      "heating_pump_m15": {
+        "name": "Heizungspumpe M15"
+      },
+      "collective_fault_h5": {
+        "name": "Sammelstörmeldung H5"
+      },
+      "heating_pump_m14": {
+        "name": "Heizungspumpe M14"
+      },
+      "cooling_pump_m17": {
+        "name": "Kühlpumpe M17"
+      },
+      "heating_pump_m20": {
+        "name": "Heizungspumpe M20"
+      },
+      "thermostat_switch_n9": {
+        "name": "Umschaltung Raumthermostate N9"
+      }
+    },
+    "number": {
+      "party_hours": {
+        "name": "Partystunden"
+      },
+      "vacation_days": {
+        "name": "Urlaubstage"
+      },
+      "parallel_shift": {
+        "name": "Parallelverschiebung"
+      },
+      "heating_curve_end": {
+        "name": "Heizkurvenendpunkt"
+      },
+      "heating_hysteresis": {
+        "name": "Heizkreis 1 Hysterese"
+      },
+      "room_target_temperature": {
+        "name": "Raumsolltemperatur"
+      },
+      "fixed_target_temperature": {
+        "name": "Festwertsolltemperatur"
+      },
+      "hot_water_target": {
+        "name": "Warmwasser Solltemperatur"
+      },
+      "hot_water_maximum": {
+        "name": "Warmwasser Maximaltemperatur"
+      },
+      "hot_water_minimum": {
+        "name": "Warmwasser Minimaltemperatur"
+      },
+      "hot_water_hysteresis": {
+        "name": "Warmwasser Hysterese"
+      }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "Betriebsmodus",
+        "state": {
+          "summer": "Sommer",
+          "winter": "Winter",
+          "vacation": "Urlaub",
+          "party": "Party",
+          "second_heat_generator": "2. Wärmeerzeuger",
+          "cooling": "Kühlen"
+        }
+      },
+      "smart_grid": {
+        "name": "Smart Grid",
+        "state": {
+          "hardware_input": "Hardware-Eingang",
+          "normal": "Normalbetrieb (gelb)",
+          "boost": "Verstärkter Betrieb (grün)",
+          "setback": "Abgesenkter Betrieb (rot)",
+          "strong_boost": "Verstärkt Stufe 3 (dunkelgrün)"
+        }
+      },
+      "external_lock": {
+        "name": "Sperre extern",
+        "state": {
+          "hardware_input": "Hardware-Eingang",
+          "inactive": "Sperre nicht aktiv",
+          "active": "Sperre aktiv"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "timeout": {
+      "message": "Der WPM antwortet nicht: {error}"
+    },
+    "read_failed": {
+      "message": "Lesen fehlgeschlagen: {error}"
+    },
+    "write_failed": {
+      "message": "Schreiben fehlgeschlagen: {error}"
+    },
+    "value_out_of_range": {
+      "message": "Der Wert {value} liegt außerhalb des erlaubten Bereichs."
+    },
+    "write_blocked_software_unknown": {
+      "message": "Schreiben gesperrt: Der Softwarestand ist noch nicht gelesen."
+    },
+    "write_blocked_software_unsupported": {
+      "message": "Schreiben gesperrt: Dieser Softwarestand wird nicht unterstützt."
+    },
+    "write_blocked_outdoor_implausible": {
+      "message": "Schreiben gesperrt: Die Außentemperatur ist unplausibel, die Adressen passen vermutlich nicht."
+    }
+  },
+  "issues": {
+    "yaml_package_active": {
+      "title": "Das YAML-Package für den WPM läuft noch",
+      "description": "Neben der Integration fragt noch das YAML-Package (`packages/dimplex_wpm.yaml`) den WPM ab. Zwei Modbus-Verbindungen zum selben Wandler stören sich. Entferne die Datei aus `/config/packages` und starte Home Assistant neu. Danach bietet die Integration an, die alten Entitäts-IDs zu übernehmen."
+    },
+    "software_unsupported": {
+      "title": "WPM-Software {software} wird nicht unterstützt",
+      "description": "Die Adressen der Integration gelten für die Software J, L und M. Bei {software} können die Werte falsch sein. Schreiben ist gesperrt."
+    },
+    "migrate_yaml_entities": {
+      "title": "Entitäten aus dem YAML-Package übernehmen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Übernehmen",
+            "description": "{count} alte Einträge (Modbus und Template) werden entfernt. Die Entitäten der Integration bekommen deren IDs, etwa `sensor.wp_aussentemperatur` oder `select.wp_smart_grid_setzen`. Verlauf, Statistik, Dashboards und der Energy Hub laufen damit weiter. Status, Sperre und Störung liefern danach Zustände wie `heating` oder `none` statt deutschem Text; in der Oberfläche erscheinen sie weiter deutsch."
+          }
+        },
+        "abort": {
+          "not_loaded": "Die Integration ist nicht geladen.",
+          "yaml_active": "Das YAML-Package läuft noch. Erst die Datei entfernen und neu starten."
+        }
+      },
+      "description": "Im Entitätsregister stehen noch Einträge aus dem früheren YAML-Package."
+    }
+  }
+}

@@ -1,0 +1,40 @@
+"""Konstanten der Integration Dimplex Wärmepumpe."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Final
+
+DOMAIN: Final = "dimplex_wpm"
+VERSION: Final = "0.1.0"
+MANUFACTURER: Final = "Dimplex"
+DEFAULT_NAME: Final = "WP"
+"""Gerätename. Ergibt Entitäts-IDs wie im früheren YAML-Package (``sensor.wp_…``)."""
+
+CONF_UNIT_ID: Final = "unit_id"
+CONF_BAUDRATE: Final = "baudrate"
+CONF_OVERRIDES: Final = "overrides"
+
+TYPE_TCP: Final = "tcp"
+TYPE_RTU_OVER_TCP: Final = "rtu_over_tcp"
+TYPE_SERIAL: Final = "serial"
+
+DEFAULT_PORT: Final = 502
+DEFAULT_UNIT_ID: Final = 1
+DEFAULT_BAUDRATE: Final = 9600
+
+SCAN_INTERVAL: Final = timedelta(seconds=30)
+SLOW_EVERY: Final = 10
+"""Einstellungen, Zähler und Softwarestand werden nur jede zehnte Runde gelesen (5 min)."""
+STUCK_TIMEOUTS: Final = 3
+"""Nach so vielen Zeitüberschreitungen in Folge wird die Verbindung neu aufgebaut."""
+
+PANEL_URL_PATH: Final = "dimplex-wpm"
+PANEL_COMPONENT: Final = "dimplex-wpm-panel"
+PANEL_TITLE: Final = "Wärmepumpe"
+PANEL_ICON: Final = "mdi:heat-pump"
+STATIC_URL: Final = "/dimplex_wpm_static"
+
+ISSUE_YAML_ACTIVE: Final = "yaml_package_active"
+ISSUE_MIGRATE: Final = "migrate_yaml_entities"
+ISSUE_SOFTWARE: Final = "software_unsupported"

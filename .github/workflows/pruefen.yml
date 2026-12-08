@@ -1,0 +1,64 @@
+name: Prüfen
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: Tests (echtes Home Assistant, simulierter WPM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements_test.txt
+      - run: pytest tests -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/test_panel.mjs
+
+  hassfest:
+    name: Hassfest (Home-Assistant-Vorgaben)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: HACS-Prüfung
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+          ignore: brands
+
+  # Steigt die Version in manifest.json, entsteht nach bestandenen Prüfungen ein Release.
+  # Sein Text ist der Abschnitt der Version aus CHANGELOG.md; den zeigt Home Assistant beim Update.
+  release:
+    name: Release für neue Version
+    needs: [tests, hassfest]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release anlegen oder seinen Text aus CHANGELOG.md aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version custom_components/dimplex_wpm/manifest.json)
+          awk -v v="$version" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "CHANGELOG.md hat keinen Abschnitt für $version" >&2
+            exit 1
+          fi
+          if gh release view "$version" >/dev/null 2>&1; then
+            gh release edit "$version" --notes-file notes.md
+          else
+            gh release create "$version" --target "$GITHUB_SHA" --title "Dimplex Wärmepumpe $version" --notes-file notes.md
+          fi
