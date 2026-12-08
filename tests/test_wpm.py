@@ -11,6 +11,7 @@ from custom_components.dimplex_wpm.wpm.analysis import (
     changes,
     find_candidates,
     findings,
+    meter_power_check,
     narrow,
     used_addresses,
     write_block_reason,
@@ -167,3 +168,20 @@ def test_registerliste_eindeutig() -> None:
             assert point.space == "holding"
         if not point.verified:
             assert point.note
+
+
+def test_abgleich_elektrische_leistung_mit_stromzaehler() -> None:
+    # Rohwert 80: mit Faktor 10 → 800 W; Klemme misst 820 W → Faktor passt
+    ok = meter_power_check(80, 10.0, 820.0, True)
+    assert ok is not None and ok.code == "electrical_confirmed"
+    # Klemme misst 7.600 W → Faktor 100 passt besser (Abweichung 5 %)
+    suggest = meter_power_check(80, 10.0, 7600.0, True)
+    assert suggest is not None and suggest.code == "electrical_factor"
+    assert suggest.data == {"raw": 80, "meter": 7600, "scale": 10.0, "suggest": 100.0, "value": 800.0, "value_suggest": 8000.0}
+    # Klemme misst 1.600 W → kein Faktor passt
+    unclear = meter_power_check(80, 10.0, 1600.0, True)
+    assert unclear is not None and unclear.code == "electrical_unclear"
+    # Verdichter aus oder zu wenig Leistung → nichts sagen
+    assert meter_power_check(80, 10.0, 820.0, False) is None
+    assert meter_power_check(80, 10.0, 150.0, True) is None
+    assert meter_power_check(None, 10.0, 820.0, True) is None

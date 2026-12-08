@@ -452,15 +452,18 @@
   "options": {
     "step": {
       "init": {
-        "title": "Geänderte Adressen",
-        "description": "{count} Datenpunkte lesen aus einem anderen Register oder mit anderem Faktor als im Standard. Gefunden und geändert werden sie im Panel unter Diagnose. Angehakte Änderungen werden zurückgesetzt.",
+        "title": "Optionen",
+        "description": "Mit einem eigenen Stromzähler an der Wärmepumpe rechnet die Effizienz mit gemessenem Strom, und die Diagnose gleicht die Register der Wärmepumpe ab (Leistung und den Zähler „Umweltenergie“). Geänderte Adressen aus der Diagnose: {count}.",
         "data": {
-          "reset": "Zurücksetzen"
+          "meter_energy": "Stromzähler der Wärmepumpe (Energie)",
+          "meter_power": "Stromzähler der Wärmepumpe (Leistung)",
+          "reset": "Geänderte Adressen zurücksetzen"
+        },
+        "data_description": {
+          "meter_energy": "Zählerstand in kWh, der nur steigt. Leer lassen, wenn es keinen gibt.",
+          "meter_power": "Aktuelle Leistung in W. Eine Stromklemme reicht für den Abgleich."
         }
       }
-    },
-    "abort": {
-      "no_overrides": "Es gibt keine geänderten Adressen. Ändern lassen sie sich im Panel unter Diagnose."
     }
   },
   "exceptions": {

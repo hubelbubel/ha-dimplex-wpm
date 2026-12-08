@@ -44,6 +44,10 @@ SHOTS = [
     ("handy-effizienz-dunkel", PHONE, "?tab=efficiency&theme=dark"),
     ("handy-effizienz-leer", PHONE, "?tab=efficiency&leer=1"),
     ("tablet-einstellungen", TABLET, "?tab=settings"),
+    ("handy-effizienz-zaehler", PHONE, "?tab=efficiency&zaehler=1"),
+    ("handy-diagnose-zaehler", PHONE, "?tab=diagnose&zaehler=1"),
+    ("handy-diagnose-faktor", PHONE, "?tab=diagnose&zaehler=faktor"),
+    ("tablet-diagnose-zaehler", TABLET, "?tab=diagnose&zaehler=1"),
     ("tablet-effizienz", TABLET, "?tab=efficiency"),
 ]
 

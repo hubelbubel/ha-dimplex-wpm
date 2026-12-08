@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.2.0b2 – 08.12.2026
+
+- Eigener Stromzähler der Wärmepumpe: unter Konfigurieren Energie (kWh) und Leistung (W) hinterlegen.
+- Mit Zähler rechnet die Effizienz die Arbeitszahl mit gemessenem Strom.
+- Die Diagnose gleicht ab: Register 377 (elektrische Leistung) gegen die gemessene Leistung, mit Vorschlag für den richtigen Faktor zum Übernehmen, und den Zähler „Umweltenergie“ Tag für Tag gegen den Stromzähler.
+- Die Leistungszahl in der Übersicht nutzt die gemessene Leistung.
+
 ## 0.2.0b1 – 08.12.2026
 
 - Beta zum Testen an der Anlage.

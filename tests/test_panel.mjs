@@ -113,3 +113,27 @@ test("Achsen und Treppenlinie", () => {
   assert.equal(niceMax(9), 10);
   assert.equal(stepPath([[0, 1], [10, 2]], (t) => t, (v) => v, 20), "M0.0 1.0 H10.0 V2.0 H20.0");
 });
+
+const { compareCounter } = panel;
+
+test("Mit eigenem Stromzähler rechnet die Arbeitszahl mit ihm", () => {
+  const day = (d) => new Date(2026, 11, d).getTime();
+  const stats = {
+    h: [{ start: day(6), change: 80 }],
+    w: [{ start: day(6), change: 10 }],
+    z: [{ start: day(6), change: 25 }],
+    m: [{ start: day(6), change: 30 }],
+  };
+  const rows = dailyRows(stats, { heat: "h", dhw: "w", counter: "z", meter: "m" });
+  assert.equal(rows[0].ratio, 3);
+  const sum = periodSum(rows, 7, new Date(2026, 11, 8).getTime(), true);
+  assert.equal(sum.electric, 30);
+  assert.equal(sum.ratio, 3);
+});
+
+test("Abgleich Zähler „Umweltenergie“ mit dem Stromzähler", () => {
+  const rows = (pairs) => pairs.map(([counter, meter], i) => ({ day: i, counter, meter }));
+  assert.deepEqual(compareCounter(rows([[20, 21], [18, 19]])), { days: 2, median: null, verdict: null });
+  assert.deepEqual(compareCounter(rows([[20, 21], [18, 19], [22, 21], [1, 0.5]])), { days: 3, median: 0.95, verdict: "electric" });
+  assert.equal(compareCounter(rows([[60, 21], [55, 19], [70, 22]])).verdict, "other");
+});

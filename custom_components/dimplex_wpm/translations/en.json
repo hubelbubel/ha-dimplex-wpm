@@ -452,15 +452,18 @@
   "options": {
     "step": {
       "init": {
-        "title": "Changed addresses",
-        "description": "{count} data points use a different register or factor. Checked ones are reset.",
+        "title": "Options",
+        "description": "With your own electricity meter, efficiency uses measured energy and the diagnosis cross-checks the heat pump registers. Changed addresses: {count}.",
         "data": {
-          "reset": "Reset"
+          "meter_energy": "Heat pump meter (energy)",
+          "meter_power": "Heat pump meter (power)",
+          "reset": "Reset changed addresses"
+        },
+        "data_description": {
+          "meter_energy": "Increasing energy in kWh. Leave empty if there is none.",
+          "meter_power": "Current power in W. A clamp meter is good enough for the check."
         }
       }
-    },
-    "abort": {
-      "no_overrides": "There are no changed addresses. Change them in the panel under Diagnose."
     }
   },
   "exceptions": {

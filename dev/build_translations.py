@@ -426,21 +426,30 @@ def build(lang: int) -> dict:
         "options": {
             "step": {
                 "init": {
-                    "title": ("Geänderte Adressen", "Changed addresses")[lang],
+                    "title": ("Optionen", "Options")[lang],
                     "description": (
-                        "{count} Datenpunkte lesen aus einem anderen Register oder mit anderem Faktor "
-                        "als im Standard. Gefunden und geändert werden sie im Panel unter Diagnose. "
-                        "Angehakte Änderungen werden zurückgesetzt.",
-                        "{count} data points use a different register or factor. Checked ones are reset.",
+                        "Mit einem eigenen Stromzähler an der Wärmepumpe rechnet die Effizienz mit "
+                        "gemessenem Strom, und die Diagnose gleicht die Register der Wärmepumpe ab "
+                        "(Leistung und den Zähler „Umweltenergie“). Geänderte Adressen aus der Diagnose: {count}.",
+                        "With your own electricity meter, efficiency uses measured energy and the "
+                        "diagnosis cross-checks the heat pump registers. Changed addresses: {count}.",
                     )[lang],
-                    "data": {"reset": ("Zurücksetzen", "Reset")[lang]},
+                    "data": {
+                        "meter_energy": ("Stromzähler der Wärmepumpe (Energie)", "Heat pump meter (energy)")[lang],
+                        "meter_power": ("Stromzähler der Wärmepumpe (Leistung)", "Heat pump meter (power)")[lang],
+                        "reset": ("Geänderte Adressen zurücksetzen", "Reset changed addresses")[lang],
+                    },
+                    "data_description": {
+                        "meter_energy": (
+                            "Zählerstand in kWh, der nur steigt. Leer lassen, wenn es keinen gibt.",
+                            "Increasing energy in kWh. Leave empty if there is none.",
+                        )[lang],
+                        "meter_power": (
+                            "Aktuelle Leistung in W. Eine Stromklemme reicht für den Abgleich.",
+                            "Current power in W. A clamp meter is good enough for the check.",
+                        )[lang],
+                    },
                 }
-            },
-            "abort": {
-                "no_overrides": (
-                    "Es gibt keine geänderten Adressen. Ändern lassen sie sich im Panel unter Diagnose.",
-                    "There are no changed addresses. Change them in the panel under Diagnose.",
-                )[lang]
             },
         },
         "exceptions": {k: {"message": v[lang]} for k, v in EXCEPTIONS.items()},

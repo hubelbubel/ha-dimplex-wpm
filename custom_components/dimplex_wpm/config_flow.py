@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from homeassistant.components.modbus import async_get_temporary_unit
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -18,6 +19,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -29,6 +32,8 @@ import probatio
 
 from .const import (
     CONF_BAUDRATE,
+    CONF_METER_ENERGY,
+    CONF_METER_POWER,
     CONF_OVERRIDES,
     CONF_UNIT_ID,
     DEFAULT_BAUDRATE,
@@ -222,33 +227,44 @@ def _match(data: Mapping[str, Any]) -> dict[str, Any]:
 
 
 class DimplexOptionsFlow(OptionsFlow):
-    """Optionen: geänderte Adressen und Faktoren ansehen und zurücksetzen.
+    """Optionen: eigener Stromzähler zum Abgleich und geänderte Adressen zurücksetzen.
 
-    Gefunden und geändert werden sie in der Diagnose des Panels (Fühlersuche);
+    Gefunden und geändert werden Adressen in der Diagnose des Panels (Fühlersuche);
     hier lassen sie sich ohne Panel wieder auf den Standard stellen.
     """
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        overrides: dict[str, dict[str, Any]] = dict(
-            self.config_entry.options.get(CONF_OVERRIDES) or {}
-        )
-        if not overrides:
-            return self.async_abort(reason="no_overrides")
+        options = dict(self.config_entry.options)
+        overrides: dict[str, dict[str, Any]] = dict(options.get(CONF_OVERRIDES) or {})
         if user_input is not None:
+            runtime = getattr(self.config_entry, "runtime_data", None)
             for key in user_input.get("reset", []):
                 overrides.pop(key, None)
-                runtime = getattr(self.config_entry, "runtime_data", None)
                 if runtime is not None:
                     runtime.device.overrides.pop(key, None)
                     runtime.request_slow()
-            return self.async_create_entry(
-                data={**self.config_entry.options, CONF_OVERRIDES: overrides}
-            )
-        choices = {key: _describe(key, value) for key, value in overrides.items()}
+            for key in (CONF_METER_ENERGY, CONF_METER_POWER):
+                if user_input.get(key):
+                    options[key] = user_input[key]
+                else:
+                    options.pop(key, None)
+            return self.async_create_entry(data={**options, CONF_OVERRIDES: overrides})
+        fields: dict[Any, Any] = {
+            probatio.Optional(CONF_METER_ENERGY): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.ENERGY)
+            ),
+            probatio.Optional(CONF_METER_POWER): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER)
+            ),
+        }
+        if overrides:
+            choices = {key: _describe(key, value) for key, value in overrides.items()}
+            fields[probatio.Optional("reset", default=[])] = cv.multi_select(choices)
         return self.async_show_form(
             step_id="init",
-            data_schema=probatio.Schema(
-                {probatio.Optional("reset", default=[]): cv.multi_select(choices)}
+            data_schema=self.add_suggested_values_to_schema(
+                probatio.Schema(fields),
+                {k: options[k] for k in (CONF_METER_ENERGY, CONF_METER_POWER) if k in options},
             ),
             description_placeholders={"count": str(len(overrides))},
         )

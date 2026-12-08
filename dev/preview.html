@@ -29,10 +29,10 @@
   Parameter: ?theme=dark  ?tab=overview|diagnose  ?lage=heizen|regenerativ|warmwasser|stoerung
              ?gesucht=1 (Fühlersuche mit Ergebnis)  ?eingrenzen=1  ?vergleich=1  ?aendern=regenerative_temperature
              ?leser=1 (kein Administrator)  ?frage=1 (Rückfrage beim Ändern)  ?hilfe=1 (alle Erklärungen offen)
-             ?leer=1 (noch keine Statistik und kein Verlauf)
+             ?leer=1 (noch keine Statistik und kein Verlauf)  ?zaehler=1|faktor (eigener Stromzähler, Faktor passt / passt nicht)
 -->
 <script type="module">
-  const VERSION = "0.2.0b1";
+  const VERSION = "0.2.0b2";
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "dark") document.body.className = "dark";
   const data = await (await fetch("./preview-data.json")).json();
@@ -76,6 +76,21 @@
     stats[byKey.heat_energy_heating.entity_id].push({ start: day, change: heat });
     stats[byKey.heat_energy_hot_water.entity_id].push({ start: day, change: dhw });
     stats[byKey.environmental_energy.entity_id].push({ start: day, change: Math.round(((heat + dhw) / ratio) * 10) / 10 });
+  }
+  // Eigener Stromzähler: misst etwa 3 % mehr als Register 334–336
+  const zaehler = q.get("zaehler");
+  if (zaehler) {
+    const meterId = "sensor.wp_stromzaehler";
+    stats[meterId] = stats[byKey.environmental_energy.entity_id].map((r, i) => ({ start: r.start, change: Math.round(r.change * (1.03 + (i % 3) * 0.02) * 10) / 10 }));
+    const power = zaehler === "faktor" ? 7600 : 830;
+    const check = zaehler === "faktor"
+      ? { code: "electrical_factor", key: "electrical_power", data: { raw: 80, meter: 7600, scale: 10, suggest: 100, value: 800, value_suggest: 8000 } }
+      : { code: "electrical_confirmed", key: "electrical_power", data: { raw: 80, meter: 830, scale: 10, value: 800 } };
+    info.meter = { energy: meterId, power: "sensor.wp_stromzaehler_leistung", power_value: power, check };
+    states[info.meter.power] = { entity_id: info.meter.power, state: String(power), attributes: {} };
+    if (zaehler === "faktor") info.findings = [check, ...info.findings.filter((f) => f.code !== "cop_implausible")];
+    else info.findings = info.findings.filter((f) => f.code !== "cop_implausible");
+    info.findings = info.findings.filter((f) => !f.code.startsWith("environmental_"));
   }
   // 48 h Verlauf: Verdichter taktet in langen Läufen, Temperaturen folgen
   const hist = {};

@@ -207,3 +207,40 @@ def write_block_reason(values: Mapping[str, Any], software: str | None) -> str |
     if outdoor is None or not -40 <= outdoor <= 50:
         return "outdoor_implausible"
     return None
+
+
+FACTORS = (1.0, 10.0, 100.0)
+METER_MIN_W = 300.0
+"""Erst ab dieser gemessenen Leistung vergleichen; im Stillstand sagt das nichts."""
+METER_TOLERANCE = 0.35
+"""Eine Stromklemme ist nicht genau; bis 35 % Abweichung gilt ein Faktor als passend."""
+
+
+def meter_power_check(
+    raw: int | None, scale: float, meter_w: float | None, compressor_on: bool | None
+) -> Finding | None:
+    """Vergleicht Register 377 (elektrische Leistung) mit dem eigenen Stromzähler.
+
+    Liefert ``electrical_confirmed`` (Faktor passt), ``electrical_factor`` (anderer Faktor
+    passt besser, mit Vorschlag) oder ``electrical_unclear`` (kein Faktor passt). ``None``,
+    solange der Verdichter steht oder zu wenig Leistung anliegt.
+    """
+    if raw is None or meter_w is None or meter_w < METER_MIN_W or compressor_on is not True:
+        return None
+    signed = to_signed(raw)
+    if signed <= 0:
+        return None
+    best = min(FACTORS, key=lambda f: abs(signed * f - meter_w))
+    deviation = abs(signed * best - meter_w) / meter_w
+    data = {"raw": signed, "meter": round(meter_w), "scale": scale}
+    if deviation > METER_TOLERANCE:
+        return Finding("electrical_unclear", "electrical_power", data)
+    if abs(best - scale) < 1e-9:
+        return Finding(
+            "electrical_confirmed", "electrical_power", {**data, "value": signed * scale}
+        )
+    return Finding(
+        "electrical_factor",
+        "electrical_power",
+        {**data, "suggest": best, "value": signed * scale, "value_suggest": signed * best},
+    )

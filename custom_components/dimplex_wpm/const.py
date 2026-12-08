@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "dimplex_wpm"
-VERSION: Final = "0.2.0b1"
+VERSION: Final = "0.2.0b2"
 MANUFACTURER: Final = "Dimplex"
 DEVICE_TRANSLATION_KEY: Final = "wpm"
 """Gerätename aus der Übersetzung. Die IDs des früheren YAML-Packages (``sensor.wp_…``)
@@ -15,6 +15,10 @@ DEVICE_TRANSLATION_KEY: Final = "wpm"
 CONF_UNIT_ID: Final = "unit_id"
 CONF_BAUDRATE: Final = "baudrate"
 CONF_OVERRIDES: Final = "overrides"
+CONF_METER_ENERGY: Final = "meter_energy"
+"""Eigener Stromzähler der Wärmepumpe (kWh), zum Abgleich und für die Arbeitszahl."""
+CONF_METER_POWER: Final = "meter_power"
+"""Leistung aus dem eigenen Stromzähler (W)."""
 
 TYPE_TCP: Final = "tcp"
 TYPE_RTU_OVER_TCP: Final = "rtu_over_tcp"

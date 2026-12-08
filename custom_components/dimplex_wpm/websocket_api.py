@@ -13,12 +13,27 @@ from homeassistant.helpers.translation import async_get_translations
 from modbus_connection import ModbusError
 import probatio
 
-from .const import CONF_OVERRIDES, CONF_UNIT_ID, DOMAIN, VERSION
+from .const import (
+    CONF_METER_ENERGY,
+    CONF_METER_POWER,
+    CONF_OVERRIDES,
+    CONF_UNIT_ID,
+    DOMAIN,
+    VERSION,
+)
 from .coordinator import DimplexConfigEntry
 from .entity import unique_id
 from .migration import legacy_entries, yaml_active
 from .wpm import POINTS_BY_KEY, Override
-from .wpm.analysis import Candidate, changes, find_candidates, findings, narrow, used_addresses
+from .wpm.analysis import (
+    Candidate,
+    changes,
+    find_candidates,
+    findings,
+    meter_power_check,
+    narrow,
+    used_addresses,
+)
 
 
 @callback
@@ -91,6 +106,23 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
             }
         )
     snapshot = coordinator.data
+    meter_energy = entry.options.get(CONF_METER_ENERGY)
+    meter_power = entry.options.get(CONF_METER_POWER)
+    meter_w = _state_number(hass, meter_power)
+    electrical = device.point("electrical_power")
+    raw_377 = device.raw("electrical_power")
+    check = meter_power_check(
+        raw_377[0] if isinstance(raw_377, list) else None,
+        electrical.scale,
+        meter_w,
+        device.value("compressor_1"),
+    )
+    problems = [f.as_dict() for f in findings(device.points, values, raw, software=device.software)]
+    if meter_energy:
+        # Mit eigenem Stromzähler entscheidet der Tagesvergleich im Panel, nicht die Schätzung.
+        problems = [f for f in problems if not f["code"].startswith("environmental_")]
+    if check is not None and check.code != "electrical_confirmed":
+        problems.append(check.as_dict())
     return {
         "version": VERSION,
         "entry_id": entry.entry_id,
@@ -106,12 +138,25 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
         "rejected": sorted(device.rejected_holding),
         "overrides": {k: v.as_dict() for k, v in device.overrides.items()},
         "points": points,
-        "findings": [
-            f.as_dict() for f in findings(device.points, values, raw, software=device.software)
-        ],
+        "findings": problems,
+        "meter": {
+            "energy": meter_energy,
+            "power": meter_power,
+            "power_value": meter_w,
+            "check": check.as_dict() if check is not None else None,
+        },
         "yaml_active": yaml_active(hass),
         "legacy_count": len(legacy_entries(hass)),
     }
+
+
+def _state_number(hass: HomeAssistant, entity_id: str | None) -> float | None:
+    """Zahlenwert einer Entität oder ``None``."""
+    state = hass.states.get(entity_id) if entity_id else None
+    try:
+        return float(state.state) if state is not None else None
+    except ValueError:
+        return None
 
 
 def _error_not_loaded(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:

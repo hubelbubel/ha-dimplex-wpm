@@ -25,6 +25,30 @@ async def test_info(hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client
     assert {f["code"] for f in info["findings"]} >= {"zero", "cop_implausible"}
 
 
+async def test_abgleich_mit_stromzaehler(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client
+) -> None:
+    from custom_components.dimplex_wpm.const import CONF_METER_ENERGY, CONF_METER_POWER
+
+    hass.states.async_set("sensor.wp_leistung", "7600")
+    hass.config_entries.async_update_entry(
+        loaded, options={CONF_METER_ENERGY: "sensor.wp_zaehler", CONF_METER_POWER: "sensor.wp_leistung"}
+    )
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "dimplex_wpm/info"})
+    info = (await client.receive_json())["result"]
+    assert info["meter"]["energy"] == "sensor.wp_zaehler"
+    assert info["meter"]["power_value"] == 7600
+    assert info["meter"]["check"]["code"] == "electrical_factor"
+    assert "electrical_factor" in {f["code"] for f in info["findings"]}
+    # Leistung passt zum Faktor: bestätigt, keine Auffälligkeit
+    hass.states.async_set("sensor.wp_leistung", "830")
+    await client.send_json_auto_id({"type": "dimplex_wpm/info"})
+    info = (await client.receive_json())["result"]
+    assert info["meter"]["check"]["code"] == "electrical_confirmed"
+    assert "electrical_factor" not in {f["code"] for f in info["findings"]}
+
+
 async def test_fuehlersuche_und_zuordnen(
     hass: HomeAssistant, loaded: MockConfigEntry, wpm: MockModbusUnit, hass_ws_client
 ) -> None:

@@ -69,6 +69,16 @@ Smart Grid (`hardware_input`, `normal`, `boost`, `setback`, `strong_boost`) und 
 
 Tageswerte gibt es ab dem Tag nach der Einrichtung.
 
+### Eigener Stromzähler
+
+Unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren lassen sich ein Energiesensor (kWh) und ein Leistungssensor (W) eines eigenen Stromzählers an der Wärmepumpe hinterlegen. Eine Stromklemme reicht.
+
+| Abgleich | Bedingung | Ergebnis |
+|---|---|---|
+| Arbeitszahl | Energiesensor hinterlegt | Wärme ÷ gemessener Strom statt Zähler „Umweltenergie“ |
+| Register 377 gegen gemessene Leistung | Verdichter läuft, Zähler über 300 W | Faktor 1, 10 oder 100, der am nächsten liegt; bis 35 % Abweichung gilt er als passend. Passt ein anderer als der eingestellte, schlägt die Diagnose ihn zum Übernehmen vor |
+| Register 334–336 gegen Stromzähler | mindestens 3 Tage mit je 2 kWh | Median des Verhältnisses zwischen 85 und 115 %: misst den Stromverbrauch, sonst etwas anderes |
+
 ## Registeranalyse
 
 Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
@@ -145,4 +155,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0b1, 45 pytest- und 12 node-Tests, mypy strict.
+Version 0.2.0b2, 47 pytest- und 14 node-Tests, mypy strict.

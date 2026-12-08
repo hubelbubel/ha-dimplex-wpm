@@ -112,6 +112,10 @@ export function findingText(f, names = {}) {
       return `Wärmemenge geteilt durch „Umweltenergie“ ergibt nur ${fmt(d.ratio, 2)}. Das ist unplausibel.`;
     case "cooling_pump_while_heating":
       return `${name} meldet „in Betrieb“, während die Wärmepumpe heizt. Bei Software M sind die Ausgänge vermutlich verschoben.`;
+    case "electrical_factor":
+      return `Die elektrische Leistung zeigt ${fmtPower(d.value)}, dein Stromzähler misst ${fmtPower(d.meter)}. Mit Faktor ${fmt(d.suggest, 0)} statt ${fmt(d.scale, 0)} wären es ${fmtPower(d.value_suggest)}.`;
+    case "electrical_unclear":
+      return `Die elektrische Leistung (Rohwert ${d.raw}) passt mit keinem Faktor zu deinem Stromzähler (${fmtPower(d.meter)}). Vielleicht misst Register 377 etwas anderes.`;
     case "software_unsupported":
       return `Softwarestand ${d.software} wird nicht unterstützt (nur J, L und M).`;
     default:
@@ -230,34 +234,56 @@ function toMs(t) {
 
 /**
  * Tageswerte aus der Statistik (period "day", type "change").
- * `ids`: { heat, dhw, counter } → Statistik-IDs. Ergebnis je Tag: Wärme, Warmwasser,
- * Zähler „Umweltenergie“ und Wärme ÷ Zähler (nur wenn der Zähler > 0).
+ * `ids`: { heat, dhw, counter, meter? } → Statistik-IDs. Mit eigenem Stromzähler (`meter`)
+ * rechnet die Arbeitszahl mit ihm, sonst mit dem Zähler „Umweltenergie“ (`counter`).
  */
 export function dailyRows(stats, ids) {
+  const useMeter = Boolean(ids.meter);
   const days = new Map();
   for (const [field, id] of Object.entries(ids)) {
+    if (!id) continue;
     for (const row of stats?.[id] ?? []) {
       const day = toMs(row.start);
-      const entry = days.get(day) ?? { day, heat: 0, dhw: 0, counter: 0 };
+      const entry = days.get(day) ?? { day, heat: 0, dhw: 0, counter: 0, meter: 0 };
       entry[field] += Math.max(0, Number(row.change) || 0);
       days.set(day, entry);
     }
   }
   return [...days.values()]
     .sort((a, b) => a.day - b.day)
-    .map((r) => ({ ...r, ratio: r.counter > 0 ? Math.round(((r.heat + r.dhw) / r.counter) * 100) / 100 : null }));
+    .map((r) => {
+      const el = useMeter ? r.meter : r.counter;
+      return { ...r, ratio: el > 0 ? Math.round(((r.heat + r.dhw) / el) * 100) / 100 : null };
+    });
 }
 
-/** Summe der letzten `n` Tage (inklusive heute) mit Arbeitszahl. */
-export function periodSum(rows, n, now = Date.now()) {
+/** Summe der letzten `n` Tage (inklusive heute) mit Arbeitszahl (mit Stromzähler, wenn `useMeter`). */
+export function periodSum(rows, n, now = Date.now(), useMeter = false) {
   const from = new Date(now);
   from.setHours(0, 0, 0, 0);
   const start = from.getTime() - (n - 1) * DAY_MS;
   const sel = rows.filter((r) => r.day >= start);
-  const heat = sel.reduce((s, r) => s + r.heat, 0);
-  const dhw = sel.reduce((s, r) => s + r.dhw, 0);
-  const counter = sel.reduce((s, r) => s + r.counter, 0);
-  return { heat, dhw, counter, ratio: counter > 0 ? Math.round(((heat + dhw) / counter) * 100) / 100 : null, days: sel.length };
+  const sum = (f) => sel.reduce((s, r) => s + (r[f] ?? 0), 0);
+  const heat = sum("heat");
+  const dhw = sum("dhw");
+  const counter = sum("counter");
+  const meter = sum("meter");
+  const el = useMeter ? meter : counter;
+  return { heat, dhw, counter, meter, electric: el, ratio: el > 0 ? Math.round(((heat + dhw) / el) * 100) / 100 : null, days: sel.length };
+}
+
+/**
+ * Vergleicht den Zähler „Umweltenergie“ Tag für Tag mit dem eigenen Stromzähler.
+ * Ab 3 Tagen mit mindestens 2 kWh: Liegt der Median des Verhältnisses zwischen 0,85 und 1,15,
+ * misst das Register den Stromverbrauch (`electric`), sonst etwas anderes (`other`).
+ */
+export function compareCounter(rows) {
+  const ratios = rows.filter((r) => r.meter >= 2 && r.counter > 0).map((r) => r.counter / r.meter).sort((a, b) => a - b);
+  if (ratios.length < 3) return { days: ratios.length, median: null, verdict: null };
+  const mid = Math.floor(ratios.length / 2);
+  const median = ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2;
+  const rounded = Math.round(median * 100) / 100;
+  return { days: ratios.length, median: rounded, verdict: rounded >= 0.85 && rounded <= 1.15 ? "electric" : "other" };
 }
 
 /** Verlauf eines Ein/Aus-Sensors → Starts und Laufzeit (h) im Zeitraum. */
@@ -781,7 +807,9 @@ class DimplexWpmPanel extends HTMLElement {
 
   _facts(v) {
     const fact = (label, value, small) => h("div", {}, h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
-    const c = cop(v.heating_power, v.electrical_power);
+    const meterW = this._info.meter?.power ? Number(this._hass?.states?.[this._info.meter.power]?.state) : NaN;
+    const measured = Number.isFinite(meterW) && meterW > 0;
+    const c = cop(v.heating_power, measured ? meterW : v.electrical_power);
     const heatTotal = (v.heat_energy_heating ?? 0) + (v.heat_energy_hot_water ?? 0);
     return h(
       "section",
@@ -792,7 +820,7 @@ class DimplexWpmPanel extends HTMLElement {
         { class: "facts" },
         fact("Sperre", this._stateName("lock")),
         fact("Störung", this._stateName("fault")),
-        fact("Leistungszahl jetzt", c === null ? "–" : fmt(c, 1), c !== null && (c < 1 || c > 7) ? "unplausibel, siehe Diagnose" : "Wärme ÷ Strom"),
+        fact("Leistungszahl jetzt", c === null ? "–" : fmt(c, 1), c !== null && (c < 1 || c > 7) ? "unplausibel, siehe Diagnose" : measured ? "Wärme ÷ gemessener Strom" : "Wärme ÷ Strom"),
         fact("Wärmemenge Heizen", fmt(v.heat_energy_heating, 0, "kWh")),
         fact("Wärmemenge Warmwasser", fmt(v.heat_energy_hot_water, 0, "kWh")),
         fact("Zähler „Umweltenergie“", fmt(v.environmental_energy, 0, "kWh"),
@@ -961,17 +989,20 @@ class DimplexWpmPanel extends HTMLElement {
       if (!e) { main.append(h("section", {}, h("p", { class: "detail" }, "Die Auswertung wird geladen."))); return; }
     }
     const fact = (label, value, small) => h("div", {}, h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
-    const periods = [["Heute", 1], ["7 Tage", 7], ["30 Tage", 30]].map(([label, n]) => [label, periodSum(e.rows, n)]);
-    const counterUnverified = this._byKey.environmental_energy && !this._byKey.environmental_energy.verified;
+    const useMeter = Boolean(this._info.meter?.energy);
+    const periods = [["Heute", 1], ["7 Tage", 7], ["30 Tage", 30]].map(([label, n]) => [label, periodSum(e.rows, n, Date.now(), useMeter)]);
+    const counterUnverified = !useMeter && this._byKey.environmental_energy && !this._byKey.environmental_energy.verified;
     main.append(
       h("section", {}, h("h2", {}, "Arbeitszahl"),
         e.rows.length
           ? h("dl", { class: "facts" }, periods.flatMap(([label, s]) => [
               fact(`${label}: Wärme`, fmt(s.heat + s.dhw, 0, "kWh"), `Heizen ${fmt(s.heat, 0)} · Warmwasser ${fmt(s.dhw, 0)}`),
-              fact(`${label}: Arbeitszahl`, s.ratio === null ? "–" : fmt(s.ratio, 2), `Zähler ${fmt(s.counter, 0)} kWh`),
+              fact(`${label}: Arbeitszahl`, s.ratio === null ? "–" : fmt(s.ratio, 2), `${useMeter ? "Strom gemessen" : "Zähler"} ${fmt(s.electric, 0)} kWh`),
             ]))
           : h("p", { class: "muted" }, "Noch keine Tageswerte. Home Assistant sammelt sie ab der Einrichtung, die ersten erscheinen morgen."),
-        counterUnverified ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme durch den Zähler „Umweltenergie“ (Register 334–336). An deiner Anlage passt er zum Stromverbrauch; bestätigt ist das nicht. Mit einem eigenen Stromzähler wäre sie belastbar.") : null),
+        counterUnverified ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme durch den Zähler „Umweltenergie“ (Register 334–336). An deiner Anlage passt er zum Stromverbrauch; bestätigt ist das nicht. Mit einem eigenen Stromzähler (unter Konfigurieren) wird sie gemessen.") : null,
+        useMeter ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme der Wärmepumpe durch deinen eigenen Stromzähler. Eine Stromklemme ist nicht ganz genau; über mehrere Tage gleicht sich das aus.") : null),
+      useMeter ? this._meterSection() : null,
       h("section", {}, h("h2", {}, "Wärme je Tag"), e.rows.length ? this._barChart(e.rows.slice(-30)) : h("p", { class: "muted" }, "Noch keine Tageswerte.")),
       h("section", {}, h("h2", {}, "Verdichter"),
         h("dl", { class: "facts" },
@@ -990,7 +1021,7 @@ class DimplexWpmPanel extends HTMLElement {
     const start30 = new Date(midnight.getTime() - 29 * DAY_MS);
     const from = now - DAY_MS;
     const yStart = midnight.getTime() - DAY_MS;
-    const statIds = { heat: id("heat_energy_heating"), dhw: id("heat_energy_hot_water"), counter: id("environmental_energy") };
+    const statIds = { heat: id("heat_energy_heating"), dhw: id("heat_energy_hot_water"), counter: id("environmental_energy"), meter: this._info.meter?.energy };
     const lines = ["flow_temperature", "return_temperature", "hot_water_temperature", "outdoor_temperature"].map(id).filter(Boolean);
     const comp = id("compressor_1");
     let stats = {};
@@ -1106,10 +1137,55 @@ class DimplexWpmPanel extends HTMLElement {
         h("span", {}, h("i", { class: "bandkey" }), "Verdichter läuft")));
   }
 
+  _meterSection() {
+    const meter = this._info.meter ?? {};
+    if (!meter.energy && !meter.power) {
+      return h("section", {}, h("h2", {}, "Abgleich mit dem Stromzähler"),
+        h("p", { class: "muted" }, "Mit einem eigenen Stromzähler an der Wärmepumpe lassen sich die Leistung (Register 377) und der Zähler „Umweltenergie“ prüfen. Hinterlegen unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren."));
+    }
+    const out = [];
+    const check = meter.check;
+    if (meter.power) {
+      const text = !check
+        ? `Leistung: Verglichen wird, wenn der Verdichter läuft und dein Zähler über 300 W misst (gerade ${fmtPower(meter.power_value)}).`
+        : check.code === "electrical_confirmed"
+          ? `Leistung bestätigt: Register 377 mit Faktor ${fmt(check.data.scale, 0)} zeigt ${fmtPower(check.data.value)}, dein Zähler ${fmtPower(check.data.meter)}.`
+          : findingText(check, this._names);
+      out.push(h("p", {}, text));
+    }
+    if (meter.energy) {
+      const e = this._eff;
+      if (!e) {
+        if (!this._effBusy) this._loadEfficiency();
+        out.push(h("p", { class: "muted" }, "Tageswerte werden geladen …"));
+      } else {
+        const cmp = compareCounter(e.rows);
+        const verdict = cmp.verdict === "electric"
+          ? `Der Zähler „Umweltenergie“ (Register 334–336) misst den Stromverbrauch: An ${cmp.days} Tagen lag er im Mittel bei ${fmt(cmp.median * 100, 0)}\u00a0% deines Zählers.`
+          : cmp.verdict === "other"
+            ? `Der Zähler „Umweltenergie“ misst nicht den Stromverbrauch: An ${cmp.days} Tagen lag er im Mittel bei ${fmt(cmp.median * 100, 0)}\u00a0% deines Zählers.`
+            : `Für den Vergleich mit dem Zähler „Umweltenergie“ braucht es 3 Tage mit Werten (bisher ${cmp.days}).`;
+        out.push(h("p", {}, verdict));
+        const last = e.rows.filter((r) => r.meter > 0).slice(-7).reverse();
+        if (last.length) {
+          out.push(h("div", { class: "table-wrap" }, h("table", {},
+            h("thead", {}, h("tr", {}, h("th", {}, "Tag"), h("th", { class: "num" }, "Stromzähler"), h("th", { class: "num" }, "Register 334–336"), h("th", { class: "num" }, "Verhältnis"))),
+            h("tbody", {}, last.map((r) => h("tr", {},
+              h("td", {}, new Date(r.day).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" })),
+              h("td", { class: "num" }, fmt(r.meter, 1, "kWh")),
+              h("td", { class: "num" }, fmt(r.counter, 1, "kWh")),
+              h("td", { class: "num" }, r.meter > 0 ? `${fmt((r.counter / r.meter) * 100, 0)} %` : "–")))))));
+        }
+      }
+    }
+    return h("section", {}, h("h2", {}, "Abgleich mit dem Stromzähler"), out,
+      h("p", { class: "muted small-text" }, "Eine Stromklemme misst nicht ganz genau; bis etwa 15 % (Tageswerte) bzw. 35 % (Leistung) Abweichung gelten als passend."));
+  }
+
   /* ---------------------------------------------------------- Diagnose */
 
   _renderDiagnose(main) {
-    main.append(this._connection(), this._findings(), this._searchSection(), this._compareSection(), this._pointsSection());
+    main.append(this._connection(), this._findings(), this._meterSection(), this._searchSection(), this._compareSection(), this._pointsSection());
   }
 
   _connection() {
@@ -1143,6 +1219,9 @@ class DimplexWpmPanel extends HTMLElement {
         {},
         h("span", { class: "mark", "aria-hidden": "true" }, "!"),
         h("span", {}, findingText(f, this._names)),
+        f.code === "electrical_factor" && this._isAdmin
+          ? h("button", { class: "plain small act", onclick: () => this._assign({ key: "electrical_power", address: this._byKey.electrical_power.address, scale: f.data.suggest }) }, `Faktor ${fmt(f.data.suggest, 0)} übernehmen`)
+          : null,
         canSearch && this._isAdmin
           ? h("button", { class: "plain small act", onclick: () => { this._search.key = f.key; this._search.result = null; this._search.first = null; this._render(); this.shadowRoot.querySelector("#search")?.scrollIntoView({ behavior: "smooth" }); } }, "Fühler suchen")
           : null
