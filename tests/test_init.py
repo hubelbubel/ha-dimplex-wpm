@@ -137,6 +137,42 @@ async def test_diagnose(hass: HomeAssistant, loaded: MockConfigEntry, hass_clien
     assert result["registers"]["holding"]["1"] == 25 or result["registers"]["holding"][1] == 25
     codes = {f["code"] for f in result["findings"]}
     assert "cop_implausible" in codes
+    assert len(result["registers"]["coil"]) == 128
+
+
+async def test_mitschnitt_in_der_diagnose_und_gespeichert(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    wpm: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+    hass_storage,
+) -> None:
+    from custom_components.dimplex_wpm.diagnostics import async_get_config_entry_diagnostics
+
+    freezer.tick(timedelta(seconds=30))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    # Warmwasser: Warmwasserpumpe an, Heizungspumpe aus, dazu ein Bit ohne Datenpunkt
+    wpm.load_raw({"holding": {103: 4}, "coil": {45: False, 46: True, 49: False, 90: True}})
+    for _ in range(2):
+        freezer.tick(timedelta(seconds=30))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    result = (await async_get_config_entry_diagnostics(hass, loaded))["bit_recording"]
+    # Die Zeit bis zur nächsten Runde gehört zur Lage der früheren Runde
+    assert result["hours"] == {"heating": round(60 / 3600, 2), "hot_water": round(30 / 3600, 2)}
+    bits = {b["bit"]: b for b in result["bits"]}
+    assert bits[46]["used_by"] == "hot_water_pump_m18"
+    assert bits[46]["on_share"] == {"heating": 0.0, "hot_water": 1.0}
+    assert bits[45]["on_share"] == {"heating": 1.0, "hot_water": 0.0}
+    assert bits[90]["used_by"] is None
+    assert bits[90]["switches"] == 1
+    assert any(line.endswith("Lage hot_water") for line in result["timeline"])
+    assert any(line.endswith("Bit 46 an (hot_water_pump_m18)") for line in result["timeline"])
+    assert result["always_off"] == "1–40, 42, 44, 47, 50, 52–58, 61–89, 91–128"
+    assert await hass.config_entries.async_unload(loaded.entry_id)
+    stored = hass_storage[f"{DOMAIN}.{loaded.entry_id}.bits"]["data"]
+    assert stored["bits"]["90"] == 1
 
 
 async def test_software_h_wird_gemeldet(

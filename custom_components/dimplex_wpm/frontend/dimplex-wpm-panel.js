@@ -144,7 +144,7 @@ export function findingText(f, names = {}) {
     case "environmental_low_ratio":
       return `Wärmemenge geteilt durch „Umweltenergie“ ergibt nur ${fmt(d.ratio, 2)}. Das ist unplausibel.`;
     case "cooling_pump_while_heating":
-      return `${name} meldet „in Betrieb“, während die Wärmepumpe heizt. Bei Software M liegt auf diesem Bit vermutlich ein anderer Ausgang. Unter „Vorher / Nachher“ kannst du die Ausgänge zuordnen.`;
+      return `${name} meldet „in Betrieb“, während die Wärmepumpe heizt. Bei Software M liegt auf diesem Bit vermutlich ein anderer Ausgang. Der Mitschnitt der Ein- und Ausgänge zeigt, in welchen Lagen es an ist.`;
     case "electrical_factor":
       return `Die elektrische Leistung zeigt ${fmtPower(d.value)}, dein Stromzähler misst ${fmtPower(d.meter)}. Mit Faktor ${fmt(d.suggest, 0)} statt ${fmt(d.scale, 0)} wären es ${fmtPower(d.value_suggest)}.`;
     case "electrical_unclear":
@@ -154,6 +154,53 @@ export function findingText(f, names = {}) {
     default:
       return `${name}: ${f.code}`;
   }
+}
+
+const SITUATION_TEXT = {
+  heating: "Heizen",
+  off: "Pause",
+  hot_water: "Warm\u00adwasser",
+  defrost: "Abtauen",
+  flow_monitoring: "Durch\u00adfluss",
+  cooling: "Kühlen",
+  pool: "Schwimm\u00adbad",
+  mode_switch_delay: "Umschalten",
+  locked: "Gesperrt",
+};
+const SITUATION_ORDER = ["heating", "off", "hot_water", "defrost", "flow_monitoring", "cooling", "pool"];
+
+/** Name einer Lage im Mitschnitt: Status, bei „Gesperrt“ mit dem Grund. */
+export function situationLabel(situation, lockNames = {}) {
+  if (SITUATION_TEXT[situation]) return SITUATION_TEXT[situation];
+  if (situation.startsWith("locked_")) {
+    const lock = situation.slice(7);
+    return `Sperre ${lockNames[lock] ?? lock}`;
+  }
+  if (situation.startsWith("status_")) return `Status ${situation.slice(7)}`;
+  return situation;
+}
+
+/** Spalten des Mitschnitts: Betriebsarten in fester Reihenfolge, Sperren und Rest nach Dauer. */
+export function situationOrder(seconds = {}) {
+  const keys = Object.keys(seconds).filter((k) => seconds[k] > 0);
+  const fixed = SITUATION_ORDER.filter((k) => keys.includes(k));
+  const rest = keys.filter((k) => !SITUATION_ORDER.includes(k)).sort((a, b) => seconds[b] - seconds[a]);
+  return [...fixed, ...rest];
+}
+
+/** Anteil als ganze Prozent; sehr wenig als „<1“, unbekannt als „–“. */
+export function sharePercent(share) {
+  if (share === null || share === undefined) return "–";
+  if (share <= 0) return "0";
+  if (share < 0.01) return "<1";
+  return String(Math.round(share * 100));
+}
+
+/** Dauer kurz: unter einer Stunde in Minuten, sonst in Stunden. */
+export function fmtDuration(seconds) {
+  if (!seconds) return "0 min";
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} min`;
+  return fmt(seconds / 3600, 1, "h");
 }
 
 const WRITE_BLOCK_TEXT = {
@@ -500,6 +547,13 @@ button.info[aria-expanded="true"] { background: var(--ink); color: var(--surface
 .edit input { width: 6em; }
 .small { padding: 4px 10px; font-size: 13px; }
 
+table.bits th.sit { min-width: 4.2em; line-height: 1.25; padding-left: 4px; padding-right: 4px; }
+table.bits th.sit small { display: block; font-size: 11px; }
+table.bits td.share { min-width: 3em; padding-left: 4px; padding-right: 6px; }
+table.bits .bit { position: sticky; left: 0; z-index: 1; background: var(--surface); width: 8.5em; min-width: 8.5em; }
+table.bits td.bit b { display: block; font-weight: 500; }
+table.bits td.bit small { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.3; }
+.only-narrow { display: none; }
 
 .settings { display: grid; gap: 4px; }
 .setting { padding: 12px 0; border-top: 1px solid var(--rule); }
@@ -546,6 +600,9 @@ dialog.confirm h2 { font-size: 18px; font-weight: 400; line-height: 1.35; }
   .hide-narrow { display: none; }
   .bar .tabs button { padding: 8px 8px 9px; font-size: 14px; }
   .set-value { font-size: 17px; }
+  .only-narrow { display: block; }
+  table.bits .bit { width: 7em; min-width: 7em; }
+  table.bits th.sit { min-width: 3.4em; }
 }
 `;
 
@@ -1264,7 +1321,7 @@ class DimplexWpmPanel extends HTMLElement {
   /* ---------------------------------------------------------- Diagnose */
 
   _renderDiagnose(main) {
-    main.append(this._connection(), this._findings(), this._meterSection(), this._searchSection(), this._compareSection(), this._pointsSection());
+    main.append(this._connection(), this._findings(), this._meterSection(), this._bitsSection(), this._searchSection(), this._compareSection(), this._pointsSection());
   }
 
   _connection() {
@@ -1312,6 +1369,56 @@ class DimplexWpmPanel extends HTMLElement {
       h("h2", {}, "Auffälligkeiten"),
       items.length ? h("ul", { class: "findings" }, items) : h("p", { class: "muted" }, "Nichts Auffälliges in der letzten Lesung.")
     );
+  }
+
+  _bitsSection() {
+    const rec = this._info.bits;
+    const title = h("h2", {}, "Mitschnitt der Ein- und Ausgänge");
+    const intro = h("p", { class: "intro" },
+      "Die Integration liest bei jeder Abfrage alle Bits 1 bis 128 und merkt sich, in welcher Lage welches Bit an ist. ",
+      "Nach ein paar Tagen mit Heizen, Warmwasser, Abtauen und Kamin zeigt jeder Ausgang ein eigenes Muster, ohne Blick aufs Display. ",
+      "Die Zahlen sind Prozent der Zeit, die das Bit in der Lage an war. Den ganzen Mitschnitt mit Zeitleiste enthält der Diagnose-Download.");
+    const cols = situationOrder(rec?.seconds);
+    if (!rec || !cols.length) {
+      return h("section", { id: "bits" }, title, intro, h("p", { class: "muted" }, "Noch nichts mitgeschnitten. Nach ein paar Minuten stehen hier die ersten Werte."));
+    }
+    const lockNames = this._stateNames.lock ?? {};
+    const names = {};
+    for (const p of this._info.points) if (p.space === "coil") names[p.address] = p.name;
+    const since = rec.since
+      ? new Date(rec.since * 1000).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+      : "–";
+    // Die erste Spalte (Bit und Name) bleibt beim seitlichen Wischen stehen.
+    const head = h("tr", {},
+      h("th", { class: "bit" }, "Bit"),
+      h("th", { class: "num hide-narrow" }, "Wechsel"),
+      cols.map((c) => h("th", { class: "num sit" }, situationLabel(c, lockNames), h("small", {}, fmtDuration(rec.seconds[c])))));
+    const rows = rec.bits.map((b) => h("tr", {},
+      h("td", { class: "bit" }, h("b", {}, String(b.address)), h("small", {}, names[b.address] ?? "frei")),
+      h("td", { class: "num hide-narrow" }, String(b.switches)),
+      cols.map((c) => {
+        const share = b.shares[c];
+        const tint = share ? Math.round(6 + share * 22) : 0;
+        return h("td", { class: "num share", style: tint ? `background: color-mix(in srgb, var(--accent) ${tint}%, var(--surface))` : null }, sharePercent(share));
+      })));
+    return h("section", { id: "bits" }, title, intro,
+      h("p", { class: "muted" }, `Seit ${since}, ${rec.events} Schaltvorgänge gespeichert.`),
+      cols.length > 3 ? h("p", { class: "muted only-narrow" }, "Für alle Lagen die Tabelle seitlich wischen.") : null,
+      rows.length
+        ? h("div", { class: "table-wrap" }, h("table", { class: "bits" }, h("thead", {}, head), h("tbody", {}, rows)))
+        : h("p", { class: "muted" }, "Bisher war kein Bit an."),
+      rec.always_off ? h("p", { class: "muted" }, `Nie an: Bit ${rec.always_off}.`) : null,
+      this._isAdmin ? h("div", { class: "row" }, h("button", { class: "plain small", onclick: () => this._resetBits() }, "Neu beginnen")) : null);
+  }
+
+  async _resetBits() {
+    if (!window.confirm("Den Mitschnitt löschen und von vorn beginnen?")) return;
+    try {
+      this._info = await this._hass.callWS({ type: `${DOMAIN}/bits_reset` });
+    } catch (err) {
+      this._error = errorText(err);
+    }
+    this._render();
   }
 
   _searchSection() {

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.2.0b8 – 09.12.2026
+
+- Mitschnitt der Ein- und Ausgänge: Bei jeder Abfrage liest die Integration alle Bits 1–128 und merkt sich, in welcher Lage (Heizen, Pause, Warmwasser, Abtauen, Durchflussüberwachung, Sperre mit Grund) welches Bit wie lange an war. So lassen sich die Ausgänge ohne Blick aufs Display zuordnen, auch die ohne dokumentiertes Bit.
+- Panel, Reiter Diagnose: neuer Abschnitt mit einer Tabelle je Bit und Lage in Prozent, Zahl der Wechsel und „Neu beginnen“. Auf dem Handy bleibt die Spalte mit Bit und Name beim seitlichen Wischen stehen.
+- Diagnose-Download: Zusammenfassung je Bit und eine Zeitleiste in Ortszeit mit jedem Lagewechsel und Schaltvorgang (die letzten 10.000). Der Mitschnitt übersteht Neustarts.
+- Je Abfrage zwei Modbus-Anfragen mehr (Bits in vier Blöcken zu 32 statt zwei).
+- Adressen, die der WPM ablehnt, werden beim Zusammenfassen der Anfragen nicht mehr überbrückt. Vorher lief ein solcher Block in jeder Runde auf Einzelanfragen.
+- README: Ausgänge nach dem Logbuch vom 09.12. abgeglichen.
+
 ## 0.2.0b7 – 09.12.2026
 
 - Panel: Beim Zurückkehren in die App lädt die Seite wieder. Die Verbindung zu Home Assistant ist dann oft kurz weg; das Panel versucht es nach 1, 2, 5 und 10 Sekunden erneut statt erst nach 30, und sobald die Verbindung steht oder die Seite wieder sichtbar wird. Statt „[object Object]“ steht ein lesbarer Fehler da.

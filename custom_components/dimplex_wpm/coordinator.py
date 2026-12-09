@@ -12,6 +12,7 @@ from modbus_connection import ModbusError, ModbusTimeoutError
 
 from .const import DOMAIN, SCAN_INTERVAL, SLOW_EVERY, STUCK_TIMEOUTS
 from .efficiency import EfficiencyTracker
+from .recording import BitRecording
 from .wpm import WpmDevice
 from .wpm.analysis import write_block_reason
 
@@ -44,6 +45,7 @@ class DimplexCoordinator(DataUpdateCoordinator[WpmSnapshot]):
         )
         self.device = device
         self.efficiency = EfficiencyTracker(hass, entry)
+        self.recording = BitRecording(hass, entry)
         self._round = 0
         self._timeouts = 0
         self._slow_pending = True
@@ -78,6 +80,7 @@ class DimplexCoordinator(DataUpdateCoordinator[WpmSnapshot]):
         if slow:
             self._slow_pending = False
         self.efficiency.update(self.device)
+        self.recording.update(self.device)
         values = {key: self.device.value(key) for key in ("outdoor_temperature",)}
         return WpmSnapshot(
             slow_read=slow,

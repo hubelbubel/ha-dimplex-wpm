@@ -30,8 +30,13 @@ from .coordinator import DimplexConfigEntry, DimplexCoordinator
 from .efficiency import STORAGE_VERSION, storage_key
 from .helpers import create_modbus_params, overrides_from_options
 from .migration import async_check_issues
+from .recording import (
+    STORAGE_VERSION as BITS_STORAGE_VERSION,
+    storage_key as bits_storage_key,
+)
 from .websocket_api import async_register
 from .wpm import WpmDevice
+from .wpm.recorder import RECORDED_BITS
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -60,9 +65,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
         hass.config_entries.async_update_entry(
             entry, options={**entry.options, CONF_OVERRIDES: cleaned}
         )
-    device = WpmDevice(unit, overrides)
+    device = WpmDevice(unit, overrides, extra_coils=RECORDED_BITS)
     coordinator = DimplexCoordinator(hass, entry, device)
     await coordinator.efficiency.async_load()
+    await coordinator.recording.async_load()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
@@ -99,6 +105,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
 
     entry.async_on_unload(async_at_started(hass, _check))
     entry.async_on_unload(coordinator.efficiency.async_save)
+    entry.async_on_unload(coordinator.recording.async_save)
     return True
 
 
@@ -112,5 +119,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> None:
-    """Die gemerkten Tageswerte der Arbeitszahl löschen."""
+    """Die gemerkten Tageswerte der Arbeitszahl und den Mitschnitt löschen."""
     await Store(hass, STORAGE_VERSION, storage_key(entry.entry_id)).async_remove()
+    await Store(hass, BITS_STORAGE_VERSION, bits_storage_key(entry.entry_id)).async_remove()

@@ -159,6 +159,15 @@ async def test_beispieldaten_fuer_die_vorschau(
     import os
     from pathlib import Path
 
+    from . import sample
+    from .test_recorder import abspielen
+
+    # Zwei Tage wie am 09.12. im Mitschnitt; Bit 70 nur als Beispiel für ein Bit ohne
+    # Datenpunkt, das beim Abtauen schaltet.
+    recorder = loaded.runtime_data.recording.recorder
+    abspielen(
+        sample.DAY_9_DECEMBER * 2, recorder, recorder.time + 30, extra={"defrost": {70}}
+    )
     client = await hass_ws_client(hass)
 
     async def ask(**msg):
@@ -168,6 +177,7 @@ async def test_beispieldaten_fuer_die_vorschau(
         return reply["result"]
 
     data = {"info": await ask(type="dimplex_wpm/info")}
+    assert {b["address"] for b in data["info"]["bits"]["bits"]} >= {41, 43, 45, 46, 49, 70}
     first = await ask(type="dimplex_wpm/search", target=58.5)
     data["search"] = first
     snap = await ask(type="dimplex_wpm/snapshot")
@@ -185,3 +195,25 @@ async def test_beispieldaten_fuer_die_vorschau(
     if os.environ.get("DIMPLEX_PREVIEW"):
         out = Path(__file__).parents[1] / "dev" / "preview-data.json"
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+
+
+async def test_mitschnitt_im_panel_und_neu_beginnen(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client
+) -> None:
+    recorder = loaded.runtime_data.recording.recorder
+    recorder.add(recorder.time + 30, {41: False, 46: True}, "hot_water")
+    recorder.add(recorder.time + 60, {41: False, 46: True}, "hot_water")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "dimplex_wpm/info"})
+    bits = (await client.receive_json())["result"]["bits"]
+    assert bits["seconds"] == {"heating": 30, "hot_water": 60}
+    by_bit = {b["address"]: b for b in bits["bits"]}
+    assert by_bit[41]["used_by"] == "compressor_1"
+    assert by_bit[41]["shares"] == {"heating": 1.0, "hot_water": 0.0}
+    assert by_bit[46]["switches"] == 1
+    assert bits["events"] >= 3
+    await client.send_json_auto_id({"type": "dimplex_wpm/bits_reset"})
+    msg = await client.receive_json()
+    assert msg["success"]
+    assert msg["result"]["bits"]["seconds"] == {}
+    assert msg["result"]["bits"]["events"] == 0

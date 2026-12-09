@@ -6,7 +6,7 @@ Modul bekommt nur die Unit und kennt Home Assistant nicht.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 import logging
 import time
@@ -51,14 +51,22 @@ class Override:
         }
 
 
-def plan_blocks(addresses: Iterable[int]) -> list[tuple[int, int]]:
-    """Fasst Adressen zu Blöcken (Start, Anzahl) für möglichst wenige Anfragen zusammen."""
+def plan_blocks(addresses: Iterable[int], avoid: Collection[int] = ()) -> list[tuple[int, int]]:
+    """Fasst Adressen zu Blöcken (Start, Anzahl) für möglichst wenige Anfragen zusammen.
+
+    Lücken werden mitgelesen, außer sie enthalten eine Adresse aus ``avoid`` (vom WPM
+    abgelehnt): Sonst scheitert der Block in jeder Runde und fällt auf Einzelanfragen zurück.
+    """
     blocks: list[tuple[int, int]] = []
     for address in sorted(set(addresses)):
         if blocks:
             start, count = blocks[-1]
             end = start + count - 1
-            if address - end <= MAX_GAP and address - start < MAX_BLOCK:
+            if (
+                address - end <= MAX_GAP
+                and address - start < MAX_BLOCK
+                and not any(a in avoid for a in range(end + 1, address))
+            ):
                 blocks[-1] = (start, address - start + 1)
                 continue
         blocks.append((address, 1))
@@ -127,8 +135,11 @@ class WpmDevice:
         unit: ModbusUnit,
         overrides: Mapping[str, Override] | None = None,
         points: Iterable[Point] = POINTS,
+        extra_coils: Iterable[int] = (),
     ) -> None:
         self.unit = unit
+        self.extra_coils = frozenset(extra_coils)
+        """Bits, die zusätzlich zu den Datenpunkten jede Runde gelesen werden (Mitschnitt)."""
         unit.set_message_spacing(MESSAGE_SPACING)
         self._base = {p.key: p for p in points}
         self.overrides: dict[str, Override] = dict(overrides or {})
@@ -219,6 +230,7 @@ class WpmDevice:
                 coils.add(point.address)
             else:
                 holding.update(range(point.address, point.address + point.words))
+        coils |= self.extra_coils
         return holding - self.rejected_holding, coils - self.rejected_coils
 
     async def async_update(self, *, slow: bool = True) -> ReadResult:
@@ -226,8 +238,11 @@ class WpmDevice:
         holding, coils = self.addresses(slow=slow)
         result = ReadResult()
         rejected: list[int] = []
-        for space, addresses in (("holding", holding), ("coil", coils)):
-            for start, count in plan_blocks(addresses):
+        for space, addresses, avoid in (
+            ("holding", holding, self.rejected_holding),
+            ("coil", coils, self.rejected_coils),
+        ):
+            for start, count in plan_blocks(addresses, avoid):
                 result.requests += 1
                 try:
                     values = await self._read(space, start, count)

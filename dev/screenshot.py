@@ -50,6 +50,9 @@ SHOTS = [
     ("handy-diagnose-faktor", PHONE, "?tab=diagnose&zaehler=faktor"),
     ("tablet-diagnose-zaehler", TABLET, "?tab=diagnose&zaehler=1"),
     ("tablet-effizienz", TABLET, "?tab=efficiency"),
+    ("handy-mitschnitt", PHONE, "?tab=diagnose&mitschnitt=1"),
+    ("handy-mitschnitt-dunkel", PHONE, "?tab=diagnose&mitschnitt=1&theme=dark"),
+    ("tablet-mitschnitt", TABLET, "?tab=diagnose&mitschnitt=1"),
 ]
 
 

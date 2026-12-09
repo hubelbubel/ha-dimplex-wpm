@@ -159,3 +159,31 @@ test("Fehlertext auch bei abgerissener Verbindung lesbar", () => {
   assert.equal(errorText(new Error("weg")), "weg");
   assert.notEqual(errorText({ foo: 1 }), "[object Object]");
 });
+
+test("Mitschnitt: Lagen benannt und sortiert", () => {
+  const { situationLabel, situationOrder } = panel;
+  assert.equal(situationLabel("heating"), "Heizen");
+  assert.equal(situationLabel("off"), "Pause");
+  assert.equal(situationLabel("hot_water"), "Warm\u00adwasser"); // trennt auf dem Handy
+  assert.equal(situationLabel("locked_regenerative", { regenerative: "Regenerativ" }), "Sperre Regenerativ");
+  assert.equal(situationLabel("locked_flow"), "Sperre flow");
+  assert.equal(situationLabel("status_99"), "Status 99");
+  assert.deepEqual(
+    situationOrder({ locked_pump_prerun: 240, defrost: 600, heating: 3000, locked_regenerative: 1440, off: 9000, hot_water: 0 }),
+    ["heating", "off", "defrost", "locked_regenerative", "locked_pump_prerun"],
+  );
+  assert.deepEqual(situationOrder(undefined), []);
+});
+
+test("Mitschnitt: Prozent und Dauer", () => {
+  const { sharePercent, fmtDuration } = panel;
+  assert.equal(sharePercent(1), "100");
+  assert.equal(sharePercent(0.746), "75");
+  assert.equal(sharePercent(0), "0");
+  assert.equal(sharePercent(0.004), "<1");
+  assert.equal(sharePercent(undefined), "–");
+  assert.equal(fmtDuration(0), "0 min");
+  assert.equal(fmtDuration(20), "1 min");
+  assert.equal(fmtDuration(1440), "24 min");
+  assert.equal(fmtDuration(9090), "2,5 h");
+});

@@ -40,7 +40,14 @@ from .wpm.analysis import (
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for command in (ws_info, ws_search, ws_snapshot, ws_compare, ws_set_override):
+    for command in (
+        ws_info,
+        ws_search,
+        ws_snapshot,
+        ws_compare,
+        ws_set_override,
+        ws_bits_reset,
+    ):
         websocket_api.async_register_command(hass, command)
 
 
@@ -162,6 +169,7 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
         "cop_now": {"value": cop_now, "source": cop_source, "run_min": device.run_minutes()},
         "yaml_active": yaml_active(hass),
         "legacy_count": len(legacy_entries(hass)),
+        "bits": coordinator.recording.panel(device),
     }
 
 
@@ -335,4 +343,20 @@ async def ws_set_override(
     )
     entry.runtime_data.request_slow()
     await entry.runtime_data.async_refresh()
+    connection.send_result(msg["id"], await _info(hass, entry))
+
+
+@websocket_api.websocket_command(
+    {probatio.Required("type"): "dimplex_wpm/bits_reset", probatio.Optional("entry_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_bits_reset(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Den Mitschnitt der Ein- und Ausgänge von vorn beginnen."""
+    if (entry := _entry(hass, msg.get("entry_id"))) is None:
+        _error_not_loaded(connection, msg)
+        return
+    await entry.runtime_data.recording.async_reset()
     connection.send_result(msg["id"], await _info(hass, entry))

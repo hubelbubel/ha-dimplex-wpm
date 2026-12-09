@@ -91,6 +91,25 @@ COILS: dict[int, bool] = {
 }
 
 
+# Ein Stück vom 09.12.2026, nachgestellt aus dem Logbuch der Anlage: Minuten, Lage und die
+# Bits, die dabei an waren (41 Verdichter, 43 Ventilator, 45 M13, 46 M18, 49 M16).
+DAY_9_DECEMBER: list[tuple[float, str, frozenset[int]]] = [
+    (40, "off", frozenset({45})),
+    (1, "locked_pump_prerun", frozenset({45, 49})),
+    (15, "heating", frozenset({41, 43, 45, 49})),
+    (4, "flow_monitoring", frozenset({41, 43, 45, 49})),
+    (5, "defrost", frozenset({41, 45, 49})),
+    (10, "heating", frozenset({41, 43, 45, 49})),
+    (30, "off", frozenset({45})),
+    (0.5, "locked_pump_prerun", frozenset({45, 46})),
+    (0.5, "locked_pump_prerun", frozenset({46})),
+    (28, "hot_water", frozenset({41, 43, 46})),
+    (5, "off", frozenset({45})),
+    (12, "locked_regenerative", frozenset({45, 49})),
+    (1, "off", frozenset({45})),
+]
+
+
 def load(unit: object) -> None:
     """Füllt eine ``MockModbusUnit`` mit den Beispielwerten."""
     unit.load_raw({"holding": HOLDING, "coil": COILS})  # type: ignore[attr-defined]

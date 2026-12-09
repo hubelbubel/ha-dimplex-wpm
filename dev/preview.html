@@ -30,9 +30,10 @@
              ?gesucht=1 (Fühlersuche mit Ergebnis)  ?eingrenzen=1  ?vergleich=1  ?aendern=regenerative_temperature
              ?leser=1 (kein Administrator)  ?frage=1 (Rückfrage beim Ändern)  ?hilfe=1 (alle Erklärungen offen)
              ?leer=1 (noch keine Statistik und kein Verlauf)  ?zaehler=1|faktor (eigener Stromzähler, Faktor passt / passt nicht)
+             ?mitschnitt=1 (zum Mitschnitt der Ein- und Ausgänge scrollen)
 -->
 <script type="module">
-  const VERSION = "0.2.0b7";
+  const VERSION = "0.2.0b8";
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "dark") document.body.className = "dark";
   const data = await (await fetch("./preview-data.json")).json();
@@ -131,6 +132,7 @@
         case "dimplex_wpm/snapshot": return { raw: {}, coils: {} };
         case "dimplex_wpm/compare": return { changes: data.changes, coil_changes: data.coil_changes };
         case "dimplex_wpm/set_override": return info;
+        case "dimplex_wpm/bits_reset": return { ...info, bits: { ...info.bits, seconds: {}, bits: [], events: 0 } };
         case "logbook/get_events": return q.get("leer") ? [] : logbook;
         case "recorder/statistics_during_period": return q.get("leer") ? {} : stats;
         case "history/history_during_period": return q.get("leer") ? {} : hist;
@@ -164,6 +166,7 @@
     if (q.get("eingrenzen")) await click("button", "eingrenzen");
     root.querySelector("#search").scrollIntoView();
   }
+  if (q.get("mitschnitt")) root.querySelector("#bits")?.scrollIntoView();
   if (q.get("vergleich")) {
     await click("button", "Vorher merken");
     await click("button", "Vergleichen");

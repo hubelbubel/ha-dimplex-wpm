@@ -1,7 +1,7 @@
 {
  "info": {
-  "version": "0.2.0b7",
-  "entry_id": "01M9DH5XY0KTPQFCRNCF3H01SK",
+  "version": "0.2.0b8",
+  "entry_id": "01M9DSBHW00W9SBFTHVGB75HK8",
   "connection": {
    "type": "tcp",
    "host": "192.168.20.50",
@@ -1992,10 +1992,196 @@
   "cop_now": {
    "value": null,
    "source": "counter",
-   "run_min": 0.0010217325166664182
+   "run_min": 0.0016385817166678861
   },
   "yaml_active": false,
-  "legacy_count": 0
+  "legacy_count": 0,
+  "bits": {
+   "since": 1796832872.37938,
+   "seconds": {
+    "heating": 3030,
+    "off": 9090,
+    "locked_pump_prerun": 240,
+    "flow_monitoring": 480,
+    "defrost": 600,
+    "hot_water": 3360,
+    "locked_regenerative": 1440
+   },
+   "bits": [
+    {
+     "address": 41,
+     "on": false,
+     "switches": 9,
+     "on_seconds": 7470,
+     "shares": {
+      "heating": 1.0,
+      "off": 0.0,
+      "locked_pump_prerun": 0.0,
+      "flow_monitoring": 1.0,
+      "defrost": 1.0,
+      "hot_water": 1.0,
+      "locked_regenerative": 0.0
+     },
+     "last_change": 1796850062.37938,
+     "used_by": "compressor_1"
+    },
+    {
+     "address": 43,
+     "on": false,
+     "switches": 13,
+     "on_seconds": 6870,
+     "shares": {
+      "heating": 1.0,
+      "off": 0.0,
+      "locked_pump_prerun": 0.0,
+      "flow_monitoring": 1.0,
+      "defrost": 0.0,
+      "hot_water": 1.0,
+      "locked_regenerative": 0.0
+     },
+     "last_change": 1796850062.37938,
+     "used_by": "fan"
+    },
+    {
+     "address": 45,
+     "on": true,
+     "switches": 4,
+     "on_seconds": 14820,
+     "shares": {
+      "heating": 1.0,
+      "off": 1.0,
+      "locked_pump_prerun": 0.75,
+      "flow_monitoring": 1.0,
+      "defrost": 1.0,
+      "hot_water": 0.0,
+      "locked_regenerative": 1.0
+     },
+     "last_change": 1796850062.37938,
+     "used_by": "heating_pump_m13"
+    },
+    {
+     "address": 46,
+     "on": false,
+     "switches": 4,
+     "on_seconds": 3480,
+     "shares": {
+      "heating": 0.0,
+      "off": 0.0,
+      "locked_pump_prerun": 0.5,
+      "flow_monitoring": 0.0,
+      "defrost": 0.0,
+      "hot_water": 1.0,
+      "locked_regenerative": 0.0
+     },
+     "last_change": 1796850062.37938,
+     "used_by": "hot_water_pump_m18"
+    },
+    {
+     "address": 48,
+     "on": true,
+     "switches": 0,
+     "on_seconds": 18240,
+     "shares": {
+      "heating": 1.0,
+      "off": 1.0,
+      "locked_pump_prerun": 1.0,
+      "flow_monitoring": 1.0,
+      "defrost": 1.0,
+      "hot_water": 1.0,
+      "locked_regenerative": 1.0
+     },
+     "last_change": null,
+     "used_by": "mixer_m21_close"
+    },
+    {
+     "address": 49,
+     "on": false,
+     "switches": 9,
+     "on_seconds": 5670,
+     "shares": {
+      "heating": 1.0,
+      "off": 0.0,
+      "locked_pump_prerun": 0.5,
+      "flow_monitoring": 1.0,
+      "defrost": 1.0,
+      "hot_water": 0.0,
+      "locked_regenerative": 1.0
+     },
+     "last_change": 1796851082.37938,
+     "used_by": "aux_pump_m16"
+    },
+    {
+     "address": 51,
+     "on": true,
+     "switches": 0,
+     "on_seconds": 18240,
+     "shares": {
+      "heating": 1.0,
+      "off": 1.0,
+      "locked_pump_prerun": 1.0,
+      "flow_monitoring": 1.0,
+      "defrost": 1.0,
+      "hot_water": 1.0,
+      "locked_regenerative": 1.0
+     },
+     "last_change": null,
+     "used_by": "heating_pump_m15"
+    },
+    {
+     "address": 59,
+     "on": true,
+     "switches": 0,
+     "on_seconds": 18240,
+     "shares": {
+      "heating": 1.0,
+      "off": 1.0,
+      "locked_pump_prerun": 1.0,
+      "flow_monitoring": 1.0,
+      "defrost": 1.0,
+      "hot_water": 1.0,
+      "locked_regenerative": 1.0
+     },
+     "last_change": null,
+     "used_by": "heating_pump_m14"
+    },
+    {
+     "address": 60,
+     "on": true,
+     "switches": 0,
+     "on_seconds": 18240,
+     "shares": {
+      "heating": 1.0,
+      "off": 1.0,
+      "locked_pump_prerun": 1.0,
+      "flow_monitoring": 1.0,
+      "defrost": 1.0,
+      "hot_water": 1.0,
+      "locked_regenerative": 1.0
+     },
+     "last_change": null,
+     "used_by": "cooling_pump_m17"
+    },
+    {
+     "address": 70,
+     "on": false,
+     "switches": 4,
+     "on_seconds": 600,
+     "shares": {
+      "heating": 0.0,
+      "off": 0.0,
+      "locked_pump_prerun": 0.0,
+      "flow_monitoring": 0.0,
+      "defrost": 1.0,
+      "hot_water": 0.0,
+      "locked_regenerative": 0.0
+     },
+     "last_change": 1796845922.37938,
+     "used_by": null
+    }
+   ],
+   "always_off": "1–40, 42, 44, 47, 50, 52–58, 61–69, 71–128",
+   "events": 67
+  }
  },
  "search": {
   "registers": 400,
