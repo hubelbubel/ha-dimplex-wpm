@@ -11,12 +11,15 @@ Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modb
 
 - **Einrichtung per UI:** Modbus TCP (Wandler übersetzt, Waveshare „Modbus TCP to RTU“), RTU über TCP (Wandler reicht durch) oder ein RS485-Adapter direkt am HA-Rechner. Beim Speichern liest die Integration Softwarestand und Außentemperatur.
 - **Gemeinsame Modbus-Verbindung von Home Assistant** (seit 2026.9): Andere Integrationen mit gleichen Verbindungsdaten teilen sich die Verbindung, statt sich zu stören.
-- **Entitäten:** Temperaturen, Leistung, Wärmemengen, Laufzeiten, Status, Sperre, Störung, Ein- und Ausgänge, Leistungszahl und Arbeitszahlen. Einstellungen als `number` und `select`.
-- **Panel „Wärmepumpe“** mit vier Reitern:
-  - **Übersicht:** Anlagenbild (Außenluft → Wärmepumpe → Heizung, Warmwasser, Kamin-Speicher), Kennwerte und Erklärung der aktuellen Sperre.
+- **Entitäten:** Temperaturen, Leistung, Wärmemengen, Laufzeiten, Status, Sperre, Störung, Ein- und Ausgänge, Leistungszahl und Arbeitszahlen, Spreizung, Rücklaufabweichung, Verdichterstarts, Abtauungen, letzte Laufzeit und Pause. Einstellungen als `number` und `select`.
+- **Betriebsprotokoll:** Die Integration merkt sich je Stunde, Tag und Verdichterlauf, wie die Wärmepumpe gelaufen ist, und jede Änderung an den Einstellungen.
+- **Export für KI:** ein Text mit allem, was eine KI für Vorschläge zu Heizkurve, Hysterese, Warmwasser und Takten braucht. Im Panel zum Kopieren, Teilen und Herunterladen, für Automationen als Aktion `dimplex_wpm.export_for_ai`.
+- **Panel „Wärmepumpe“** mit fünf Reitern:
+  - **Übersicht:** Anlagenbild (Außenluft → Wärmepumpe → Heizung mit Spreizung, Warmwasser, Kamin-Speicher), Kennwerte mit Starts heute und letztem Lauf, Erklärung der aktuellen Sperre.
   - **Einstellungen:** alle einstellbaren Werte mit Bereich und Erklärung, Änderung erst nach Rückfrage, die letzten Änderungen aus dem Logbuch.
-  - **Effizienz:** Wärme und Arbeitszahl (heute, 7, 30 Tage), Wärme je Tag, Starts und Laufzeit des Verdichters, Temperaturen der letzten 24 Stunden.
+  - **Effizienz:** Wärme und Arbeitszahl (heute, 7, 30 Tage), Wärme je Tag, Starts und Laufzeit des Verdichters, Betrieb je Tag aus dem Protokoll, Temperaturen der letzten 24 Stunden.
   - **Diagnose:** Auffälligkeiten, Fühlersuche, Vorher/Nachher und alle Datenpunkte.
+  - **KI:** Export für KI mit Vorschau und Beispielfragen.
 - **Umzug vom YAML-Package:** Ein Reparaturhinweis übernimmt die alten Entitäts-IDs. Verlauf, Statistik, Dashboards und der Energy Hub laufen weiter.
 
 ## Datenpunkte
@@ -124,6 +127,86 @@ Wärme ist „Wärmemenge Heizen“ + „Wärmemenge Warmwasser“. Für heute, 
 
 Attribute: Strom aus (`meter` / `counter`), Wärme und Strom in kWh, Tage, Seit.
 
+### Betriebsprotokoll
+
+Bei jeder Abfrage (alle 30 s) schreibt die Integration mit, wie die Wärmepumpe läuft. „Läuft“ heißt immer: Bit „Verdichter 1“ an. „Im ruhigen Lauf“ heißt: Verdichter seit 5 min an, kein Abtauen. Das Protokoll liegt im `.storage` von Home Assistant (alle 10 min gesichert und beim Beenden), übersteht Neustarts und steht im Diagnose-Download.
+
+| Teil | Inhalt | Aufbewahrt |
+|---|---|---|
+| Stunden und Tage | Laufzeit, Starts, Abtauungen, Zeit je Lage (Heizen, Warmwasser, Abtauen, Sperre Regenerativ, Pause …), Flanschheizung und 2. Wärmeerzeuger in Stunden; Mittel von Außen, Vorlauf, Rücklauf, Rücklauf-Soll, Warmwasser und Kamin-Speicher, Minimum und Maximum von Außen, Vorlauf, Warmwasser und Kamin-Speicher; Spreizung und Vorlauf je Heizen und Warmwasser im ruhigen Lauf; Wärme und Strom aus den Leistungen | 8 Tage Stunden, 60 Tage |
+| Außentemperatur | dieselben Werte in Klassen zu 2 K: gelebte Heizkurve und Leistungszahl je Außentemperatur | seit Beginn |
+| Verdichterläufe | Beginn, Dauer, Pause davor, Lagen in Minuten, Abtauungen, Außen, Rücklauf-Soll, Rücklauf am Anfang und Ende, Vorlauf max., Spreizung, Warmwasser vorher/nachher, Wärme, Strom, Leistungszahl | die letzten 250 |
+| Änderungen | Einstellung, alter und neuer Wert, Quelle: Home Assistant oder am WPM bzw. unbekannt | die letzten 300 |
+| Räume (optional) | Mittel und Minimum der hinterlegten Raumfühler | wie Stunden und Tage |
+
+Fehlt eine Lesung länger als 2 min (Neustart, Verbindung weg), gilt ein laufender Verdichterlauf als unvollständig und zählt nicht als Start. Wärme und Strom integriert die Integration aus Heizleistung (375) und Strom; mit hinterlegter Stromklemme nimmt sie deren Leistung, wenn sie für mindestens 90 % der Stunde bzw. des Tages Werte hatte. Für ganze Tage gelten im Export die Zählerstände aus „Effizienz“ (Wärmemengen und Stromklemme bzw. Register 334–336).
+
+Neue Sensoren aus dem Protokoll:
+
+| Sensor | Rechnung | Attribute |
+|---|---|---|
+| Spreizung | Vorlauf (5) − Rücklauf (2) in K | Ø Heizen heute und Ø Warmwasser heute, jeweils im ruhigen Lauf |
+| Rücklaufabweichung | Rücklauf (2) − Rücklauf-Soll (53) in K; positiv heißt wärmer als verlangt | Hysterese Heizkreis 1 |
+| Verdichterstarts heute | Einschalten von „Verdichter 1“ seit Mitternacht | gestern, Laufzeit heute (h), Minuten je Start |
+| Abtauungen heute | Wechsel in den Status „Abtauen“ seit Mitternacht | gestern, Minuten heute |
+| Letzte Laufzeit | Dauer des letzten vollständigen Verdichterlaufs in min | Art (Heizen, Warmwasser …), läuft seit (min) |
+| Letzte Pause | Pause vor dem letzten Start in min | – |
+
+Die Spreizung zeigt der Sensor auch bei stehendem Verdichter; aussagekräftig sind die Mittel im ruhigen Lauf. Wärmepumpen werden im Heizbetrieb meist auf etwa 5 K ausgelegt; deutlich mehr spricht für zu wenig Durchfluss, deutlich weniger für zu viel.
+
+### Export für KI
+
+Im Panel unter **KI** oder über die Aktion `dimplex_wpm.export_for_ai`. Der Text ist Markdown auf Deutsch: nach zwei Tagen Protokoll etwa 25 kB, mit vollem Protokoll (30 Tage, 250 Läufe) etwa 60 kB oder 16.000 Wörter. Das lässt sich in ChatGPT, Claude oder Gemini einfügen oder als Datei anhängen. Der Export enthält:
+
+| Abschnitt | Inhalt |
+|---|---|
+| Auftrag an dich | Rolle, Aufgaben (bewerten, konkrete Änderungen mit altem und neuem Wert, eine Sache nach der anderen, fehlende Daten nennen) und Regeln (nur Einstellungen aus der Liste, nur innerhalb der Bereiche) |
+| Anlage | Modell, Software, deine Beschreibung, Stromzähler, Raumfühler |
+| So regelt der WPM | Rücklaufregelung mit Hysterese, Heizkurve, Sperren, Abtauen, Warmwasser, Smart Grid; was gemessen und was gerechnet ist |
+| Einstellungen | jeder schreibbare Wert mit aktuellem Wert, Bereich, Schritt, Wirkung und Auswahlmöglichkeiten |
+| Jetzt | Lage, alle Werte, Spreizung, Lauf, Leistungszahl |
+| Arbeitszahl | heute, 7 und 30 Tage, seit Einbau |
+| Je Tag, je Außentemperatur, je Stunde | die Werte aus dem Protokoll als Tabellen |
+| Verdichterläufe | die Läufe der letzten 7 Tage (höchstens 150), neueste zuerst |
+| Änderungen, Auffälligkeiten, Datenqualität | Änderungen mit Quelle, Befunde der Diagnose, ungeprüfte Datenpunkte, was über Modbus nicht lesbar ist (Heizgrenze, Absenkzeiten, Sperrzeiten, Pumpen- und Mischereinstellungen, thermische Desinfektion) |
+
+Ein Beispiel mit Testdaten steht in [`dev/export-beispiel.md`](dev/export-beispiel.md).
+
+Bessere Vorschläge gibt es mit zwei Angaben unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren:
+
+| Option | Wofür |
+|---|---|
+| Raumtemperaturen | Temperatursensoren aus den Räumen. Erst damit sieht die KI, ob die Heizkurve tiefer darf, ohne dass es zu kalt wird |
+| Beschreibung der Anlage | Freitext: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, Speicher, Kamin, Wünsche |
+
+Die KI sieht nur diese Daten und ändert nichts selbst. Jeden Vorschlag prüfen, eine Sache nach der anderen ändern und nach 3–7 Tagen einen neuen Export schicken.
+
+Die Aktion liefert `markdown` (der Text) und `data` (dieselben Zahlen als Struktur). Beispiel: jeden Sonntag mit einer KI-Integration von Home Assistant auswerten lassen und die Antwort als Benachrichtigung schicken:
+
+```yaml
+automation:
+  - alias: Wärmepumpe wöchentlich auswerten
+    triggers:
+      - trigger: time
+        at: "18:00:00"
+    conditions:
+      - condition: time
+        weekday: sun
+    actions:
+      - action: dimplex_wpm.export_for_ai
+        response_variable: export
+      - action: ai_task.generate_data
+        data:
+          task_name: Wärmepumpe
+          instructions: >-
+            Bewerte den Betrieb und nenne höchstens drei Änderungen.
+            {{ export.markdown }}
+        response_variable: antwort
+      - action: notify.notify
+        data:
+          title: Wärmepumpe
+          message: "{{ antwort.data }}"
+
 ## Registeranalyse
 
 Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
@@ -170,6 +253,8 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 - Die Leistungszahl hängt an der Heizleistung (Register 375, Faktor ungeprüft). Wärmemengen und Heizleistung sind immer Rechenwerte des WPM; ohne Wärmemengenzähler gibt es keine gemessene Wärme.
 - Heizleistung und die Ausgänge M13/M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle). Bei Software M3.11 zeigt das Display Ausgänge, für die es kein dokumentiertes Bit gibt: 4-Wege-Ventil, Düsenringheizung, Mischer Regenerativ M27, Mischer M22, Zirkulationspumpe M24, Tauchheizkörper E10.1. Zuordnen soll sie der Mitschnitt der Ein- und Ausgänge.
 - Der Mitschnitt fragt alle 30 s ab. Mischer fahren in kurzen Impulsen; die erscheinen nur als kleiner Anteil, nicht als einzelne Fahrt.
+- Das Betriebsprotokoll sieht ebenfalls nur alle 30 s hin: Läufe unter einer Minute zählen, ihre Dauer ist auf 30 s genau. Wärme und Strom je Lauf sind aus Rechenwerten des WPM integriert, ohne Stromklemme also Schätzungen.
+- Heizgrenze, Absenkzeiten, Sperrzeiten und die Einstellungen von Pumpen, Mischern und Flanschheizung sind über Modbus nicht bekannt; die KI kann sie nur als Frage an dich zurückgeben.
 - 2./3. Heizkreis, Schwimmbad, Lüftung, Solar und passive Kühlung sind nicht dabei.
 - Software H wird nicht unterstützt.
 
@@ -203,4 +288,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0b8, 76 pytest- und 19 node-Tests, mypy strict.
+Version 0.2.0b9, 91 pytest- und 22 node-Tests, mypy strict.

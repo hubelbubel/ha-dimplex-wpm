@@ -1,7 +1,7 @@
 {
  "info": {
-  "version": "0.2.0b8",
-  "entry_id": "01M9DSBHW00W9SBFTHVGB75HK8",
+  "version": "0.2.0b9",
+  "entry_id": "01M9E62Z6CT0TP3MAW21DM0JQP",
   "connection": {
    "type": "tcp",
    "host": "192.168.20.50",
@@ -1992,12 +1992,12 @@
   "cop_now": {
    "value": null,
    "source": "counter",
-   "run_min": 0.0016385817166678861
+   "run_min": 0.004562304099999892
   },
   "yaml_active": false,
   "legacy_count": 0,
   "bits": {
-   "since": 1796832872.37938,
+   "since": 1796846222.602146,
    "seconds": {
     "heating": 3030,
     "off": 9090,
@@ -2022,7 +2022,7 @@
       "hot_water": 1.0,
       "locked_regenerative": 0.0
      },
-     "last_change": 1796850062.37938,
+     "last_change": 1796863412.602146,
      "used_by": "compressor_1"
     },
     {
@@ -2039,7 +2039,7 @@
       "hot_water": 1.0,
       "locked_regenerative": 0.0
      },
-     "last_change": 1796850062.37938,
+     "last_change": 1796863412.602146,
      "used_by": "fan"
     },
     {
@@ -2056,7 +2056,7 @@
       "hot_water": 0.0,
       "locked_regenerative": 1.0
      },
-     "last_change": 1796850062.37938,
+     "last_change": 1796863412.602146,
      "used_by": "heating_pump_m13"
     },
     {
@@ -2073,7 +2073,7 @@
       "hot_water": 1.0,
       "locked_regenerative": 0.0
      },
-     "last_change": 1796850062.37938,
+     "last_change": 1796863412.602146,
      "used_by": "hot_water_pump_m18"
     },
     {
@@ -2107,7 +2107,7 @@
       "hot_water": 0.0,
       "locked_regenerative": 1.0
      },
-     "last_change": 1796851082.37938,
+     "last_change": 1796864432.602146,
      "used_by": "aux_pump_m16"
     },
     {
@@ -2175,13 +2175,119 @@
       "hot_water": 0.0,
       "locked_regenerative": 0.0
      },
-     "last_change": 1796845922.37938,
+     "last_change": 1796859272.602146,
      "used_by": null
     }
    ],
    "always_off": "1–40, 42, 44, 47, 50, 52–58, 61–69, 71–128",
    "events": 67
-  }
+  },
+  "operation": {
+   "since": 1796644622.602251,
+   "today": "2026-12-09",
+   "days": [
+    {
+     "day": "2026-12-07",
+     "starts": 10,
+     "run_hours": 7.58,
+     "minutes_per_start": 45.5,
+     "defrosts": 5,
+     "outdoor": 0.8,
+     "spread_heating": 5.4,
+     "spread_hot_water": 6.0,
+     "flow_heating": 37.6,
+     "return_target": 31.8,
+     "flange_heater_hours": 0.0,
+     "situation_hours": {
+      "off": 2.72,
+      "locked_pump_prerun": 0.08,
+      "heating": 4.83,
+      "defrost": 0.25,
+      "locked_regenerative": 1.67,
+      "hot_water": 2.5
+     }
+    },
+    {
+     "day": "2026-12-08",
+     "starts": 21,
+     "run_hours": 15.52,
+     "minutes_per_start": 44.3,
+     "defrosts": 11,
+     "outdoor": 0.8,
+     "spread_heating": 5.4,
+     "spread_hot_water": 6.0,
+     "flow_heating": 37.6,
+     "return_target": 31.8,
+     "flange_heater_hours": 0.0,
+     "situation_hours": {
+      "off": 4.7,
+      "locked_pump_prerun": 0.18,
+      "heating": 9.97,
+      "defrost": 0.55,
+      "locked_regenerative": 3.6,
+      "hot_water": 5.0
+     }
+    },
+    {
+     "day": "2026-12-09",
+     "starts": 17,
+     "run_hours": 13.3,
+     "minutes_per_start": 46.9,
+     "defrosts": 8,
+     "outdoor": 0.7,
+     "spread_heating": 5.4,
+     "spread_hot_water": 6.0,
+     "flow_heating": 37.7,
+     "return_target": 31.9,
+     "flange_heater_hours": 0.0,
+     "situation_hours": {
+      "locked_regenerative": 2.73,
+      "hot_water": 4.5,
+      "heating": 8.4,
+      "off": 3.77,
+      "locked_pump_prerun": 0.13,
+      "defrost": 0.4
+     }
+    }
+   ],
+   "last_run": {
+    "start": 1796841843,
+    "end": 1796846043,
+    "minutes": 70.0,
+    "pause_before": 20.0,
+    "partial": false,
+    "mode": "heating",
+    "situations": {
+     "hot_water": 30.0,
+     "heating": 40.0
+    },
+    "defrosts": 0,
+    "outdoor": -0.9,
+    "return_target": 32.7,
+    "return_start": 46.0,
+    "return_end": 33.0,
+    "flow_end": 38.5,
+    "flow_max": 52.0,
+    "spread": 5.7,
+    "hot_water_start": 50.0,
+    "hot_water_end": 48.0,
+    "heat_kwh": 8.17,
+    "electric_kwh": 2.57,
+    "electric_source": "wpm",
+    "cop": 3.18
+   },
+   "last_pause": 20.0,
+   "running_minutes": null,
+   "counts": {
+    "days": 3,
+    "hours": 57,
+    "cycles": 48,
+    "changes": 2,
+    "bins": 2
+   }
+  },
+  "notes": true,
+  "rooms": 0
  },
  "search": {
   "registers": 400,
@@ -2258,5 +2364,22 @@
    "after": false,
    "used_by": "heating_pump_m14"
   }
- ]
+ ],
+ "export": {
+  "markdown": "# Wärmepumpe: Betriebsdaten für Vorschläge zur Optimierung\n\nErstellt am 09.12.2026 um 11:57 von der Home-Assistant-Integration „Dimplex Wärmepumpe“ 0.2.0b9. Protokoll seit 07.12.2026.\n\n## Auftrag an dich\n\nDu bist Fachberater für Wärmepumpen. Unten stehen die Betriebsdaten einer Luft/Wasser-Wärmepumpe von Dimplex. Home Assistant liest sie alle 30 Sekunden über Modbus aus dem Wärmepumpenmanager (WPM). Bitte:\n\n1. Bewerte den Betrieb: Arbeitszahl, Takten (Starts, Laufzeit je Start, Pausen), Spreizung, Heizkurve (Rücklauf-Soll nach Außentemperatur), Warmwasser, Abtauen, Heizstab und Sperren.\n2. Schlage konkrete Änderungen vor: Einstellung, alter und neuer Wert, Begründung, erwartete Wirkung und woran man den Erfolg in diesen Daten erkennt.\n3. Ändere nur eine Sache auf einmal. Rate, danach 3 bis 7 Tage zu beobachten und dann einen neuen Export zu schicken.\n4. Sag, welche Daten für eine sichere Aussage fehlen.\n\nRegeln:\n\n- Über Home Assistant änderbar sind nur die Einstellungen im Abschnitt „Einstellungen“, und nur innerhalb der Bereiche dort. Alles andere (Heizgrenze, Absenkzeiten, Sperrzeiten, Pumpen, Mischer, hydraulischer Abgleich, Thermostate) als „am WPM-Display, an der Anlage oder durch den Fachbetrieb“ kennzeichnen.\n- Wärmemengen, Heizleistung und der Stromverbrauch des WPM sind Rechenwerte des WPM, keine Messungen (Abschnitt „Datenqualität“). Eine Stromklemme misst dagegen.\n- Komfort geht vor: Die Räume dürfen nicht auskühlen. Beim Warmwasser die Hygiene beachten.\n\n## Anlage\n\n|  |  |\n|---|---|\n| Wärmepumpenmanager | Dimplex WPM, Software M3.11 |\n| Beschreibung des Nutzers | Fußbodenheizung, 160 m², Baujahr 1998. |\n| Stromzähler | keiner; Strom nur laut WPM (gerechnet) |\n| Raumtemperaturen | keine hinterlegt; ob die Räume warm genug sind, ist unbekannt |\n| Regenerativspeicher (R13) | 58,3 °C; bei „Sperre Regenerativ“ liefert er die Wärme und der Verdichter steht (etwa wasserführender Kamin) |\n\n## So regelt der WPM\n\n- Heizen: Der WPM regelt den Rücklauf. Das Rücklauf-Soll folgt der Heizkurve aus Außentemperatur, Heizkurvenendpunkt (Rücklauf-Soll bei −20 °C) und Parallelverschiebung. Die Hysterese legt fest, wie weit der Rücklauf um das Soll schwanken darf, bevor der Verdichter startet oder stoppt.\n- Warmwasser: Nachgeladen wird, wenn der Speicher um die Warmwasser-Hysterese unter dem Soll liegt. Smart Grid „verstärkt“ lädt bis zum Maximum, „abgesenkt“ nur bis zum Minimum.\n- Sperren wie Pumpenvorlauf, Mindeststandzeit, Schaltspielsperre oder EVU-Sperre verzögern Starts. Bei „Sperre Regenerativ“ liefert der Regenerativspeicher die Wärme.\n- Spreizung = Vorlauf − Rücklauf. Mittelwerte „im Lauf“ zählen erst ab 5 Minuten nach dem Start und ohne Abtauen.\n\n## Einstellungen (über Home Assistant änderbar)\n\n| Einstellung | Schlüssel | Jetzt | Bereich | Schritt | Wirkung |\n|---|---|---|---|---|---|\n| Betriebsmodus | `operating_mode` | Winter | Sommer (`summer`), Winter (`winter`), Urlaub (`vacation`), Party (`party`), 2. Wärmeerzeuger (`second_heat_generator`), Kühlen (`cooling`) | – | Sommer: nur Warmwasser. Winter: Heizen und Warmwasser. Urlaub und Party nutzen Urlaubstage bzw. Partystunden. 2. Wärmeerzeuger: ohne Wärmepumpe. |\n| Smart Grid | `smart_grid` | Hardware-Eingang | Hardware-Eingang (`hardware_input`), Normalbetrieb (gelb) (`normal`), Verstärkter Betrieb (grün) (`boost`), Abgesenkter Betrieb (rot) (`setback`), Verstärkt Stufe 3 (dunkelgrün) (`strong_boost`) | – | Normal, verstärkt (Warmwasser bis Maximum, Heizung angehoben), stark verstärkt, abgesenkt; „Hardware-Eingang“: die Kontakte am WPM entscheiden. Wird oft von einer PV-Regelung gestellt, die eine Änderung wieder überschreibt. |\n| Sperre extern | `external_lock` | Hardware-Eingang | Hardware-Eingang (`hardware_input`), Sperre nicht aktiv (`inactive`), Sperre aktiv (`active`) | – | Wirkt wie der Kontakt „Sperre extern“. |\n| Partystunden | `party_hours` | 0 h | 0 bis 72 h | 1 | Stunden ohne Absenkung im Betriebsmodus Party. |\n| Urlaubstage | `vacation_days` | 0 d | 0 bis 150 d | 1 | Tage mit Absenkung im Betriebsmodus Urlaub. |\n| Parallelverschiebung | `parallel_shift` | 0 K | -19 bis 19 K | 1 | Verschiebt die Heizkurve: +1 K heißt etwa 1 K mehr Rücklauf-Soll bei jeder Außentemperatur. |\n| Heizkurvenendpunkt | `heating_curve_end` | 45 °C | 20 bis 70 °C | 1 | Rücklauf-Soll bei −20 °C außen, bestimmt die Steigung der Heizkurve. Kleine Schritte (1–2 K), dann einige Tage beobachten. |\n| Heizkreis 1 Hysterese | `heating_hysteresis` | 2,0 K | 0,5 bis 5,0 K | 0,1 | Wie weit der Rücklauf um das Rücklauf-Soll schwanken darf, bevor der Verdichter startet oder stoppt. Größer: weniger Starts, längere Läufe, stärkere Schwankung. |\n| Raumsolltemperatur | `room_target_temperature` | 20,0 °C | 15,0 bis 30,0 °C | 0,5 | Nur wirksam mit Raumfühler am WPM (Raumregelung). |\n| Festwertsolltemperatur | `fixed_target_temperature` | 35 °C | 18 bis 60 °C | 1 | Nur wirksam, wenn der Heizkreis auf Festwert statt Heizkurve steht. |\n| Warmwasser Solltemperatur | `hot_water_target` | 50 °C | 30 bis 60 °C | 1 | Ziel beim Laden des Warmwassers im Normalbetrieb. |\n| Warmwasser Maximaltemperatur | `hot_water_maximum` | 55 °C | 40 bis 65 °C | 1 | Ziel im verstärkten Betrieb (Smart Grid grün, etwa bei PV-Überschuss). |\n| Warmwasser Minimaltemperatur | `hot_water_minimum` | 45 °C | 10 bis 50 °C | 1 | Ziel im abgesenkten Betrieb (Smart Grid rot). |\n| Warmwasser Hysterese | `hot_water_hysteresis` | 7 K | 2 bis 15 K | 1 | Nachgeladen wird, wenn das Warmwasser um diesen Wert unter dem Soll liegt. Größer: seltener, dafür länger laden. |\n\n## Jetzt\n\n| Wert | Jetzt | Quelle | Hinweis |\n|---|---|---|---|\n| Lage | Heizen | Status |  |\n| Außentemperatur | 2,5 °C | Register 1 |  |\n| Rücklauftemperatur | 25,4 °C | Register 2 |  |\n| Warmwassertemperatur | 50,4 °C | Register 3 |  |\n| Vorlauftemperatur | 28,4 °C | Register 5 |  |\n| Regenerativspeicher Temperatur | 58,3 °C | Register 25 |  |\n| Rücklaufsolltemperatur | 26,2 °C | Register 53 |  |\n| Warmwasser Soll aktuell | 50,0 °C | Register 58 |  |\n| Heizleistung | 570 W | Register 375 | ungeprüft, Rechenwert, 0 bei stehendem Verdichter |\n| Elektrische Leistung | 800 W | Register 377 | Rechenwert, 0 bei stehendem Verdichter |\n| Status | Heizen | Register 103 |  |\n| Sperre | Keine | Register 104 |  |\n| Störung | Kein Fehler | Register 105 |  |\n| Sensorfehler | Kein Fehler | Register 106 |  |\n| Softwarestand | M3.11 | Register 65 |  |\n| Laufzeit Zusatzumwälzpumpe | 120 h | Register 71 |  |\n| Laufzeit Verdichter 1 | 5295 h | Register 72 |  |\n| Laufzeit Ventilator | 5124 h | Register 74 |  |\n| Laufzeit 2. Wärmeerzeuger | 3 h | Register 75 |  |\n| Laufzeit Heizungspumpe | 9100 h | Register 76 |  |\n| Laufzeit Warmwasserpumpe | 1400 h | Register 77 |  |\n| Laufzeit Flanschheizung | 2 h | Register 78 |  |\n| Wärmemenge Heizen | 25198 kWh | Register 303 |  |\n| Wärmemenge Warmwasser | 6030 kWh | Register 306 |  |\n| Stromverbrauch | 8105 kWh | Register 334 |  |\n| Eingang Smart Grid 1 | aus | Coil 3 |  |\n| Eingang Smart Grid 2 | aus | Coil 4 |  |\n| Eingang EVU-Sperre | aus | Coil 5 |  |\n| Eingang Sperre extern | aus | Coil 6 |  |\n| Verdichter 1 | an | Coil 41 |  |\n| Ventilator | an | Coil 43 |  |\n| 2. Wärmeerzeuger | aus | Coil 44 |  |\n| Heizungspumpe M13 | an | Coil 45 | ungeprüft |\n| Warmwasserpumpe M18 | aus | Coil 46 |  |\n| Mischer M21 zu | an | Coil 48 | ungeprüft |\n| Erzeugerkreispumpe M16 | an | Coil 49 |  |\n| Flanschheizung E9 | aus | Coil 50 |  |\n| Heizkreispumpe 2 M15 | an | Coil 51 | ungeprüft |\n| Sammelstörmeldung H5 | aus | Coil 57 |  |\n| Heizungspumpe M14 | an | Coil 59 | ungeprüft |\n| Kühlpumpe M17 | an | Coil 60 | ungeprüft |\n| Spreizung (Vorlauf − Rücklauf) | 3,0 K | gerechnet |  |\n| Verdichter läuft seit | 0 min | gerechnet |  |\n| Leistungszahl jetzt | – | gerechnet | Heizleistung ÷ Register 377 |\n\n## Arbeitszahl\n\n| Zeitraum | Wärme kWh | Strom kWh | Strom aus | Tage | Arbeitszahl |\n|---|---|---|---|---|---|\n| Heute | 60 | 17,0 | WPM (Register 334–336) | 1 | 3,53 |\n| 7 Tage | 390 | 113,0 | WPM (Register 334–336) | 3 | 3,45 |\n| 30 Tage | 390 | 113,0 | WPM (Register 334–336) | 3 | 3,45 |\n| Seit Einbau | 31228 | 8105 | WPM (beides gerechnet) | – | 3,85 |\n\n## Betrieb je Tag\n\nLauf = Verdichter an. Lagen in Stunden: Heizen, Warmwasser (WW), Abtauen, Sperre Regenerativ, Pause (keine Anforderung). Heizstab = Flanschheizung E9.\n\n| Tag | Außen Ø (min…max) °C | Starts | Lauf h | min je Start | Heizen h | WW h | Abtauen | Regenerativ h | Pause h | Heizstab h |\n|---|---|---|---|---|---|---|---|---|---|---|\n| Mo 07.12. | 0,8 (-3,5…2,5) | 10 | 7,6 | 46 | 4,8 | 2,5 | 5 / 15 min | 1,7 | 2,7 | 0,0 |\n| Di 08.12. | 0,8 (-3,5…2,5) | 21 | 15,5 | 44 | 10,0 | 5,0 | 11 / 33 min | 3,6 | 4,7 | 0,0 |\n| Mi 09.12. | 0,7 (-3,5…2,5) | 17 | 13,3 | 47 | 8,4 | 4,5 | 8 / 24 min | 2,7 | 3,8 | 0,0 |\n\n## Temperaturen und Energie je Tag\n\nRL = Rücklauf, VL = Vorlauf. „Im Lauf“ = Verdichter seit 5 min an, ohne Abtauen. Wärme und Strom aus den Zählern (wie die Arbeitszahl-Sensoren); fehlen sie, aus den Leistungen gerechnet (mit „≈“).\n\n| Tag | RL-Soll Ø | RL Ø | RL − Soll Ø | VL Heizen im Lauf Ø | Spreizung Heizen | Spreizung WW | WW min…max | Speicher max | Raum Ø / kältester | Wärme kWh | Strom kWh | Arbeitszahl |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| Mo 07.12. | 31,8 | 33,6 | 1,8 | 37,6 | 5,4 | 6,0 | 47,0…50,0 | 61,0 | 21,4 / 21,4 | 180 | 52,0 | 3,46 |\n| Di 08.12. | 31,8 | 33,6 | 1,8 | 37,6 | 5,4 | 6,0 | 47,0…50,0 | 61,0 | 21,4 / 21,4 | 150 | 44,0 | 3,41 |\n| Mi 09.12. | 31,9 | 34,0 | 2,1 | 37,7 | 5,4 | 6,0 | 47,0…50,0 | 61,0 | 21,4 / 21,4 | 60 | 17,0 | 3,53 |\n\n## Betrieb nach Außentemperatur (seit Beginn des Protokolls)\n\nJe Klasse von 2 K: Stunden, Anteil mit laufendem Verdichter, Takten, die gelebte Heizkurve (Rücklauf-Soll) und die Leistungszahl aus Heizleistung ÷ Strom.\n\n| Außen | Stunden | Laufanteil | Starts je h | min je Start | RL-Soll Ø | RL Ø | VL Heizen im Lauf | Spreizung Heizen | Abtauungen je h | Leistungszahl |\n|---|---|---|---|---|---|---|---|---|---|---|\n| -4 bis -2 °C | 16,0 | 100 % | 0,00 | – | 34,0 | 33,0 | 38,5 | 5,5 | 0,00 | 3,18 |\n| 2 bis 4 °C | 40,0 | 51 % | 1,20 | 26 | 31,0 | 34,1 | 35,0 | 5,0 | 0,60 | 2,94 |\n\n## Stundenwerte (letzte 2 Tage)\n\nLagen in Minuten: H Heizen, W Warmwasser, A Abtauen, D Durchflussüberwachung, R Sperre Regenerativ, S andere Sperre, P Pause. Energie aus den Leistungen (Wärme laut WPM, Strom von der Stromklemme oder laut WPM).\n\n| Stunde | Außen | RL-Soll | RL | VL | Spreizung Heizen | WW | Speicher | Raum | Lauf min | Starts | Lagen min | Wärme kWh | Strom kWh |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| Mo 07.12. 11:00 | 2,5 | 31,0 | 28,5 | 29,0 | – | 47,0 | – | 21,4 | 0 | 0 | P3 | – | – |\n| Mo 07.12. 12:00 | 2,5 | 31,0 | 29,0 | 31,1 | 5,0 | 47,4 | 61,0 | 21,4 | 21 | 1 | H18 A3 R16 S1 P22 | 2,00 | 0,77 |\n| Mo 07.12. 13:00 | -0,1 | 32,3 | 39,2 | 44,6 | 5,5 | 48,9 | 61,0 | 21,4 | 56 | 1 | H26 W30 R4 | 6,53 | 2,05 |\n| Mo 07.12. 14:00 | 1,1 | 31,7 | 30,0 | 32,9 | 5,3 | 47,5 | – | 21,4 | 31 | 1 | H28 A3 S1 P28 | 3,17 | 1,14 |\n| Mo 07.12. 15:00 | 1,9 | 31,3 | 37,8 | 41,9 | 5,3 | 48,7 | 61,0 | 21,4 | 40 | 1 | H10 W30 R20 | 4,67 | 1,47 |\n| Mo 07.12. 16:00 | -0,9 | 32,7 | 31,1 | 34,4 | 5,5 | 47,6 | – | 21,4 | 34 | 0 | H34 P26 | 3,97 | 1,25 |\n| Mo 07.12. 17:00 | 2,5 | 31,0 | 33,7 | 37,2 | 5,0 | 48,1 | 61,0 | 21,4 | 37 | 2 | H18 W16 A3 R20 S1 P2 | 3,87 | 1,36 |\n| Mo 07.12. 18:00 | -1,5 | 33,0 | 35,6 | 40,7 | 5,5 | 48,4 | – | 21,4 | 54 | 0 | H40 W14 P6 | 6,30 | 1,98 |\n| Mo 07.12. 19:00 | 2,5 | 31,0 | 29,0 | 31,1 | 5,0 | 47,4 | 61,0 | 21,4 | 21 | 1 | H18 A3 R16 S1 P22 | 2,00 | 0,77 |\n| Mo 07.12. 20:00 | -0,1 | 32,3 | 39,2 | 44,6 | 5,5 | 48,9 | 61,0 | 21,4 | 56 | 1 | H26 W30 R4 | 6,53 | 2,05 |\n| Mo 07.12. 21:00 | 1,1 | 31,7 | 30,0 | 32,9 | 5,3 | 47,5 | – | 21,4 | 31 | 1 | H28 A3 S1 P28 | 3,17 | 1,14 |\n| Mo 07.12. 22:00 | 1,9 | 31,3 | 37,8 | 41,9 | 5,3 | 48,7 | 61,0 | 21,4 | 40 | 1 | H10 W30 R20 | 4,67 | 1,47 |\n| Mo 07.12. 23:00 | -0,9 | 32,7 | 31,1 | 34,4 | 5,5 | 47,6 | – | 21,4 | 34 | 0 | H34 P26 | 3,97 | 1,25 |\n| Di 08.12. 00:00 | 2,5 | 31,0 | 33,7 | 37,2 | 5,0 | 48,1 | 61,0 | 21,4 | 37 | 2 | H18 W16 A3 R20 S1 P2 | 3,87 | 1,36 |\n| Di 08.12. 01:00 | -1,5 | 33,0 | 35,6 | 40,7 | 5,5 | 48,4 | – | 21,4 | 54 | 0 | H40 W14 P6 | 6,30 | 1,98 |\n| Di 08.12. 02:00 | 2,5 | 31,0 | 29,0 | 31,1 | 5,0 | 47,4 | 61,0 | 21,4 | 21 | 1 | H18 A3 R16 S1 P22 | 2,00 | 0,77 |\n| Di 08.12. 03:00 | -0,1 | 32,3 | 39,2 | 44,6 | 5,5 | 48,9 | 61,0 | 21,4 | 56 | 1 | H26 W30 R4 | 6,53 | 2,05 |\n| Di 08.12. 04:00 | 1,1 | 31,7 | 30,0 | 32,9 | 5,3 | 47,5 | – | 21,4 | 31 | 1 | H28 A3 S1 P28 | 3,17 | 1,14 |\n| Di 08.12. 05:00 | 1,9 | 31,3 | 37,8 | 41,9 | 5,3 | 48,7 | 61,0 | 21,4 | 40 | 1 | H10 W30 R20 | 4,67 | 1,47 |\n| Di 08.12. 06:00 | -0,9 | 32,7 | 31,1 | 34,4 | 5,5 | 47,6 | – | 21,4 | 34 | 0 | H34 P26 | 3,97 | 1,25 |\n| Di 08.12. 07:00 | 2,5 | 31,0 | 33,7 | 37,2 | 5,0 | 48,1 | 61,0 | 21,4 | 37 | 2 | H18 W16 A3 R20 S1 P2 | 3,87 | 1,36 |\n| Di 08.12. 08:00 | -1,5 | 33,0 | 35,6 | 40,7 | 5,5 | 48,4 | – | 21,4 | 54 | 0 | H40 W14 P6 | 6,30 | 1,98 |\n| Di 08.12. 09:00 | 2,5 | 31,0 | 29,0 | 31,1 | 5,0 | 47,4 | 61,0 | 21,4 | 21 | 1 | H18 A3 R16 S1 P22 | 2,00 | 0,77 |\n| Di 08.12. 10:00 | -0,1 | 32,3 | 39,2 | 44,6 | 5,5 | 48,9 | 61,0 | 21,4 | 56 | 1 | H26 W30 R4 | 6,53 | 2,05 |\n| Di 08.12. 11:00 | 1,1 | 31,7 | 30,0 | 32,9 | 5,3 | 47,5 | – | 21,4 | 31 | 1 | H28 A3 S1 P28 | 3,17 | 1,14 |\n| Di 08.12. 12:00 | 1,9 | 31,3 | 37,8 | 41,9 | 5,3 | 48,7 | 61,0 | 21,4 | 40 | 1 | H10 W30 R20 | 4,67 | 1,47 |\n| Di 08.12. 13:00 | -0,9 | 32,7 | 31,1 | 34,4 | 5,5 | 47,6 | – | 21,4 | 34 | 0 | H34 P26 | 3,97 | 1,25 |\n| Di 08.12. 14:00 | 2,5 | 31,0 | 33,7 | 37,2 | 5,0 | 48,1 | 61,0 | 21,4 | 37 | 2 | H18 W16 A3 R20 S1 P2 | 3,87 | 1,36 |\n| Di 08.12. 15:00 | -1,5 | 33,0 | 35,6 | 40,7 | 5,5 | 48,4 | – | 21,4 | 54 | 0 | H40 W14 P6 | 6,30 | 1,98 |\n| Di 08.12. 16:00 | 2,5 | 31,0 | 29,0 | 31,1 | 5,0 | 47,4 | 61,0 | 21,4 | 21 | 1 | H18 A3 R16 S1 P22 | 2,00 | 0,77 |\n| Di 08.12. 17:00 | -0,1 | 32,3 | 39,2 | 44,6 | 5,5 | 48,9 | 61,0 | 21,4 | 56 | 1 | H26 W30 R4 | 6,53 | 2,05 |\n| Di 08.12. 18:00 | 1,1 | 31,7 | 30,0 | 32,9 | 5,3 | 47,5 | – | 21,4 | 31 | 1 | H28 A3 S1 P28 | 3,17 | 1,14 |\n| Di 08.12. 19:00 | 1,9 | 31,3 | 37,8 | 41,9 | 5,3 | 48,7 | 61,0 | 21,4 | 40 | 1 | H10 W30 R20 | 4,67 | 1,47 |\n| Di 08.12. 20:00 | -0,9 | 32,7 | 31,1 | 34,4 | 5,5 | 47,6 | – | 21,4 | 34 | 0 | H34 P26 | 3,97 | 1,25 |\n| Di 08.12. 21:00 | 2,5 | 31,0 | 33,7 | 37,2 | 5,0 | 48,1 | 61,0 | 21,4 | 37 | 2 | H18 W16 A3 R20 S1 P2 | 3,87 | 1,36 |\n| Di 08.12. 22:00 | -1,5 | 33,0 | 35,6 | 40,7 | 5,5 | 48,4 | – | 21,4 | 54 | 0 | H40 W14 P6 | 6,30 | 1,98 |\n| Di 08.12. 23:00 | 2,5 | 31,0 | 29,0 | 31,1 | 5,0 | 47,4 | 61,0 | 21,4 | 21 | 1 | H18 A3 R16 S1 P22 | 2,00 | 0,77 |\n| Mi 09.12. 00:00 | -0,1 | 32,3 | 39,2 | 44,6 | 5,5 | 48,9 | 61,0 | 21,4 | 56 | 1 | H26 W30 R4 | 6,53 | 2,05 |\n| Mi 09.12. 01:00 | 1,1 | 31,7 | 30,0 | 32,9 | 5,3 | 47,5 | – | 21,4 | 31 | 1 | H28 A3 S1 P28 | 3,17 | 1,14 |\n| Mi 09.12. 02:00 | 1,9 | 31,3 | 37,8 | 41,9 | 5,3 | 48,7 | 61,0 | 21,4 | 40 | 1 | H10 W30 R20 | 4,67 | 1,47 |\n| Mi 09.12. 03:00 | -0,9 | 32,7 | 31,1 | 34,4 | 5,5 | 47,6 | – | 21,4 | 34 | 0 | H34 P26 | 3,97 | 1,25 |\n| Mi 09.12. 04:00 | 2,5 | 31,0 | 33,7 | 37,2 | 5,0 | 48,1 | 61,0 | 21,4 | 37 | 2 | H18 W16 A3 R20 S1 P2 | 3,87 | 1,36 |\n| Mi 09.12. 05:00 | -1,5 | 33,0 | 35,6 | 40,7 | 5,5 | 48,4 | – | 21,4 | 54 | 0 | H40 W14 P6 | 6,30 | 1,98 |\n| Mi 09.12. 06:00 | 2,5 | 31,0 | 29,0 | 31,1 | 5,0 | 47,4 | 61,0 | 21,4 | 21 | 1 | H18 A3 R16 S1 P22 | 2,00 | 0,77 |\n| Mi 09.12. 07:00 | -0,1 | 32,3 | 39,2 | 44,6 | 5,5 | 48,9 | 61,0 | 21,4 | 56 | 1 | H26 W30 R4 | 6,53 | 2,05 |\n| Mi 09.12. 08:00 | 1,1 | 31,7 | 30,0 | 32,9 | 5,3 | 47,5 | – | 21,4 | 31 | 1 | H28 A3 S1 P28 | 3,17 | 1,14 |\n| Mi 09.12. 09:00 | 1,9 | 31,3 | 37,8 | 41,9 | 5,3 | 48,7 | 61,0 | 21,4 | 40 | 1 | H10 W30 R20 | 4,67 | 1,47 |\n| Mi 09.12. 10:00 | -0,9 | 32,7 | 31,1 | 34,4 | 5,5 | 47,6 | – | 21,4 | 34 | 0 | H34 P26 | 3,97 | 1,25 |\n| Mi 09.12. 11:00 | 2,5 | 31,0 | 33,7 | 37,2 | 5,0 | 48,1 | 61,0 | 21,4 | 37 | 2 | H18 W16 A3 R20 S1 P2 | 3,87 | 1,36 |\n| Mi 09.12. 12:00 | -1,5 | 33,0 | 35,6 | 40,7 | 5,5 | 48,4 | – | 21,4 | 54 | 0 | H40 W14 P6 | 6,30 | 1,98 |\n| Mi 09.12. 13:00 | 2,5 | 31,0 | 29,0 | 31,1 | 5,0 | 47,4 | 61,0 | 21,4 | 21 | 1 | H18 A3 R16 S1 P22 | 2,00 | 0,77 |\n| Mi 09.12. 14:00 | -0,1 | 32,3 | 39,2 | 44,6 | 5,5 | 48,9 | 61,0 | 21,4 | 56 | 1 | H26 W30 R4 | 6,53 | 2,05 |\n| Mi 09.12. 15:00 | 1,1 | 31,7 | 30,0 | 32,9 | 5,3 | 47,5 | – | 21,4 | 31 | 1 | H28 A3 S1 P28 | 3,17 | 1,14 |\n| Mi 09.12. 16:00 | 1,9 | 31,3 | 37,8 | 41,9 | 5,3 | 48,7 | 61,0 | 21,4 | 40 | 1 | H10 W30 R20 | 4,67 | 1,47 |\n| Mi 09.12. 17:00 | -0,9 | 32,7 | 31,1 | 34,4 | 5,5 | 47,6 | – | 21,4 | 34 | 0 | H34 P26 | 3,97 | 1,25 |\n| Mi 09.12. 18:00 | 2,5 | 31,0 | 33,7 | 37,2 | 5,0 | 48,1 | 61,0 | 21,4 | 37 | 2 | H18 W16 A3 R20 S1 P2 | 3,87 | 1,36 |\n| Mi 09.12. 19:00 | -1,7 | 33,1 | 36,0 | 41,4 | 5,5 | 48,5 | – | 21,4 | 54 | 0 | H40 W14 P2 | 6,30 | 1,98 |\n\n## Verdichterläufe (letzte 7 Tage, neueste zuerst)\n\nArt = Minuten je Lage im Lauf. Pause = Stillstand vor dem Start. „unvollständig“: Beginn oder Ende nicht beobachtet (Neustart, Verbindung weg). RL-Soll ist das Mittel im Lauf.\n\n| Start | Art | Lauf min | Pause davor min | Abtauen | Außen | RL Start → Ende (Soll) | VL max | Spreizung | WW Start → Ende | Wärme kWh | Strom kWh | Leistungszahl |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| Mi 09.12. 10:44 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mi 09.12. 10:03 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mi 09.12. 08:24 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mi 09.12. 07:43 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mi 09.12. 06:04 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mi 09.12. 05:23 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mi 09.12. 03:44 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mi 09.12. 03:03 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mi 09.12. 01:24 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mi 09.12. 00:43 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 23:04 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 22:23 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 20:44 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 20:03 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 18:24 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 17:43 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 16:04 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 15:23 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 13:44 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 13:03 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 11:24 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 10:43 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 09:04 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 08:23 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 06:44 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 06:03 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 04:24 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 03:43 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Di 08.12. 02:04 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Di 08.12. 01:23 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 23:44 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 23:03 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 21:24 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 20:43 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 19:04 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 18:23 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 16:44 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 16:03 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 14:24 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 13:43 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 12:04 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 11:23 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 09:44 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 09:03 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 07:24 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 06:43 | Heizen 18, Abtauen 3 | 21 | 29 | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n| Mo 07.12. 05:04 | Heizen 40, WW 30 | 70 | 20 | 0 | -0,9 | 46,0 → 33,0 (32,7) | 52,0 | 5,7 | 50,0 → 48,0 | 8,17 | 2,57 | 3,18 |\n| Mo 07.12. 04:23 | Heizen 18, Abtauen 3 | 21 | – | 1 | 2,5 | 30,0 → 30,0 (31,0) | 35,0 | 5,0 | 48,0 → 48,0 | 2,00 | 0,77 | 2,60 |\n\n## Änderungen an Einstellungen\n\n| Zeit | Einstellung | alt → neu | über |\n|---|---|---|---|\n| 09.12.2026 10:56 | Heizkreis 1 Hysterese | 2,0 K → 1,5 K | Home Assistant |\n| 09.12.2026 09:56 | Smart Grid | Normalbetrieb (gelb) → Verstärkter Betrieb (grün) | am WPM oder unbekannt |\n\n„Home Assistant“ umfasst auch Automationen und PV-Regelungen wie den Energy Hub.\n\n## Auffälligkeiten\n\n- Kühlpumpe M17 meldet „an“ beim Heizen (Bit vermutlich anders belegt).\n\n## Datenqualität\n\n- Abfrage alle 30 Sekunden; kürzere Ereignisse (Mischerimpulse) fehlen.\n- Heizleistung (Register 375) und elektrische Leistung (Register 377) rechnet der WPM aus. Bei stehendem Verdichter gelten sie hier als 0. Register 377 lag im Lauf etwa 20 % unter einer Stromklemme.\n- Wärmemengen und Stromverbrauch des WPM zählen ganze kWh; Tageswerte unter etwa 5 kWh sind grob.\n- Ungeprüfte Datenpunkte: Heizleistung (Faktor 10 wie bei Dimplex („W/10“)); Heizungspumpe M13 (Dimplex dokumentiert die Ausgänge nur für Software J und L); Heizkreispumpe 2 M15 (Dimplex dokumentiert die Ausgänge nur für Software J und L).\n- Nicht lesbar über Modbus: Heizgrenze, Absenk- und Anhebezeiten, Sperrzeiten, Einstellungen von Pumpen, Mischern und Flanschheizung, thermische Desinfektion.\n",
+  "filename": "waermepumpe-2026-12-09-1157.md",
+  "summary": {
+   "days": 3,
+   "hours": 57,
+   "cycles": 48,
+   "changes": 2,
+   "bins": 2,
+   "since": 1796644622.602251,
+   "notes": true,
+   "rooms": 0,
+   "meter": false,
+   "characters": 24902,
+   "words": 5873
+  }
+ }
 }

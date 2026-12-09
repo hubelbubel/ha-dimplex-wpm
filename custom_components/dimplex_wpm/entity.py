@@ -81,6 +81,7 @@ class DimplexEntity(CoordinatorEntity[DimplexCoordinator]):
                 translation_key="write_failed",
                 translation_placeholders={"error": str(err)},
             ) from err
+        self.coordinator.operation.note_write(self.key, self.coordinator.device.value(self.key))
         self.coordinator.async_update_listeners()
         self.coordinator.request_slow()
         await self.coordinator.async_request_refresh()

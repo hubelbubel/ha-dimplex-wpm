@@ -65,6 +65,51 @@ EFFICIENCY_SOURCE = (
     },
 )
 
+# Aus Leserunden gerechnet (Betriebsprotokoll): Name und Attribute
+OPERATION = {
+    "temperature_spread": (
+        ("Spreizung", "Temperature spread"),
+        {
+            "heating_mean_today": ("Ø Heizen heute (im Lauf)", "Mean heating today (running)"),
+            "hot_water_mean_today": ("Ø Warmwasser heute (im Lauf)", "Mean hot water today (running)"),
+        },
+    ),
+    "return_deviation": (
+        ("Rücklaufabweichung", "Return deviation"),
+        {"hysteresis": ("Hysterese (K)", "Hysteresis (K)")},
+    ),
+    "compressor_starts_today": (
+        ("Verdichterstarts heute", "Compressor starts today"),
+        {
+            "yesterday": ("Gestern", "Yesterday"),
+            "run_hours": ("Laufzeit heute (h)", "Runtime today (h)"),
+            "minutes_per_start": ("Minuten je Start", "Minutes per start"),
+        },
+    ),
+    "defrosts_today": (
+        ("Abtauungen heute", "Defrosts today"),
+        {
+            "yesterday": ("Gestern", "Yesterday"),
+            "minutes": ("Minuten heute", "Minutes today"),
+        },
+    ),
+    "last_run_time": (
+        ("Letzte Laufzeit", "Last run time"),
+        {"running_minutes": ("Läuft seit (min)", "Running for (min)")},
+    ),
+    "last_pause_time": (("Letzte Pause", "Last pause"), {}),
+}
+RUN_MODE = (
+    ("Art", "Mode"),
+    {
+        "heating": ("Heizen", "Heating"),
+        "hot_water": ("Warmwasser", "Hot water"),
+        "defrost": ("Abtauen", "Defrost"),
+        "pool": ("Schwimmbad", "Pool"),
+        "cooling": ("Kühlen", "Cooling"),
+    },
+)
+
 ENUMS = {
     "status": (
         ("Status", "Status"),
@@ -334,6 +379,10 @@ EXCEPTIONS = {
         "Schreiben gesperrt: Dieser Softwarestand wird nicht unterstützt.",
         "Writing blocked: this software version is not supported.",
     ),
+    "not_loaded": (
+        "Die Wärmepumpe ist nicht geladen.",
+        "The heat pump is not loaded.",
+    ),
     "write_blocked_outdoor_implausible": (
         "Schreiben gesperrt: Die Außentemperatur ist unplausibel, die Adressen passen vermutlich nicht.",
         "Writing blocked: the outdoor temperature is implausible, the addresses probably do not match.",
@@ -429,6 +478,16 @@ def build(lang: int) -> dict:
         if key != "coefficient_of_performance":
             attributes.update({k: {"name": v[lang]} for k, v in EFFICIENCY_ATTRIBUTES.items()})
         entity["sensor"][key] = {"name": name[lang], "state_attributes": attributes}
+    for key, (name, attrs) in OPERATION.items():
+        attributes = {k: {"name": v[lang]} for k, v in attrs.items()}
+        if key == "last_run_time":
+            attributes["mode"] = {
+                "name": RUN_MODE[0][lang],
+                "state": {k: v[lang] for k, v in RUN_MODE[1].items()},
+            }
+        entity["sensor"][key] = {"name": name[lang]}
+        if attributes:
+            entity["sensor"][key]["state_attributes"] = attributes
     for key, (name, states) in ENUMS.items():
         entity["sensor"][key] = {"name": name[lang], "state": {s: t[lang] for s, t in states.items()}}
     for key, (name, states) in SELECTS.items():
@@ -462,13 +521,18 @@ def build(lang: int) -> dict:
                     "description": (
                         "Mit einem eigenen Stromzähler an der Wärmepumpe rechnet die Effizienz mit "
                         "gemessenem Strom, und die Diagnose gleicht die Register der Wärmepumpe ab "
-                        "(Leistung und den Zähler „Umweltenergie“). Geänderte Adressen aus der Diagnose: {count}.",
+                        "(Leistung und den Zähler „Umweltenergie“). Raumtemperaturen und die "
+                        "Beschreibung der Anlage gehen in den Export für eine KI. "
+                        "Geänderte Adressen aus der Diagnose: {count}.",
                         "With your own electricity meter, efficiency uses measured energy and the "
-                        "diagnosis cross-checks the heat pump registers. Changed addresses: {count}.",
+                        "diagnosis cross-checks the heat pump registers. Room temperatures and the "
+                        "system description go into the AI export. Changed addresses: {count}.",
                     )[lang],
                     "data": {
                         "meter_energy": ("Stromzähler der Wärmepumpe (Energie)", "Heat pump meter (energy)")[lang],
                         "meter_power": ("Stromzähler der Wärmepumpe (Leistung)", "Heat pump meter (power)")[lang],
+                        "room_sensors": ("Raumtemperaturen", "Room temperatures")[lang],
+                        "system_notes": ("Beschreibung der Anlage", "System description")[lang],
                         "reset": ("Geänderte Adressen zurücksetzen", "Reset changed addresses")[lang],
                     },
                     "data_description": {
@@ -480,12 +544,45 @@ def build(lang: int) -> dict:
                             "Aktuelle Leistung in W. Eine Stromklemme reicht für den Abgleich.",
                             "Current power in W. A clamp meter is good enough for the check.",
                         )[lang],
+                        "room_sensors": (
+                            "Temperaturfühler in den Räumen. Damit sieht eine KI, ob die Heizkurve "
+                            "tiefer darf, ohne dass es zu kalt wird.",
+                            "Temperature sensors in the rooms, so an AI can judge whether the "
+                            "heating curve can go lower.",
+                        )[lang],
+                        "system_notes": (
+                            "Für die KI: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, "
+                            "Speicher, Kamin, Wünsche (etwa „Bad soll 23 °C haben“).",
+                            "For the AI: radiators or underfloor heating, living area, year of "
+                            "construction, storage tanks, wishes.",
+                        )[lang],
                     },
                 }
             },
         },
         "exceptions": {k: {"message": v[lang]} for k, v in EXCEPTIONS.items()},
         "issues": issues,
+        "services": {
+            "export_for_ai": {
+                "name": ("Export für KI", "Export for AI")[lang],
+                "description": (
+                    "Alle Betriebsdaten, Einstellungen mit Bereichen und eine Anleitung als Text "
+                    "für eine KI, die Vorschläge zur Optimierung machen soll. Liefert `markdown` "
+                    "und die Rohdaten in `data`.",
+                    "All operating data, settings with ranges and instructions as text for an AI "
+                    "that should suggest optimisations. Returns `markdown` and the raw `data`.",
+                )[lang],
+                "fields": {
+                    "config_entry_id": {
+                        "name": ("Wärmepumpe", "Heat pump")[lang],
+                        "description": (
+                            "Nur nötig, wenn mehrere Wärmepumpen eingerichtet sind.",
+                            "Only needed with more than one heat pump.",
+                        )[lang],
+                    }
+                },
+            }
+        },
     }
 
 

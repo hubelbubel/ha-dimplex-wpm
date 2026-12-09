@@ -106,13 +106,13 @@ def test_stromzaehler_im_lauf_des_tages_eingerichtet() -> None:
 
 def test_speichern_und_alte_tage_fallen_weg() -> None:
     ledger = EnergyLedger()
-    for n in range(40):
+    for n in range(70):
         ledger.add(_tag(n), {"heat": 1000 + 10 * n, "counter": 300 + 3 * n}, None)
-    assert len(ledger.days) == 31
-    assert min(ledger.days) == _tag(9).isoformat()
+    assert len(ledger.days) == 60
+    assert min(ledger.days) == _tag(10).isoformat()
     copy = EnergyLedger.from_dict(ledger.as_dict())
     assert copy == ledger
-    assert ledger.period(_tag(39), 30, "counter").days == 30
+    assert ledger.period(_tag(69), 30, "counter").days == 30
     assert EnergyLedger.from_dict(None) == EnergyLedger()
 
 

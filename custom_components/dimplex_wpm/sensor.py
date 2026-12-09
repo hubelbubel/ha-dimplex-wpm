@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -26,6 +27,7 @@ from .coordinator import DimplexConfigEntry, DimplexCoordinator
 from .entity import DimplexEntity, device_info, unique_id
 from .wpm import Point
 from .wpm.efficiency import MIN_ELECTRIC_KWH, ratio
+from .wpm.operation import Bucket
 
 PARALLEL_UPDATES = 0
 
@@ -54,6 +56,12 @@ async def async_setup_entry(
             CoefficientOfPerformanceSensor(coordinator),
             *(PerformanceFactorSensor(coordinator, key, days) for key, days in PERIODS.items()),
             TotalPerformanceFactorSensor(coordinator),
+            SpreadSensor(coordinator),
+            ReturnDeviationSensor(coordinator),
+            CompressorStartsSensor(coordinator),
+            DefrostsSensor(coordinator),
+            LastRunSensor(coordinator),
+            LastPauseSensor(coordinator),
         ]
     )
 
@@ -134,12 +142,10 @@ class DimplexTotalSensor(DimplexEntity, RestoreSensor):
             self._attr_native_value = value
 
 
-class EfficiencySensor(CoordinatorEntity[DimplexCoordinator], SensorEntity):
-    """Gerechnete Kennzahl ohne eigenes Register (Leistungszahl, Arbeitszahl)."""
+class CalculatedSensor(CoordinatorEntity[DimplexCoordinator], SensorEntity):
+    """Gerechneter Wert ohne eigenes Register."""
 
     _attr_has_entity_name = True
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_suggested_display_precision = 2
 
     def __init__(self, coordinator: DimplexCoordinator, key: str) -> None:
         super().__init__(coordinator)
@@ -155,6 +161,13 @@ class EfficiencySensor(CoordinatorEntity[DimplexCoordinator], SensorEntity):
 
     def _update(self) -> None:
         raise NotImplementedError
+
+
+class EfficiencySensor(CalculatedSensor):
+    """Leistungszahl oder Arbeitszahl."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
 
 
 class CoefficientOfPerformanceSensor(EfficiencySensor):
@@ -207,3 +220,137 @@ class TotalPerformanceFactorSensor(EfficiencySensor):
                 "heat_energy": heat,
                 "electrical_energy": electric,
             }
+
+
+def _rounded(value: float | None, digits: int = 1) -> float | None:
+    return None if value is None else round(value, digits)
+
+
+class DifferenceSensor(CalculatedSensor):
+    """Temperaturdifferenz in K, bewusst ohne device_class (sonst rechnet HA sie wie °C um)."""
+
+    _attr_native_unit_of_measurement = UnitOfTemperature.KELVIN
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def _difference(self, minuend: str, subtrahend: str) -> float | None:
+        device = self.coordinator.device
+        a, b = device.value(minuend), device.value(subtrahend)
+        return None if a is None or b is None else round(a - b, 1)
+
+
+class SpreadSensor(DifferenceSensor):
+    """Spreizung: Vorlauf − Rücklauf, dazu das Mittel im ruhigen Lauf von heute."""
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, "temperature_spread")
+
+    def _update(self) -> None:
+        self._attr_native_value = self._difference("flow_temperature", "return_temperature")
+        log = self.coordinator.operation.log
+        day = log.day(log.today)
+        self._attr_extra_state_attributes = {
+            "heating_mean_today": _rounded(day.mean("spread_heating")) if day else None,
+            "hot_water_mean_today": _rounded(day.mean("spread_hot_water")) if day else None,
+        }
+
+
+class ReturnDeviationSensor(DifferenceSensor):
+    """Rücklauf − Rücklauf-Soll: positiv heißt wärmer als verlangt."""
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, "return_deviation")
+
+    def _update(self) -> None:
+        self._attr_native_value = self._difference(
+            "return_temperature", "return_target_temperature"
+        )
+        self._attr_extra_state_attributes = {
+            "hysteresis": self.coordinator.device.value("heating_hysteresis")
+        }
+
+
+class DailyCountSensor(CalculatedSensor):
+    """Zähler für heute; um Mitternacht wieder 0 (die Statistik summiert über die Tage)."""
+
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+
+    def _days(self) -> tuple[Bucket | None, Bucket | None]:
+        log = self.coordinator.operation.log
+        today = log.today
+        if today is None:
+            return None, None
+        yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
+        return log.day(today), log.day(yesterday)
+
+
+class CompressorStartsSensor(DailyCountSensor):
+    """Starts des Verdichters heute, aus dem Bit „Verdichter 1“."""
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, "compressor_starts_today")
+
+    def _update(self) -> None:
+        today, yesterday = self._days()
+        if self.coordinator.operation.log.today is None:
+            self._attr_native_value = None
+            return
+        self._attr_native_value = today.starts if today else 0
+        self._attr_extra_state_attributes = {
+            "yesterday": yesterday.starts if yesterday else None,
+            "run_hours": round(today.run / 3600, 2) if today else 0.0,
+            "minutes_per_start": today.minutes_per_start() if today else None,
+        }
+
+
+class DefrostsSensor(DailyCountSensor):
+    """Abtauungen heute (Wechsel in den Status „Abtauen“)."""
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, "defrosts_today")
+
+    def _update(self) -> None:
+        today, yesterday = self._days()
+        if self.coordinator.operation.log.today is None:
+            self._attr_native_value = None
+            return
+        self._attr_native_value = today.defrosts if today else 0
+        self._attr_extra_state_attributes = {
+            "yesterday": yesterday.defrosts if yesterday else None,
+            "minutes": round(today.situations.get("defrost", 0.0) / 60, 1) if today else 0.0,
+        }
+
+
+class DurationSensor(CalculatedSensor):
+    """Dauer in Minuten."""
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+
+
+class LastRunSensor(DurationSensor):
+    """Dauer des letzten vollständigen Verdichterlaufs."""
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, "last_run_time")
+
+    def _update(self) -> None:
+        log = self.coordinator.operation.log
+        last = log.last_cycle()
+        self._attr_native_value = last["minutes"] if last else None
+        self._attr_extra_state_attributes = {
+            "mode": last["mode"] if last else None,
+            "running_minutes": log.running_minutes(),
+        }
+
+
+class LastPauseSensor(DurationSensor):
+    """Stillstand des Verdichters vor dem letzten Start."""
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, "last_pause_time")
+
+    def _update(self) -> None:
+        self._attr_native_value = self.coordinator.operation.log.last_pause()

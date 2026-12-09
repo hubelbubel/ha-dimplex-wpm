@@ -26,6 +26,7 @@ from homeassistant.helpers.selector import (
     NumberSelectorMode,
     SerialPortSelector,
     TextSelector,
+    TextSelectorConfig,
 )
 from modbus_connection import ModbusError
 import probatio
@@ -35,6 +36,8 @@ from .const import (
     CONF_METER_ENERGY,
     CONF_METER_POWER,
     CONF_OVERRIDES,
+    CONF_ROOM_SENSORS,
+    CONF_SYSTEM_NOTES,
     CONF_UNIT_ID,
     DEFAULT_BAUDRATE,
     DEFAULT_PORT,
@@ -226,8 +229,12 @@ def _match(data: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+OPTION_KEYS = (CONF_METER_ENERGY, CONF_METER_POWER, CONF_ROOM_SENSORS, CONF_SYSTEM_NOTES)
+
+
 class DimplexOptionsFlow(OptionsFlow):
-    """Optionen: eigener Stromzähler zum Abgleich und geänderte Adressen zurücksetzen.
+    """Optionen: eigener Stromzähler, Raumtemperaturen und Beschreibung für den Export,
+    geänderte Adressen zurücksetzen.
 
     Gefunden und geändert werden Adressen in der Diagnose des Panels (Fühlersuche);
     hier lassen sie sich ohne Panel wieder auf den Standard stellen.
@@ -243,9 +250,12 @@ class DimplexOptionsFlow(OptionsFlow):
                 if runtime is not None:
                     runtime.device.overrides.pop(key, None)
                     runtime.request_slow()
-            for key in (CONF_METER_ENERGY, CONF_METER_POWER):
-                if user_input.get(key):
-                    options[key] = user_input[key]
+            for key in OPTION_KEYS:
+                value = user_input.get(key)
+                if isinstance(value, str):
+                    value = value.strip()
+                if value:
+                    options[key] = value
                 else:
                     options.pop(key, None)
             return self.async_create_entry(data={**options, CONF_OVERRIDES: overrides})
@@ -256,6 +266,12 @@ class DimplexOptionsFlow(OptionsFlow):
             probatio.Optional(CONF_METER_POWER): EntitySelector(
                 EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER)
             ),
+            probatio.Optional(CONF_ROOM_SENSORS): EntitySelector(
+                EntitySelectorConfig(
+                    domain="sensor", device_class=SensorDeviceClass.TEMPERATURE, multiple=True
+                )
+            ),
+            probatio.Optional(CONF_SYSTEM_NOTES): TextSelector(TextSelectorConfig(multiline=True)),
         }
         if overrides:
             choices = {key: _describe(key, value) for key, value in overrides.items()}
@@ -264,7 +280,7 @@ class DimplexOptionsFlow(OptionsFlow):
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
                 probatio.Schema(fields),
-                {k: options[k] for k in (CONF_METER_ENERGY, CONF_METER_POWER) if k in options},
+                {k: options[k] for k in OPTION_KEYS if k in options},
             ),
             description_placeholders={"count": str(len(overrides))},
         )

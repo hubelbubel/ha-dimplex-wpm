@@ -18,7 +18,13 @@
       "performance_factor_today": { "default": "mdi:chart-bell-curve-cumulative" },
       "performance_factor_7_days": { "default": "mdi:chart-bell-curve-cumulative" },
       "performance_factor_30_days": { "default": "mdi:chart-bell-curve-cumulative" },
-      "performance_factor_total": { "default": "mdi:chart-bell-curve-cumulative" }
+      "performance_factor_total": { "default": "mdi:chart-bell-curve-cumulative" },
+      "temperature_spread": { "default": "mdi:arrow-expand-vertical" },
+      "return_deviation": { "default": "mdi:target" },
+      "compressor_starts_today": { "default": "mdi:counter" },
+      "defrosts_today": { "default": "mdi:snowflake-melt" },
+      "last_run_time": { "default": "mdi:timer-play-outline" },
+      "last_pause_time": { "default": "mdi:timer-pause-outline" }
     },
     "binary_sensor": {
       "compressor_1": { "default": "mdi:heat-pump-outline" },
@@ -52,5 +58,8 @@
       "smart_grid": { "default": "mdi:transmission-tower" },
       "external_lock": { "default": "mdi:lock-outline" }
     }
+  },
+  "services": {
+    "export_for_ai": { "service": "mdi:robot-outline" }
   }
 }

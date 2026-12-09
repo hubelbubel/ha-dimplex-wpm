@@ -309,6 +309,71 @@
           }
         }
       },
+      "temperature_spread": {
+        "name": "Temperature spread",
+        "state_attributes": {
+          "heating_mean_today": {
+            "name": "Mean heating today (running)"
+          },
+          "hot_water_mean_today": {
+            "name": "Mean hot water today (running)"
+          }
+        }
+      },
+      "return_deviation": {
+        "name": "Return deviation",
+        "state_attributes": {
+          "hysteresis": {
+            "name": "Hysteresis (K)"
+          }
+        }
+      },
+      "compressor_starts_today": {
+        "name": "Compressor starts today",
+        "state_attributes": {
+          "yesterday": {
+            "name": "Yesterday"
+          },
+          "run_hours": {
+            "name": "Runtime today (h)"
+          },
+          "minutes_per_start": {
+            "name": "Minutes per start"
+          }
+        }
+      },
+      "defrosts_today": {
+        "name": "Defrosts today",
+        "state_attributes": {
+          "yesterday": {
+            "name": "Yesterday"
+          },
+          "minutes": {
+            "name": "Minutes today"
+          }
+        }
+      },
+      "last_run_time": {
+        "name": "Last run time",
+        "state_attributes": {
+          "running_minutes": {
+            "name": "Running for (min)"
+          },
+          "mode": {
+            "name": "Mode",
+            "state": {
+              "heating": "Heating",
+              "hot_water": "Hot water",
+              "defrost": "Defrost",
+              "pool": "Pool",
+              "cooling": "Cooling"
+            }
+          }
+        }
+      },
+      "last_pause_time": {
+        "name": "Last pause"
+      },
       "status": {
         "name": "Status",
         "state": {
@@ -561,15 +626,19 @@
     "step": {
       "init": {
         "title": "Options",
-        "description": "With your own electricity meter, efficiency uses measured energy and the diagnosis cross-checks the heat pump registers. Changed addresses: {count}.",
+        "description": "With your own electricity meter, efficiency uses measured energy and the diagnosis cross-checks the heat pump registers. Room temperatures and the system description go into the AI export. Changed addresses: {count}.",
         "data": {
           "meter_energy": "Heat pump meter (energy)",
           "meter_power": "Heat pump meter (power)",
+          "room_sensors": "Room temperatures",
+          "system_notes": "System description",
           "reset": "Reset changed addresses"
         },
         "data_description": {
           "meter_energy": "Increasing energy in kWh. Leave empty if there is none.",
-          "meter_power": "Current power in W. A clamp meter is good enough for the check."
+          "meter_power": "Current power in W. A clamp meter is good enough for the check.",
+          "room_sensors": "Temperature sensors in the rooms, so an AI can judge whether the heating curve can go lower.",
+          "system_notes": "For the AI: radiators or underfloor heating, living area, year of construction, storage tanks, wishes."
         }
       }
     }
@@ -592,6 +661,9 @@
     },
     "write_blocked_software_unsupported": {
       "message": "Writing blocked: this software version is not supported."
+    },
+    "not_loaded": {
+      "message": "The heat pump is not loaded."
     },
     "write_blocked_outdoor_implausible": {
       "message": "Writing blocked: the outdoor temperature is implausible, the addresses probably do not match."
@@ -618,6 +690,18 @@
         "abort": {
           "not_loaded": "The integration is not loaded.",
           "yaml_active": "The YAML package is still running. Remove the file and restart first."
+        }
+      }
+    }
+  },
+  "services": {
+    "export_for_ai": {
+      "name": "Export for AI",
+      "description": "All operating data, settings with ranges and instructions as text for an AI that should suggest optimisations. Returns `markdown` and the raw `data`.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Heat pump",
+          "description": "Only needed with more than one heat pump."
         }
       }
     }

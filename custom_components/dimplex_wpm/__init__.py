@@ -8,11 +8,19 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
+import probatio
 
 from .const import (
     CONF_OVERRIDES,
@@ -23,13 +31,19 @@ from .const import (
     PANEL_ICON,
     PANEL_TITLE,
     PANEL_URL_PATH,
+    SERVICE_EXPORT,
     STATIC_URL,
     VERSION,
 )
 from .coordinator import DimplexConfigEntry, DimplexCoordinator
 from .efficiency import STORAGE_VERSION, storage_key
+from .export import async_build_export
 from .helpers import create_modbus_params, overrides_from_options
 from .migration import async_check_issues
+from .operation import (
+    STORAGE_VERSION as OPERATION_STORAGE_VERSION,
+    storage_key as operation_storage_key,
+)
 from .recording import (
     STORAGE_VERSION as BITS_STORAGE_VERSION,
     storage_key as bits_storage_key,
@@ -46,11 +60,28 @@ PLATFORMS: list[Platform] = [
 ]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+EXPORT_SCHEMA = probatio.Schema({probatio.Optional("config_entry_id"): cv.string})
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Websocket-Befehle und Dateien des Panels, einmal für alle Einträge."""
+    """Websocket-Befehle, Aktion und Dateien des Panels, einmal für alle Einträge."""
     async_register(hass)
+
+    async def export_for_ai(call: ServiceCall) -> ServiceResponse:
+        wanted = call.data.get("config_entry_id")
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+            if wanted in (None, entry.entry_id):
+                result = await async_build_export(hass, entry)
+                return {"markdown": result["markdown"], "data": result["data"]}
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_EXPORT,
+        export_for_ai,
+        schema=EXPORT_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), False)]
     )
@@ -69,6 +100,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
     coordinator = DimplexCoordinator(hass, entry, device)
     await coordinator.efficiency.async_load()
     await coordinator.recording.async_load()
+    await coordinator.operation.async_load()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
@@ -106,6 +138,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
     entry.async_on_unload(async_at_started(hass, _check))
     entry.async_on_unload(coordinator.efficiency.async_save)
     entry.async_on_unload(coordinator.recording.async_save)
+    entry.async_on_unload(coordinator.operation.async_save)
     return True
 
 
@@ -119,6 +152,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> None:
-    """Die gemerkten Tageswerte der Arbeitszahl und den Mitschnitt löschen."""
+    """Die gemerkten Tageswerte der Arbeitszahl, den Mitschnitt und das Protokoll löschen."""
     await Store(hass, STORAGE_VERSION, storage_key(entry.entry_id)).async_remove()
     await Store(hass, BITS_STORAGE_VERSION, bits_storage_key(entry.entry_id)).async_remove()
+    await Store(
+        hass, OPERATION_STORAGE_VERSION, operation_storage_key(entry.entry_id)
+    ).async_remove()

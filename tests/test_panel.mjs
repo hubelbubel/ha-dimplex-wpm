@@ -187,3 +187,38 @@ test("Mitschnitt: Prozent und Dauer", () => {
   assert.equal(fmtDuration(1440), "24 min");
   assert.equal(fmtDuration(9090), "2,5 h");
 });
+
+test("Spreizung aus Vor- und Rücklauf", () => {
+  const { spread } = panel;
+  assert.equal(spread({ flow_temperature: 35.2, return_temperature: 31.1 }), 4.1);
+  assert.equal(spread({ flow_temperature: 30, return_temperature: 30.4 }), -0.4);
+  assert.equal(spread({ flow_temperature: 35 }), null);
+  assert.equal(spread(undefined), null);
+});
+
+test("Export für KI: Umfang, Hinweise, Dateiname", () => {
+  const { exportSize, exportHints, safeFilename, AI_QUESTIONS } = panel;
+  assert.equal(exportSize({ words: 6234, characters: 48300 }), "6.234 Wörter, 48 kB");
+  assert.equal(exportSize(null), "–");
+  const now = 1_765_000_000;
+  const fertig = { notes: true, rooms: 2, since: now - 8 * 86400 };
+  assert.deepEqual(exportHints(fertig, now), []);
+  const neu = exportHints({ notes: false, rooms: 0, since: now - 3600 }, now);
+  assert.equal(neu.length, 3);
+  assert.match(neu[0], /Beschreibe deine Anlage/);
+  assert.match(neu[1], /Raumtemperaturen/);
+  assert.match(neu[2], /erst seit heute/);
+  assert.match(exportHints({ ...fertig, since: now - 2.5 * 86400 }, now)[0], /seit 2 Tagen/);
+  assert.deepEqual(exportHints(undefined), []);
+  assert.equal(safeFilename("waermepumpe-2026-12-09-1830.md"), "waermepumpe-2026-12-09-1830.md");
+  assert.equal(safeFilename("a b/c"), "a-b-c.md");
+  assert.equal(safeFilename(undefined), "waermepumpe.md");
+  assert.ok(AI_QUESTIONS.length >= 4 && AI_QUESTIONS.every((q) => q.endsWith("?")));
+});
+
+test("Tage kurz für Tabellen", () => {
+  const { dayLabel } = panel;
+  assert.equal(dayLabel("2026-12-09"), "Mi 9.12.");
+  assert.equal(dayLabel("2026-11-30"), "Mo 30.11.");
+  assert.equal(dayLabel("kaputt"), "kaputt");
+});

@@ -159,15 +159,21 @@ async def test_beispieldaten_fuer_die_vorschau(
     import os
     from pathlib import Path
 
+    from custom_components.dimplex_wpm.const import CONF_SYSTEM_NOTES
+
     from . import sample
+    from .test_export import _fill
     from .test_recorder import abspielen
 
     # Zwei Tage wie am 09.12. im Mitschnitt; Bit 70 nur als Beispiel für ein Bit ohne
     # Datenpunkt, das beim Abtauen schaltet.
     recorder = loaded.runtime_data.recording.recorder
-    abspielen(
-        sample.DAY_9_DECEMBER * 2, recorder, recorder.time + 30, extra={"defrost": {70}}
+    abspielen(sample.DAY_9_DECEMBER * 2, recorder, recorder.time + 30, extra={"defrost": {70}})
+    # Zwei Tage Betriebsprotokoll und eine Beschreibung der Anlage für den Reiter KI.
+    hass.config_entries.async_update_entry(
+        loaded, options={CONF_SYSTEM_NOTES: "Fußbodenheizung, 160 m², Baujahr 1998."}
     )
+    await _fill(hass, loaded)
     client = await hass_ws_client(hass)
 
     async def ask(**msg):
@@ -191,6 +197,8 @@ async def test_beispieldaten_fuer_die_vorschau(
     compared = await ask(type="dimplex_wpm/compare", before=before, before_coils=snap["coils"])
     data["changes"] = compared["changes"]
     data["coil_changes"] = compared["coil_changes"]
+    data["export"] = await ask(type="dimplex_wpm/export")
+    assert data["info"]["operation"]["days"]
     assert data["info"]["points"][0]["name"] == "Außentemperatur"
     if os.environ.get("DIMPLEX_PREVIEW"):
         out = Path(__file__).parents[1] / "dev" / "preview-data.json"

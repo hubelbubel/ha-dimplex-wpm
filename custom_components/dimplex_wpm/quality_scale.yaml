@@ -1,18 +1,14 @@
 # Selbsteinschätzung. Die Doku-Regeln beziehen sich auf die README (keine Seite auf home-assistant.io).
 rules:
   # Bronze
-  action-setup:
-    status: exempt
-    comment: Die Integration bringt keine eigenen Aktionen mit; geschrieben wird über number und select.
+  action-setup: done
   appropriate-polling: done
   brands: done
   common-modules: done
   config-flow-test-coverage: done
   config-flow: done
   dependency-transparency: done
-  docs-actions:
-    status: exempt
-    comment: Keine eigenen Aktionen.
+  docs-actions: done
   docs-high-level-description: done
   docs-installation-instructions: done
   docs-removal-instructions: done
@@ -28,9 +24,7 @@ rules:
   # Silber
   action-exceptions: done
   config-entry-unloading: done
-  docs-configuration-parameters:
-    status: exempt
-    comment: Kein Optionsfluss; Adressänderungen laufen über die Diagnose im Panel.
+  docs-configuration-parameters: done
   docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done
@@ -50,9 +44,7 @@ rules:
     status: exempt
     comment: Keine Erkennung.
   docs-data-update: done
-  docs-examples:
-    status: todo
-    comment: Noch keine Beispiel-Automationen in der README.
+  docs-examples: done
   docs-known-limitations: done
   docs-supported-devices: done
   docs-supported-functions: done

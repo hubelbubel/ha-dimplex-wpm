@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.2.0b9 – 09.12.2026
+
+- Neue Sensoren: Spreizung (Vorlauf − Rücklauf, dazu das Mittel heute im Heizbetrieb und bei Warmwasser), Rücklaufabweichung (Rücklauf − Rücklauf-Soll), Verdichterstarts heute (mit Minuten je Start), Abtauungen heute, letzte Laufzeit und letzte Pause.
+- Betriebsprotokoll: Die Integration merkt sich je Stunde (8 Tage), Tag (60 Tage) und Außentemperatur, wie die Wärmepumpe gelaufen ist: Laufzeit, Starts, Zeit je Lage, Abtauen, Flanschheizung, Temperaturen, Spreizung im ruhigen Lauf, Wärme und Strom. Dazu die letzten 250 Verdichterläufe und jede Änderung an den Einstellungen mit Quelle (Home Assistant oder am WPM).
+- Export für KI: ein Text mit Anlage, allen Einstellungen samt Bereich, Tages-, Stunden- und Außentemperaturwerten, Verdichterläufen, Arbeitszahl und einer Anleitung, damit eine KI konkrete Vorschläge zu Heizkurve, Hysterese, Warmwasser und Takten machen kann.
+- Panel: neuer Reiter „KI“ mit Kopieren, Teilen, Herunterladen, Vorschau und Beispielfragen. Übersicht mit Spreizung im Anlagenbild, Starts heute und letztem Lauf. Effizienz mit „Betrieb je Tag“.
+- Neue Aktion `dimplex_wpm.export_for_ai` liefert den Export für Automationen (Beispiel in der README).
+- Unter Konfigurieren: Raumtemperaturen und eine Beschreibung der Anlage für den Export.
+- Die Tageswerte für die Arbeitszahl reichen jetzt 60 statt 31 Tage zurück.
+- Panel, Effizienz: Ohne eigenen Stromzähler stand unter der Arbeitszahl ein verirrtes „null“.
+- Diagnose-Download mit dem Betriebsprotokoll.
+
 ## 0.2.0b8 – 09.12.2026
 
 - Mitschnitt der Ein- und Ausgänge: Bei jeder Abfrage liest die Integration alle Bits 1–128 und merkt sich, in welcher Lage (Heizen, Pause, Warmwasser, Abtauen, Durchflussüberwachung, Sperre mit Grund) welches Bit wie lange an war. So lassen sich die Ausgänge ohne Blick aufs Display zuordnen, auch die ohne dokumentiertes Bit.

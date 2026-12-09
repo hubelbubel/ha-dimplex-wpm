@@ -309,6 +309,71 @@
           }
         }
       },
+      "temperature_spread": {
+        "name": "Spreizung",
+        "state_attributes": {
+          "heating_mean_today": {
+            "name": "Ø Heizen heute (im Lauf)"
+          },
+          "hot_water_mean_today": {
+            "name": "Ø Warmwasser heute (im Lauf)"
+          }
+        }
+      },
+      "return_deviation": {
+        "name": "Rücklaufabweichung",
+        "state_attributes": {
+          "hysteresis": {
+            "name": "Hysterese (K)"
+          }
+        }
+      },
+      "compressor_starts_today": {
+        "name": "Verdichterstarts heute",
+        "state_attributes": {
+          "yesterday": {
+            "name": "Gestern"
+          },
+          "run_hours": {
+            "name": "Laufzeit heute (h)"
+          },
+          "minutes_per_start": {
+            "name": "Minuten je Start"
+          }
+        }
+      },
+      "defrosts_today": {
+        "name": "Abtauungen heute",
+        "state_attributes": {
+          "yesterday": {
+            "name": "Gestern"
+          },
+          "minutes": {
+            "name": "Minuten heute"
+          }
+        }
+      },
+      "last_run_time": {
+        "name": "Letzte Laufzeit",
+        "state_attributes": {
+          "running_minutes": {
+            "name": "Läuft seit (min)"
+          },
+          "mode": {
+            "name": "Art",
+            "state": {
+              "heating": "Heizen",
+              "hot_water": "Warmwasser",
+              "defrost": "Abtauen",
+              "pool": "Schwimmbad",
+              "cooling": "Kühlen"
+            }
+          }
+        }
+      },
+      "last_pause_time": {
+        "name": "Letzte Pause"
+      },
       "status": {
         "name": "Status",
         "state": {
@@ -561,15 +626,19 @@
     "step": {
       "init": {
         "title": "Optionen",
-        "description": "Mit einem eigenen Stromzähler an der Wärmepumpe rechnet die Effizienz mit gemessenem Strom, und die Diagnose gleicht die Register der Wärmepumpe ab (Leistung und den Zähler „Umweltenergie“). Geänderte Adressen aus der Diagnose: {count}.",
+        "description": "Mit einem eigenen Stromzähler an der Wärmepumpe rechnet die Effizienz mit gemessenem Strom, und die Diagnose gleicht die Register der Wärmepumpe ab (Leistung und den Zähler „Umweltenergie“). Raumtemperaturen und die Beschreibung der Anlage gehen in den Export für eine KI. Geänderte Adressen aus der Diagnose: {count}.",
         "data": {
           "meter_energy": "Stromzähler der Wärmepumpe (Energie)",
           "meter_power": "Stromzähler der Wärmepumpe (Leistung)",
+          "room_sensors": "Raumtemperaturen",
+          "system_notes": "Beschreibung der Anlage",
           "reset": "Geänderte Adressen zurücksetzen"
         },
         "data_description": {
           "meter_energy": "Zählerstand in kWh, der nur steigt. Leer lassen, wenn es keinen gibt.",
-          "meter_power": "Aktuelle Leistung in W. Eine Stromklemme reicht für den Abgleich."
+          "meter_power": "Aktuelle Leistung in W. Eine Stromklemme reicht für den Abgleich.",
+          "room_sensors": "Temperaturfühler in den Räumen. Damit sieht eine KI, ob die Heizkurve tiefer darf, ohne dass es zu kalt wird.",
+          "system_notes": "Für die KI: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, Speicher, Kamin, Wünsche (etwa „Bad soll 23 °C haben“)."
         }
       }
     }
@@ -592,6 +661,9 @@
     },
     "write_blocked_software_unsupported": {
       "message": "Schreiben gesperrt: Dieser Softwarestand wird nicht unterstützt."
+    },
+    "not_loaded": {
+      "message": "Die Wärmepumpe ist nicht geladen."
     },
     "write_blocked_outdoor_implausible": {
       "message": "Schreiben gesperrt: Die Außentemperatur ist unplausibel, die Adressen passen vermutlich nicht."
@@ -618,6 +690,18 @@
         "abort": {
           "not_loaded": "Die Integration ist nicht geladen.",
           "yaml_active": "Das YAML-Package läuft noch. Erst die Datei entfernen und neu starten."
+        }
+      }
+    }
+  },
+  "services": {
+    "export_for_ai": {
+      "name": "Export für KI",
+      "description": "Alle Betriebsdaten, Einstellungen mit Bereichen und eine Anleitung als Text für eine KI, die Vorschläge zur Optimierung machen soll. Liefert `markdown` und die Rohdaten in `data`.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Wärmepumpe",
+          "description": "Nur nötig, wenn mehrere Wärmepumpen eingerichtet sind."
         }
       }
     }

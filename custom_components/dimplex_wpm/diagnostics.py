@@ -1,4 +1,4 @@
-"""Diagnose-Download: Rohwerte aller Datenpunkte, Änderungen, Auffälligkeiten und Mitschnitt."""
+"""Diagnose-Download: Rohwerte, Änderungen, Auffälligkeiten, Mitschnitt und Betriebsprotokoll."""
 
 from __future__ import annotations
 
@@ -50,4 +50,5 @@ async def async_get_config_entry_diagnostics(
         "registers": registers,
         "efficiency": entry.runtime_data.efficiency.ledger.as_dict(),
         "bit_recording": entry.runtime_data.recording.diagnostics(device),
+        "operation": entry.runtime_data.operation.log.as_dict(),
     }

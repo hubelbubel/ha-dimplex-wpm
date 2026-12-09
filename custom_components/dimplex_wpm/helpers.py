@@ -9,7 +9,7 @@ from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_TYPE
 from modbus_connection import ModbusSerialParams, ModbusTcpParams
 
 from .const import CONF_BAUDRATE, CONF_OVERRIDES, TYPE_RTU_OVER_TCP, TYPE_SERIAL
-from .wpm import POINTS_BY_KEY, Override
+from .wpm import POINTS_BY_KEY, Override, Point
 
 
 def create_modbus_params(data: Mapping[str, Any]) -> ModbusSerialParams | ModbusTcpParams:
@@ -44,3 +44,12 @@ def overrides_from_options(options: Mapping[str, Any]) -> dict[str, Override]:
         if address is not None or scale is not None:
             result[key] = Override(address=address, scale=scale)
     return result
+
+
+def platform_of(point: Point) -> str:
+    """Die Plattform, auf der ein Datenpunkt als Entität erscheint."""
+    if point.space == "coil":
+        return "binary_sensor"
+    if point.writable:
+        return "select" if point.kind == "enum" else "number"
+    return "sensor"

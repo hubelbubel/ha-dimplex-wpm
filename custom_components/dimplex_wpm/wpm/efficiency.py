@@ -16,8 +16,8 @@ Source = Literal["heat", "counter", "meter"]
 Electric = Literal["counter", "meter"]
 SOURCES: tuple[Source, ...] = ("heat", "counter", "meter")
 
-KEEP_DAYS = 31
-"""Tage im Speicher: heute und die 30 davor."""
+KEEP_DAYS = 60
+"""Tage im Speicher: heute und die 59 davor (Arbeitszahl 30 Tage und der Export)."""
 MAX_STEP_KWH = 100.0
 """Größere Sprünge zwischen zwei Lesungen sind kein Verbrauch (anderer Zähler, falscher Faktor)."""
 MIN_ELECTRIC_KWH: dict[Electric, float] = {"counter": 2.0, "meter": 0.5}

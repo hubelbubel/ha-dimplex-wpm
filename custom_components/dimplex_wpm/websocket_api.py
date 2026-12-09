@@ -17,6 +17,8 @@ from .const import (
     CONF_METER_ENERGY,
     CONF_METER_POWER,
     CONF_OVERRIDES,
+    CONF_ROOM_SENSORS,
+    CONF_SYSTEM_NOTES,
     CONF_UNIT_ID,
     DOMAIN,
     VERSION,
@@ -24,6 +26,8 @@ from .const import (
 from .coordinator import DimplexConfigEntry
 from .efficiency import POWER_TO_W, state_number
 from .entity import unique_id
+from .export import async_build_export, operation_summary
+from .helpers import platform_of
 from .migration import legacy_entries, yaml_active
 from .wpm import POINTS_BY_KEY, Override
 from .wpm.analysis import (
@@ -47,6 +51,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_compare,
         ws_set_override,
         ws_bits_reset,
+        ws_export,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -56,14 +61,6 @@ def _entry(hass: HomeAssistant, entry_id: str | None) -> DimplexConfigEntry | No
         if entry_id in (None, entry.entry_id) and entry.state is ConfigEntryState.LOADED:
             return entry
     return None
-
-
-def _platform(point: Any) -> str:
-    if point.space == "coil":
-        return "binary_sensor"
-    if point.writable:
-        return "select" if point.kind == "enum" else "number"
-    return "sensor"
 
 
 async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any]:
@@ -78,7 +75,7 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
         base = POINTS_BY_KEY[point.key]
         values[point.key] = device.value(point.key)
         raw[point.key] = device.raw(point.key)
-        platform = _platform(point)
+        platform = platform_of(point)
         prefix = f"component.{DOMAIN}.entity.{platform}.{point.key}"
         points.append(
             {
@@ -170,6 +167,9 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
         "yaml_active": yaml_active(hass),
         "legacy_count": len(legacy_entries(hass)),
         "bits": coordinator.recording.panel(device),
+        "operation": operation_summary(coordinator.operation.log),
+        "notes": bool(entry.options.get(CONF_SYSTEM_NOTES)),
+        "rooms": len(entry.options.get(CONF_ROOM_SENSORS) or []),
     }
 
 
@@ -360,3 +360,21 @@ async def ws_bits_reset(
         return
     await entry.runtime_data.recording.async_reset()
     connection.send_result(msg["id"], await _info(hass, entry))
+
+
+@websocket_api.websocket_command(
+    {probatio.Required("type"): "dimplex_wpm/export", probatio.Optional("entry_id"): str}
+)
+@websocket_api.async_response
+async def ws_export(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Der Export für eine KI als Markdown, mit Kennzahlen für das Panel."""
+    if (entry := _entry(hass, msg.get("entry_id"))) is None:
+        _error_not_loaded(connection, msg)
+        return
+    result = await async_build_export(hass, entry)
+    connection.send_result(
+        msg["id"],
+        {k: result[k] for k in ("markdown", "filename", "summary")},
+    )

@@ -70,6 +70,14 @@ export function cop(heatW, electricW) {
   return Math.round((heat / el) * 10) / 10;
 }
 
+/** Spreizung Vorlauf − Rücklauf in K oder `null`. */
+export function spread(v) {
+  const flow = v?.flow_temperature;
+  const ret = v?.return_temperature;
+  if (typeof flow !== "number" || typeof ret !== "number") return null;
+  return Math.round((flow - ret) * 10) / 10;
+}
+
 /** Werte je Schlüssel: live aus den Entitäten, sonst aus der letzten Lesung der Integration. */
 export function currentValues(points, states) {
   const out = {};
@@ -301,6 +309,48 @@ export function confirmText(name, from, to, unit = "") {
   const f = typeof from === "number" ? fmt(from, Number.isInteger(from) ? 0 : 1, unit) : from ?? "–";
   const t = typeof to === "number" ? fmt(to, Number.isInteger(to) ? 0 : 1, unit) : to;
   return `${name} von ${f} auf ${t} ändern?`;
+}
+
+/** Kurzer Tag für Tabellen: „Mi 9.12.“ */
+export function dayLabel(day) {
+  const d = new Date(`${day}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return String(day ?? "–");
+  const weekday = d.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "");
+  return `${weekday} ${d.getDate()}.${d.getMonth() + 1}.`;
+}
+
+/* ---------------------------------------------------------- Export für KI */
+
+/** Fragen, mit denen man den Export einer KI gibt. */
+export const AI_QUESTIONS = [
+  "Wie verbessere ich die Arbeitszahl, ohne dass es in den Räumen kälter wird?",
+  "Taktet die Wärmepumpe zu oft? Welche Hysterese schlägst du vor?",
+  "Ist die Heizkurve zu hoch? Wie weit kann ich Heizkurvenendpunkt oder Parallelverschiebung senken?",
+  "Wie stelle ich das Warmwasser sparsam ein (Soll, Hysterese, Maximum bei PV-Überschuss)?",
+  "Passt die Spreizung, oder läuft zu viel oder zu wenig Wasser durch die Heizung?",
+];
+
+/** Umfang des Exports, etwa „6.200 Wörter, 48 kB“. */
+export function exportSize(summary) {
+  if (!summary) return "–";
+  return `${fmt(summary.words, 0)} Wörter, ${fmt(summary.characters / 1000, 0)} kB`;
+}
+
+/** Was dem Export noch fehlt, damit die KI gute Vorschläge machen kann. */
+export function exportHints(summary, nowSec = Date.now() / 1000) {
+  if (!summary) return [];
+  const out = [];
+  if (!summary.notes) out.push("Beschreibe deine Anlage unter Konfigurieren (Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, Speicher, Kamin). Sonst muss die KI raten.");
+  if (!summary.rooms) out.push("Hinterlege unter Konfigurieren Raumtemperaturen. Erst damit sieht die KI, ob die Heizkurve tiefer darf, ohne dass es zu kalt wird.");
+  const days = summary.since ? (nowSec - summary.since) / 86400 : 0;
+  if (days < 3) out.push(`Das Protokoll läuft erst seit ${days < 1 ? "heute" : `${Math.floor(days)} Tagen`}. Für belastbare Vorschläge besser eine Woche sammeln.`);
+  return out;
+}
+
+/** Dateiname zum Herunterladen, ohne Zeichen, die Dateisysteme nicht mögen. */
+export function safeFilename(name) {
+  const clean = String(name || "waermepumpe.md").replace(/[^A-Za-z0-9._-]+/g, "-");
+  return clean.endsWith(".md") ? clean : `${clean}.md`;
 }
 
 /* ---------------------------------------------------------- Effizienz */
@@ -591,6 +641,16 @@ dialog.confirm h2 { font-size: 18px; font-weight: 400; line-height: 1.35; }
 .legend i.dot { border-radius: 50%; border: 1.5px solid var(--ink); background: var(--surface); }
 .legend i.bandkey { background: color-mix(in srgb, var(--c-ok) 22%, transparent); }
 
+pre.export { margin: 0; max-height: 55vh; overflow: auto; padding: 12px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent);
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.export + p { margin-top: 8px; }
+table.days th small { display: block; font-size: 11px; }
+table.days td { white-space: nowrap; }
+table.days th, table.days td { padding-left: 3px; padding-right: 3px; }
+table.days th:first-child, table.days td:first-child { padding-left: 0; }
+ul.questions { margin: 0 0 8px; padding-left: 20px; font-size: 14px; }
+ul.questions li { margin: 4px 0; }
+
 @media (max-width: 600px) {
   main { padding: 14px 10px 48px; }
   section { padding: 14px; }
@@ -598,7 +658,7 @@ dialog.confirm h2 { font-size: 18px; font-weight: 400; line-height: 1.35; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .facts dd { font-size: 17px; }
   .hide-narrow { display: none; }
-  .bar .tabs button { padding: 8px 8px 9px; font-size: 14px; }
+  .bar .tabs button { padding: 8px 6px 9px; font-size: 14px; }
   .set-value { font-size: 17px; }
   .only-narrow { display: block; }
   table.bits .bit { width: 7em; min-width: 7em; }
@@ -720,7 +780,7 @@ class DimplexWpmPanel extends HTMLElement {
     this._menu = document.createElement("ha-menu-button");
     this._tabs = {};
     const tabs = h("div", { class: "tabs", role: "tablist" });
-    for (const [id, label] of [["overview", "Übersicht"], ["settings", "Einstellungen"], ["efficiency", "Effizienz"], ["diagnose", "Diagnose"]]) {
+    for (const [id, label] of [["overview", "Übersicht"], ["settings", "Einstellungen"], ["efficiency", "Effizienz"], ["diagnose", "Diagnose"], ["ai", "KI"]]) {
       const b = h("button", { role: "tab", onclick: () => this._setTab(id) }, label);
       this._tabs[id] = b;
       tabs.append(b);
@@ -762,6 +822,7 @@ class DimplexWpmPanel extends HTMLElement {
     if (this._tab === "diagnose") this._renderDiagnose(main);
     else if (this._tab === "settings") this._renderSettings(main);
     else if (this._tab === "efficiency") this._renderEfficiency(main);
+    else if (this._tab === "ai") this._renderAi(main);
     else this._renderOverview(main);
   }
 
@@ -849,7 +910,7 @@ class DimplexWpmPanel extends HTMLElement {
       ...pipe("M160 150 L230 150", "var(--c-air)"),
       // Heizung
       box(500, 14, 250, 92),
-      t(625, 36, "Heizung", "cap"),
+      t(625, 36, spread(v) === null ? "Heizung" : `Heizung · Spreizung ${fmt(spread(v), 1)} K`, "cap"),
       t(560, 70, temp("flow_temperature"), "val"),
       t(560, 90, "Vorlauf", "cap"),
       t(690, 70, temp("return_temperature"), "val"),
@@ -912,6 +973,7 @@ class DimplexWpmPanel extends HTMLElement {
       t(250, 142, this._stateName("status"), "cap"),
       box(10, 178, 320, 84),
       t(26, 200, "Heizung", "cap", "start"),
+      spread(v) === null ? null : t(314, 200, `Spreizung ${fmt(spread(v), 1)} K`, "cap", "end"),
       t(26, 236, temp("flow_temperature"), "val", "start"),
       t(26, 254, "Vorlauf", "cap", "start"),
       t(314, 236, temp("return_temperature"), "val", "end"),
@@ -946,6 +1008,9 @@ class DimplexWpmPanel extends HTMLElement {
       ? (c < 1 || c > 7 ? "unplausibel, siehe Diagnose" : measured ? "Wärme (WPM) ÷ gemessener Strom" : "Wärme ÷ Strom, beides vom WPM geschätzt")
       : v.compressor_1 ? "erst nach 10 min Lauf" : "nur bei laufendem Verdichter";
     const heatTotal = (v.heat_energy_heating ?? 0) + (v.heat_energy_hot_water ?? 0);
+    const op = this._info.operation ?? {};
+    const today = (op.days ?? []).find((d) => d.day === op.today);
+    const yesterday = (op.days ?? []).filter((d) => d.day < op.today).slice(-1)[0];
     return h(
       "section",
       {},
@@ -956,6 +1021,13 @@ class DimplexWpmPanel extends HTMLElement {
         fact("Sperre", this._stateName("lock")),
         fact("Störung", this._stateName("fault")),
         fact("Leistungszahl jetzt", c === null ? "–" : fmt(c, 1), copNote),
+        fact("Spreizung", fmt(spread(v), 1, "K"),
+          today?.spread_heating != null ? `Vorlauf − Rücklauf, heute im Heizbetrieb Ø ${fmt(today.spread_heating, 1)} K` : "Vorlauf − Rücklauf"),
+        fact("Starts heute", today ? String(today.starts) : "–",
+          [today?.minutes_per_start != null ? `Ø ${fmt(today.minutes_per_start, 0)} min je Lauf` : null,
+            yesterday ? `gestern ${yesterday.starts}` : null].filter(Boolean).join(" · ") || null),
+        fact("Letzter Lauf", op.last_run ? fmt(op.last_run.minutes, 0, "min") : "–",
+          op.running_minutes != null ? `läuft gerade seit ${fmt(op.running_minutes, 0)} min` : op.last_pause != null ? `Pause davor ${fmt(op.last_pause, 0)} min` : null),
         fact("Wärmemenge Heizen", fmt(v.heat_energy_heating, 0, "kWh")),
         fact("Wärmemenge Warmwasser", fmt(v.heat_energy_hot_water, 0, "kWh")),
         fact("Stromverbrauch gesamt", fmt(v.environmental_energy, 0, "kWh"),
@@ -1127,7 +1199,7 @@ class DimplexWpmPanel extends HTMLElement {
     const useMeter = Boolean(this._info.meter?.energy);
     const periods = [["Heute", 1], ["7 Tage", 7], ["30 Tage", 30]].map(([label, n]) => [label, periodSum(e.rows, n, Date.now(), useMeter)]);
     const counterUnverified = !useMeter && this._byKey.environmental_energy && !this._byKey.environmental_energy.verified;
-    main.append(
+    main.append(...[
       h("section", {}, h("h2", {}, "Arbeitszahl"),
         e.rows.length
           ? h("dl", { class: "facts" }, periods.flatMap(([label, s]) => [
@@ -1145,8 +1217,32 @@ class DimplexWpmPanel extends HTMLElement {
           fact("Starts heute", String(e.run.today.starts), `gestern ${e.run.yesterday.starts}`),
           fact("Laufzeit heute", fmt(e.run.today.hours, 1, "h"), `gestern ${fmt(e.run.yesterday.hours, 1)} h`),
           fact("Je Start", e.run.today.starts ? fmt((e.run.today.hours * 60) / e.run.today.starts, 0, "min") : "–", "mehr als 3 Starts je Stunde gilt als Takten"))),
+      this._operationSection(),
       h("section", {}, h("h2", {}, "Temperaturen, letzte 24 Stunden"), this._lineChart(e.series, e.compressor, e.from, e.to))
-    );
+    ].filter(Boolean));
+  }
+
+  /** Tageswerte aus dem Betriebsprotokoll der Integration (Starts, Laufzeit, Spreizung). */
+  _operationSection() {
+    const op = this._info.operation;
+    const days = (op?.days ?? []).slice().reverse();
+    if (!days.length) {
+      return h("section", {}, h("h2", {}, "Betrieb je Tag"),
+        h("p", { class: "muted" }, "Die Integration führt ab diesem Update ein Betriebsprotokoll. Die ersten Werte erscheinen nach ein paar Minuten."));
+    }
+    const head = [["Tag"], ["Außen", "°C"], ["Starts"], ["Lauf", "h"], ["je Start", "min"], ["Spreizung", "K"], ["Abtauen"]];
+    return h("section", {}, h("h2", {}, "Betrieb je Tag"),
+      h("div", { class: "table-wrap" }, h("table", { class: "days" },
+        h("thead", {}, h("tr", {}, head.map(([x, unit], i) => h("th", { class: i ? "num" : "" }, x, unit ? h("small", {}, unit) : null)))),
+        h("tbody", {}, days.map((d) => h("tr", {},
+          h("td", {}, dayLabel(d.day)),
+          h("td", { class: "num" }, fmt(d.outdoor, 1)),
+          h("td", { class: "num" }, String(d.starts)),
+          h("td", { class: "num" }, fmt(d.run_hours, 1)),
+          h("td", { class: "num" }, fmt(d.minutes_per_start, 0)),
+          h("td", { class: "num" }, fmt(d.spread_heating, 1)),
+          h("td", { class: "num" }, String(d.defrosts))))))),
+      h("p", { class: "muted small-text" }, "Aus dem Betriebsprotokoll der Integration: Starts und Laufzeit aus dem Bit „Verdichter 1“, Spreizung im Heizbetrieb ab 5 Minuten Lauf und ohne Abtauen. Alles davon steht auch im Export für KI."));
   }
 
   async _loadEfficiency() {
@@ -1316,6 +1412,98 @@ class DimplexWpmPanel extends HTMLElement {
     }
     return h("section", {}, h("h2", {}, "Abgleich mit dem Stromzähler"), out,
       h("p", { class: "muted small-text" }, "Eine Stromklemme misst nicht ganz genau; bis etwa 15 % (Tageswerte) bzw. 35 % (Leistung) Abweichung gelten als passend."));
+  }
+
+  /* ---------------------------------------------------------- KI */
+
+  _renderAi(main) {
+    const x = this._export;
+    if ((!x || Date.now() - x.at > 5 * 60000) && !this._exportBusy) this._loadExport();
+    const summary = x?.result?.summary;
+    const fact = (label, value, small) => h("div", {}, h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
+    const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+    const busy = !x?.result;
+    main.append(
+      h("section", {}, h("h2", {}, "Export für KI"),
+        h("p", { class: "intro" },
+          "Ein Text mit allem, was eine KI für Vorschläge zur Optimierung braucht: deine Anlage, alle Einstellungen mit ihren Grenzen, ",
+          "Tages- und Stundenwerte, jeder Verdichterlauf, Arbeitszahl, Spreizung, Abtauen, Änderungen an den Einstellungen und eine Anleitung für die KI. ",
+          "Kopieren oder teilen und in ChatGPT, Claude, Gemini oder eine andere KI einfügen."),
+        summary
+          ? h("dl", { class: "facts" },
+              fact("Protokoll seit", summary.since ? new Date(summary.since * 1000).toLocaleDateString("de-DE") : "–", `${fmt(summary.hours, 0)} ${summary.hours === 1 ? "Stunde" : "Stunden"} mit Werten`),
+              fact("Verdichterläufe", String(summary.cycles), `${summary.changes} Änderungen an Einstellungen`),
+              fact("Umfang", exportSize(summary), "einfügen oder als Datei anhängen"))
+          : h("p", { class: "muted" }, x?.error ? `Der Export ging nicht: ${x.error}` : "Der Export wird erstellt …"),
+        h("div", { class: "row" },
+          h("button", { class: "solid", disabled: busy, onclick: () => this._copyExport() }, "Kopieren"),
+          canShare ? h("button", { class: "plain", disabled: busy, onclick: () => this._shareExport() }, "Teilen") : null,
+          h("button", { class: "plain", disabled: busy, onclick: () => this._downloadExport() }, "Herunterladen"),
+          h("button", { class: "plain", disabled: this._exportBusy, onclick: () => { this._export = null; this._exportFlash = null; this._render(); } }, "Neu erstellen")),
+        this._exportFlash ? h("p", { class: "note info", role: "status" }, this._exportFlash) : null,
+        exportHints(summary).map((t) => h("p", { class: "note info" }, t))),
+      h("section", {}, h("h2", {}, "Gute Fragen dazu"),
+        h("ul", { class: "questions" }, AI_QUESTIONS.map((q) => h("li", {}, q))),
+        h("p", { class: "muted small-text" }, "Die KI sieht nur diese Daten. Prüfe jeden Vorschlag, bevor du ihn übernimmst, und ändere eine Sache nach der anderen. Die Grenzen im Reiter Einstellungen gelten auch für ihre Vorschläge.")),
+      h("section", {}, h("h2", {}, "Vorschau"),
+        x?.result ? h("pre", { class: "export", tabindex: "0" }, x.result.markdown) : h("p", { class: "muted" }, "…"),
+        h("p", { class: "muted small-text" }, "Dasselbe liefert die Aktion „dimplex_wpm.export_for_ai“ für Automationen, etwa um den Text regelmäßig an eine KI zu schicken.")));
+  }
+
+  async _loadExport() {
+    this._exportBusy = true;
+    try {
+      const result = await this._hass.callWS({ type: `${DOMAIN}/export` });
+      this._export = { at: Date.now(), result };
+    } catch (err) {
+      this._export = { at: Date.now(), error: errorText(err) };
+    }
+    this._exportBusy = false;
+    this._render();
+  }
+
+  async _copyExport() {
+    const text = this._export?.result?.markdown;
+    if (!text) return;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // Ohne HTTPS gibt es keine Zwischenablage-API: über ein verstecktes Textfeld kopieren.
+      const area = h("textarea", { readonly: "", style: "position:fixed;top:0;left:0;opacity:0" });
+      area.value = text;
+      this.shadowRoot.append(area);
+      area.select();
+      try { ok = document.execCommand("copy"); } catch { ok = false; }
+      area.remove();
+    }
+    this._exportFlash = ok ? "Kopiert. Jetzt in der KI einfügen und eine Frage dazuschreiben." : "Kopieren ging nicht. „Herunterladen“ oder den Text in der Vorschau markieren.";
+    this._render();
+  }
+
+  async _shareExport() {
+    const r = this._export?.result;
+    if (!r) return;
+    const name = safeFilename(r.filename);
+    try {
+      const file = typeof File === "function" ? new File([r.markdown], name, { type: "text/markdown" }) : null;
+      if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Wärmepumpe" });
+      else await navigator.share({ title: "Wärmepumpe", text: r.markdown });
+    } catch (err) {
+      if (err?.name !== "AbortError") { this._exportFlash = `Teilen ging nicht: ${errorText(err)}`; this._render(); }
+    }
+  }
+
+  _downloadExport() {
+    const r = this._export?.result;
+    if (!r) return;
+    const url = URL.createObjectURL(new Blob([r.markdown], { type: "text/markdown;charset=utf-8" }));
+    const a = h("a", { href: url, download: safeFilename(r.filename) });
+    this.shadowRoot.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   /* ---------------------------------------------------------- Diagnose */

@@ -1,0 +1,7 @@
+export_for_ai:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: dimplex_wpm
