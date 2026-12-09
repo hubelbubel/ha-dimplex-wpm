@@ -11,6 +11,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
@@ -26,6 +27,7 @@ from .const import (
     VERSION,
 )
 from .coordinator import DimplexConfigEntry, DimplexCoordinator
+from .efficiency import STORAGE_VERSION, storage_key
 from .helpers import create_modbus_params, overrides_from_options
 from .migration import async_check_issues
 from .websocket_api import async_register
@@ -60,6 +62,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
         )
     device = WpmDevice(unit, overrides)
     coordinator = DimplexCoordinator(hass, entry, device)
+    await coordinator.efficiency.async_load()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
@@ -95,6 +98,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
         async_check_issues(hass, entry)
 
     entry.async_on_unload(async_at_started(hass, _check))
+    entry.async_on_unload(coordinator.efficiency.async_save)
     return True
 
 
@@ -105,3 +109,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> 
     ]:
         frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> None:
+    """Die gemerkten Tageswerte der Arbeitszahl löschen."""
+    await Store(hass, STORAGE_VERSION, storage_key(entry.entry_id)).async_remove()

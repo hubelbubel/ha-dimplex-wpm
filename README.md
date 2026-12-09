@@ -11,7 +11,7 @@ Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modb
 
 - **Einrichtung per UI:** Modbus TCP (Wandler übersetzt, Waveshare „Modbus TCP to RTU“), RTU über TCP (Wandler reicht durch) oder ein RS485-Adapter direkt am HA-Rechner. Beim Speichern liest die Integration Softwarestand und Außentemperatur.
 - **Gemeinsame Modbus-Verbindung von Home Assistant** (seit 2026.9): Andere Integrationen mit gleichen Verbindungsdaten teilen sich die Verbindung, statt sich zu stören.
-- **Entitäten:** Temperaturen, Leistung, Wärmemengen, Laufzeiten, Status, Sperre, Störung, Ein- und Ausgänge. Einstellungen als `number` und `select`.
+- **Entitäten:** Temperaturen, Leistung, Wärmemengen, Laufzeiten, Status, Sperre, Störung, Ein- und Ausgänge, Leistungszahl und Arbeitszahlen. Einstellungen als `number` und `select`.
 - **Panel „Wärmepumpe“** mit vier Reitern:
   - **Übersicht:** Anlagenbild (Außenluft → Wärmepumpe → Heizung, Warmwasser, Kamin-Speicher), Kennwerte und Erklärung der aktuellen Sperre.
   - **Einstellungen:** alle einstellbaren Werte mit Bereich und Erklärung, Änderung erst nach Rückfrage, die letzten Änderungen aus dem Logbuch.
@@ -83,6 +83,22 @@ Unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurie
 | Register 377 gegen gemessene Leistung | Verdichter läuft, Zähler über 300 W | Faktor 1, 10 oder 100, der am nächsten liegt; bis 35 % Abweichung gilt er als passend. Passt ein anderer als der eingestellte, schlägt die Diagnose ihn zum Übernehmen vor |
 | Register 334–336 gegen Stromzähler | mindestens 3 Tage mit je 2 kWh | Median des Verhältnisses zwischen 85 und 115 %: misst den Stromverbrauch, sonst etwas anderes |
 
+### Leistungszahl und Arbeitszahl
+
+Fünf gerechnete Sensoren ohne Einheit. Ist ein eigener Stromzähler hinterlegt, rechnen sie mit ihm: Er misst den ganzen Anschluss auf Wh genau, das Register zählt nur ganze kWh.
+
+| Sensor | Rechnung | Strom aus | Wert nur, wenn |
+|---|---|---|---|
+| Leistungszahl aktuell | Heizleistung (375) ÷ elektrische Leistung | Stromzähler (Leistung), sonst Register 377 | Verdichter läuft, kein Abtauen, über 100 W |
+| Arbeitszahl heute | Wärme ÷ Strom seit Mitternacht | Stromzähler (Energie), sonst Register 334–336 | Strom ab 0,5 kWh (Stromzähler) bzw. 2 kWh (Register) |
+| Arbeitszahl 7 Tage | ebenso, heute und die 6 Tage davor | wie heute | wie heute |
+| Arbeitszahl 30 Tage | ebenso, heute und die 29 Tage davor | wie heute | wie heute |
+| Arbeitszahl gesamt | Wärmemenge Heizen + Warmwasser ÷ Register 334–336 seit Einbau | immer Register 334–336 | Strom ab 2 kWh |
+
+Wärme ist „Wärmemenge Heizen“ + „Wärmemenge Warmwasser“. Für heute, 7 und 30 Tage merkt sich die Integration je Tag, um wie viel die Zähler gestiegen sind, und speichert das (überlebt Neustarts). Die Zeiträume füllen sich ab dem Update; das Attribut „Tage“ zeigt, wie viele Tage drin sind. Ein Tag, an dem der Stromzähler erst im Lauf des Tages dazukam oder getauscht wurde, zählt nur für die Rechnung mit Register 334–336. Setzt sich der Stromzähler auf 0 zurück, zählt er ab da weiter; Sprünge über 100 kWh zwischen zwei Lesungen zählen nicht.
+
+Attribute: Strom aus (`meter` / `counter`), Wärme und Strom in kWh, Tage, Seit.
+
 ## Registeranalyse
 
 Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
@@ -125,6 +141,7 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 
 - Die Integration ist noch nicht an der echten Anlage gelaufen; Tests und Sandkasten nutzen einen simulierten WPM mit den Werten der Anlage.
 - Die Eindeutige ID hängt am Konfigurationseintrag, weil der WPM über Modbus keine Seriennummer liefert.
+- Die Leistungszahl hängt an der Heizleistung (Register 375, Faktor ungeprüft).
 - Heizleistung und die Ausgänge M13/M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle). Bei Software M3.11 zeigt das Display Ausgänge, für die es kein dokumentiertes Bit gibt: 4-Wege-Ventil, Düsenringheizung, Mischer Regenerativ M27, Mischer M22, Zirkulationspumpe M24, Tauchheizkörper E10.1.
 - 2./3. Heizkreis, Schwimmbad, Lüftung, Solar und passive Kühlung sind nicht dabei.
 - Software H wird nicht unterstützt.
@@ -159,4 +176,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0b3, 50 pytest- und 14 node-Tests, mypy strict.
+Version 0.2.0b4, 60 pytest- und 14 node-Tests, mypy strict.

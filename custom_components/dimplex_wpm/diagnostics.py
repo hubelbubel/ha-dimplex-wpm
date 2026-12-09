@@ -38,4 +38,5 @@ async def async_get_config_entry_diagnostics(
             f.as_dict() for f in findings(device.points, values, raw, software=device.software)
         ],
         "registers": registers,
+        "efficiency": entry.runtime_data.efficiency.ledger.as_dict(),
     }

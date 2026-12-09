@@ -13,7 +13,12 @@
       "electrical_power": { "default": "mdi:flash" },
       "heat_energy_heating": { "default": "mdi:radiator" },
       "heat_energy_hot_water": { "default": "mdi:water-boiler" },
-      "environmental_energy": { "default": "mdi:leaf" }
+      "environmental_energy": { "default": "mdi:leaf" },
+      "coefficient_of_performance": { "default": "mdi:gauge" },
+      "performance_factor_today": { "default": "mdi:chart-bell-curve-cumulative" },
+      "performance_factor_7_days": { "default": "mdi:chart-bell-curve-cumulative" },
+      "performance_factor_30_days": { "default": "mdi:chart-bell-curve-cumulative" },
+      "performance_factor_total": { "default": "mdi:chart-bell-curve-cumulative" }
     },
     "binary_sensor": {
       "compressor_1": { "default": "mdi:heat-pump-outline" },

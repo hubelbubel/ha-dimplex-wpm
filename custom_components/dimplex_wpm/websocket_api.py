@@ -22,6 +22,7 @@ from .const import (
     VERSION,
 )
 from .coordinator import DimplexConfigEntry
+from .efficiency import POWER_TO_W, state_number
 from .entity import unique_id
 from .migration import legacy_entries, yaml_active
 from .wpm import POINTS_BY_KEY, Override
@@ -109,7 +110,7 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
     snapshot = coordinator.data
     meter_energy = entry.options.get(CONF_METER_ENERGY)
     meter_power = entry.options.get(CONF_METER_POWER)
-    meter_w = _state_number(hass, meter_power)
+    meter_w = state_number(hass, meter_power, POWER_TO_W)
     electrical = device.point("electrical_power")
     raw_377 = device.raw("electrical_power")
     check = meter_power_check(
@@ -149,15 +150,6 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
         "yaml_active": yaml_active(hass),
         "legacy_count": len(legacy_entries(hass)),
     }
-
-
-def _state_number(hass: HomeAssistant, entity_id: str | None) -> float | None:
-    """Zahlenwert einer Entität oder ``None``."""
-    state = hass.states.get(entity_id) if entity_id else None
-    try:
-        return float(state.state) if state is not None else None
-    except ValueError:
-        return None
 
 
 def _error_not_loaded(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:

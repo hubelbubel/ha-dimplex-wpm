@@ -20,10 +20,12 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import DimplexConfigEntry, DimplexCoordinator
-from .entity import DimplexEntity
+from .entity import DimplexEntity, device_info, unique_id
 from .wpm import Point
+from .wpm.efficiency import MIN_ELECTRIC_KWH, ratio
 
 PARALLEL_UPDATES = 0
 
@@ -47,6 +49,20 @@ async def async_setup_entry(
         )
         for p in sensor_points(coordinator)
     )
+    async_add_entities(
+        [
+            CoefficientOfPerformanceSensor(coordinator),
+            *(PerformanceFactorSensor(coordinator, key, days) for key, days in PERIODS.items()),
+            TotalPerformanceFactorSensor(coordinator),
+        ]
+    )
+
+
+PERIODS = {
+    "performance_factor_today": 1,
+    "performance_factor_7_days": 7,
+    "performance_factor_30_days": 30,
+}
 
 
 class DimplexSensor(DimplexEntity, SensorEntity):
@@ -116,3 +132,78 @@ class DimplexTotalSensor(DimplexEntity, RestoreSensor):
         value = self.device_value
         if value is not None:
             self._attr_native_value = value
+
+
+class EfficiencySensor(CoordinatorEntity[DimplexCoordinator], SensorEntity):
+    """Gerechnete Kennzahl ohne eigenes Register (Leistungszahl, Arbeitszahl)."""
+
+    _attr_has_entity_name = True
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, coordinator: DimplexCoordinator, key: str) -> None:
+        super().__init__(coordinator)
+        self._attr_translation_key = key
+        self._attr_unique_id = unique_id(coordinator, key)
+        self._attr_device_info = device_info(coordinator)
+        self._update()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._update()
+        super()._handle_coordinator_update()
+
+    def _update(self) -> None:
+        raise NotImplementedError
+
+
+class CoefficientOfPerformanceSensor(EfficiencySensor):
+    """Heizleistung ÷ elektrische Leistung, solange der Verdichter läuft."""
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, "coefficient_of_performance")
+
+    def _update(self) -> None:
+        tracker = self.coordinator.efficiency
+        self._attr_native_value, source = tracker.current(self.coordinator.device)
+        self._attr_extra_state_attributes = {"source": source}
+
+
+class PerformanceFactorSensor(EfficiencySensor):
+    """Wärme ÷ Strom über die letzten Tage (heute, 7, 30)."""
+
+    def __init__(self, coordinator: DimplexCoordinator, key: str, days: int) -> None:
+        self._days = days
+        super().__init__(coordinator, key)
+
+    def _update(self) -> None:
+        period = self.coordinator.efficiency.period(self._days)
+        self._attr_native_value = period.ratio()
+        self._attr_extra_state_attributes = {
+            "source": period.source,
+            "heat_energy": period.heat,
+            "electrical_energy": period.electric,
+            "days": period.days,
+            "since": period.since.isoformat() if period.since else None,
+        }
+
+
+class TotalPerformanceFactorSensor(EfficiencySensor):
+    """Wärme ÷ Stromverbrauch seit Einbau, beides aus den Zählern des WPM."""
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, "performance_factor_total")
+
+    def _update(self) -> None:
+        device = self.coordinator.device
+        heating = device.value("heat_energy_heating")
+        hot_water = device.value("heat_energy_hot_water")
+        heat = heating + hot_water if heating is not None and hot_water is not None else None
+        electric = device.value("environmental_energy")
+        if heat is not None and electric is not None:
+            self._attr_native_value = ratio(heat, electric, MIN_ELECTRIC_KWH["counter"])
+            self._attr_extra_state_attributes = {
+                "source": "counter",
+                "heat_energy": heat,
+                "electrical_energy": electric,
+            }

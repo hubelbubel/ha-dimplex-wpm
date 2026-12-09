@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.2.0b4 – 09.12.2026
+
+- Neue Sensoren: Leistungszahl aktuell, Arbeitszahl heute, 7 Tage, 30 Tage und gesamt.
+- Mit eigenem Stromzähler rechnen Leistungszahl und Arbeitszahl heute/7/30 Tage mit gemessenem Strom, sonst mit Register 377 bzw. 334–336. Arbeitszahl gesamt nutzt immer Register 334–336 seit Einbau.
+- Die Tageswerte speichert die Integration selbst; 7 und 30 Tage füllen sich ab dem Update.
+- Die Diagnose-Datei enthält die gemerkten Tageswerte.
+
 ## 0.2.0b3 – 08.12.2026
 
 - An der Anlage bestätigt und übernommen: Der Kamin-Speicher (R13) liegt auf Register 25. Eine dafür gespeicherte Adressänderung fällt beim Update weg.

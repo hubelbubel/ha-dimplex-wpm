@@ -32,7 +32,7 @@
              ?leer=1 (noch keine Statistik und kein Verlauf)  ?zaehler=1|faktor (eigener Stromzähler, Faktor passt / passt nicht)
 -->
 <script type="module">
-  const VERSION = "0.2.0b3";
+  const VERSION = "0.2.0b4";
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "dark") document.body.className = "dark";
   const data = await (await fetch("./preview-data.json")).json();

@@ -201,6 +201,114 @@
       "environmental_energy": {
         "name": "Stromverbrauch"
       },
+      "coefficient_of_performance": {
+        "name": "Leistungszahl aktuell",
+        "state_attributes": {
+          "source": {
+            "name": "Strom aus",
+            "state": {
+              "meter": "Eigener Stromzähler",
+              "counter": "Wärmepumpe (Register)"
+            }
+          }
+        }
+      },
+      "performance_factor_today": {
+        "name": "Arbeitszahl heute",
+        "state_attributes": {
+          "source": {
+            "name": "Strom aus",
+            "state": {
+              "meter": "Eigener Stromzähler",
+              "counter": "Wärmepumpe (Register)"
+            }
+          },
+          "heat_energy": {
+            "name": "Wärme (kWh)"
+          },
+          "electrical_energy": {
+            "name": "Strom (kWh)"
+          },
+          "days": {
+            "name": "Tage"
+          },
+          "since": {
+            "name": "Seit"
+          }
+        }
+      },
+      "performance_factor_7_days": {
+        "name": "Arbeitszahl 7 Tage",
+        "state_attributes": {
+          "source": {
+            "name": "Strom aus",
+            "state": {
+              "meter": "Eigener Stromzähler",
+              "counter": "Wärmepumpe (Register)"
+            }
+          },
+          "heat_energy": {
+            "name": "Wärme (kWh)"
+          },
+          "electrical_energy": {
+            "name": "Strom (kWh)"
+          },
+          "days": {
+            "name": "Tage"
+          },
+          "since": {
+            "name": "Seit"
+          }
+        }
+      },
+      "performance_factor_30_days": {
+        "name": "Arbeitszahl 30 Tage",
+        "state_attributes": {
+          "source": {
+            "name": "Strom aus",
+            "state": {
+              "meter": "Eigener Stromzähler",
+              "counter": "Wärmepumpe (Register)"
+            }
+          },
+          "heat_energy": {
+            "name": "Wärme (kWh)"
+          },
+          "electrical_energy": {
+            "name": "Strom (kWh)"
+          },
+          "days": {
+            "name": "Tage"
+          },
+          "since": {
+            "name": "Seit"
+          }
+        }
+      },
+      "performance_factor_total": {
+        "name": "Arbeitszahl gesamt",
+        "state_attributes": {
+          "source": {
+            "name": "Strom aus",
+            "state": {
+              "meter": "Eigener Stromzähler",
+              "counter": "Wärmepumpe (Register)"
+            }
+          },
+          "heat_energy": {
+            "name": "Wärme (kWh)"
+          },
+          "electrical_energy": {
+            "name": "Strom (kWh)"
+          },
+          "days": {
+            "name": "Tage"
+          },
+          "since": {
+            "name": "Seit"
+          }
+        }
+      },
       "status": {
         "name": "Status",
         "state": {

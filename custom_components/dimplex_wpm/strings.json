@@ -201,6 +201,114 @@
       "environmental_energy": {
         "name": "Electrical energy"
       },
+      "coefficient_of_performance": {
+        "name": "Coefficient of performance",
+        "state_attributes": {
+          "source": {
+            "name": "Electricity from",
+            "state": {
+              "meter": "Own meter",
+              "counter": "Heat pump (registers)"
+            }
+          }
+        }
+      },
+      "performance_factor_today": {
+        "name": "Performance factor today",
+        "state_attributes": {
+          "source": {
+            "name": "Electricity from",
+            "state": {
+              "meter": "Own meter",
+              "counter": "Heat pump (registers)"
+            }
+          },
+          "heat_energy": {
+            "name": "Heat (kWh)"
+          },
+          "electrical_energy": {
+            "name": "Electricity (kWh)"
+          },
+          "days": {
+            "name": "Days"
+          },
+          "since": {
+            "name": "Since"
+          }
+        }
+      },
+      "performance_factor_7_days": {
+        "name": "Performance factor 7 days",
+        "state_attributes": {
+          "source": {
+            "name": "Electricity from",
+            "state": {
+              "meter": "Own meter",
+              "counter": "Heat pump (registers)"
+            }
+          },
+          "heat_energy": {
+            "name": "Heat (kWh)"
+          },
+          "electrical_energy": {
+            "name": "Electricity (kWh)"
+          },
+          "days": {
+            "name": "Days"
+          },
+          "since": {
+            "name": "Since"
+          }
+        }
+      },
+      "performance_factor_30_days": {
+        "name": "Performance factor 30 days",
+        "state_attributes": {
+          "source": {
+            "name": "Electricity from",
+            "state": {
+              "meter": "Own meter",
+              "counter": "Heat pump (registers)"
+            }
+          },
+          "heat_energy": {
+            "name": "Heat (kWh)"
+          },
+          "electrical_energy": {
+            "name": "Electricity (kWh)"
+          },
+          "days": {
+            "name": "Days"
+          },
+          "since": {
+            "name": "Since"
+          }
+        }
+      },
+      "performance_factor_total": {
+        "name": "Performance factor total",
+        "state_attributes": {
+          "source": {
+            "name": "Electricity from",
+            "state": {
+              "meter": "Own meter",
+              "counter": "Heat pump (registers)"
+            }
+          },
+          "heat_energy": {
+            "name": "Heat (kWh)"
+          },
+          "electrical_energy": {
+            "name": "Electricity (kWh)"
+          },
+          "days": {
+            "name": "Days"
+          },
+          "since": {
+            "name": "Since"
+          }
+        }
+      },
       "status": {
         "name": "Status",
         "state": {

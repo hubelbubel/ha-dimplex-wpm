@@ -43,6 +43,28 @@ SENSORS = {
     "environmental_energy": ("Stromverbrauch", "Electrical energy"),
 }
 
+# Leistungszahl und Arbeitszahlen (gerechnet, kein Register)
+EFFICIENCY = {
+    "coefficient_of_performance": ("Leistungszahl aktuell", "Coefficient of performance"),
+    "performance_factor_today": ("Arbeitszahl heute", "Performance factor today"),
+    "performance_factor_7_days": ("Arbeitszahl 7 Tage", "Performance factor 7 days"),
+    "performance_factor_30_days": ("Arbeitszahl 30 Tage", "Performance factor 30 days"),
+    "performance_factor_total": ("Arbeitszahl gesamt", "Performance factor total"),
+}
+EFFICIENCY_ATTRIBUTES = {
+    "heat_energy": ("Wärme (kWh)", "Heat (kWh)"),
+    "electrical_energy": ("Strom (kWh)", "Electricity (kWh)"),
+    "days": ("Tage", "Days"),
+    "since": ("Seit", "Since"),
+}
+EFFICIENCY_SOURCE = (
+    ("Strom aus", "Electricity from"),
+    {
+        "meter": ("Eigener Stromzähler", "Own meter"),
+        "counter": ("Wärmepumpe (Register)", "Heat pump (registers)"),
+    },
+)
+
 ENUMS = {
     "status": (
         ("Status", "Status"),
@@ -397,6 +419,16 @@ def build(lang: int) -> dict:
         "number": {k: {"name": v[lang]} for k, v in NUMBERS.items()},
         "select": {},
     }
+    for key, name in EFFICIENCY.items():
+        attributes: dict = {
+            "source": {
+                "name": EFFICIENCY_SOURCE[0][lang],
+                "state": {k: v[lang] for k, v in EFFICIENCY_SOURCE[1].items()},
+            }
+        }
+        if key != "coefficient_of_performance":
+            attributes.update({k: {"name": v[lang]} for k, v in EFFICIENCY_ATTRIBUTES.items()})
+        entity["sensor"][key] = {"name": name[lang], "state_attributes": attributes}
     for key, (name, states) in ENUMS.items():
         entity["sensor"][key] = {"name": name[lang], "state": {s: t[lang] for s, t in states.items()}}
     for key, (name, states) in SELECTS.items():
