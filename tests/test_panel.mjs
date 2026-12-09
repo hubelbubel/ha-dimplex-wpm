@@ -149,3 +149,13 @@ test("Leistungszahl-Hinweis nennt die Quelle", () => {
   assert.match(findingText({ code: "cop_implausible", data: { cop: 0.7, measured: true } }), /dein Stromzähler/);
   assert.match(findingText({ code: "cop_implausible", data: { cop: 0.7, measured: false } }), /oder der elektrischen Leistung/);
 });
+
+test("Fehlertext auch bei abgerissener Verbindung lesbar", () => {
+  const { errorText } = panel;
+  assert.equal(errorText({ code: "not_found", message: "Integration nicht eingerichtet" }), "Integration nicht eingerichtet");
+  assert.equal(errorText({ type: "result", success: false, error: { code: 3, message: "Connection lost" } }), "Verbindung zu Home Assistant unterbrochen");
+  assert.equal(errorText({ code: "unknown_error" }), "unknown_error");
+  assert.equal(errorText("kaputt"), "kaputt");
+  assert.equal(errorText(new Error("weg")), "weg");
+  assert.notEqual(errorText({ foo: 1 }), "[object Object]");
+});

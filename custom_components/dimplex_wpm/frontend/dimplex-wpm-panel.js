@@ -7,8 +7,27 @@
 
 const DOMAIN = "dimplex_wpm";
 const REFRESH_MS = 30000;
+const RETRY_MS = [1000, 2000, 5000, 10000];
 
 /* ------------------------------------------------------------ Reine Funktionen */
+
+/**
+ * Fehlertext aus einer Antwort von `hass.callWS`. Home Assistant liefert
+ * `{code, message}`, bei abgerissener Verbindung `{error: {code: 3, message}}`.
+ */
+export function errorText(err) {
+  if (err === null || err === undefined) return "unbekannter Fehler";
+  if (typeof err === "string") return err;
+  const inner = err.error && typeof err.error === "object" ? err.error : err;
+  if (inner.code === 3 || inner.code === "connection_lost") return "Verbindung zu Home Assistant unterbrochen";
+  if (typeof inner.message === "string" && inner.message) return inner.message;
+  if (typeof inner.code === "string" && inner.code) return inner.code;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return String(err);
+  }
+}
 
 /** Zahl deutsch formatiert, `null` als Gedankenstrich. */
 /** Ein Bit als „an“ oder „aus“. */
@@ -555,7 +574,12 @@ class DimplexWpmPanel extends HTMLElement {
     this.toggleAttribute("dark", Boolean(hass?.themes?.darkMode));
     if (!this._built) this._build();
     if (this._menu) this._menu.hass = hass;
-    if (first) this._load();
+    if (first) {
+      this._load();
+      hass.connection?.addEventListener?.("ready", () => this._load());
+    } else if (!this._info && !this._loading && !this._retry) {
+      this._load(); // nach einem Fehler beim Start: sobald HA wieder etwas schickt
+    }
     // Nur neu zeichnen, wenn sich ein Wert der Wärmepumpe geändert hat; auf der
     // Diagnose-Seite gar nicht, damit Eingaben nicht verloren gehen.
     const sig = this._signature();
@@ -583,10 +607,16 @@ class DimplexWpmPanel extends HTMLElement {
 
   connectedCallback() {
     this._timer = setInterval(() => this._load(), REFRESH_MS);
+    this._onVisible = () => { if (document.visibilityState === "visible") this._load(); };
+    document.addEventListener("visibilitychange", this._onVisible);
+    if (this._hass && !this._info) this._load();
   }
 
   disconnectedCallback() {
     clearInterval(this._timer);
+    clearTimeout(this._retry);
+    this._retry = null;
+    document.removeEventListener("visibilitychange", this._onVisible);
   }
 
   get _isAdmin() {
@@ -594,12 +624,24 @@ class DimplexWpmPanel extends HTMLElement {
   }
 
   async _load() {
-    if (!this._hass) return;
+    if (!this._hass || this._loading) return;
+    clearTimeout(this._retry);
+    this._retry = null;
+    this._loading = true;
     try {
       this._info = await this._hass.callWS({ type: `${DOMAIN}/info` });
       this._error = null;
+      this._fails = 0;
     } catch (err) {
-      this._error = err?.message || String(err);
+      this._error = errorText(err);
+      // Nach dem Zurückkehren in die App ist die Verbindung oft kurz weg: bald neu
+      // versuchen statt erst in 30 s. Der Fehler erscheint erst nach mehreren Versuchen.
+      this._fails = (this._fails || 0) + 1;
+      if (this.isConnected) {
+        this._retry = setTimeout(() => { this._retry = null; this._load(); }, RETRY_MS[Math.min(this._fails, RETRY_MS.length) - 1]);
+      }
+    } finally {
+      this._loading = false;
     }
     const active = this.shadowRoot.activeElement;
     if (active && ["INPUT", "SELECT"].includes(active.tagName)) return; // Eingabe nicht stören
@@ -641,12 +683,18 @@ class DimplexWpmPanel extends HTMLElement {
   _render() {
     if (!this._main) return;
     for (const [id, b] of Object.entries(this._tabs)) b.setAttribute("aria-selected", String(id === this._tab));
-    const main = this._main;
-    main.replaceChildren();
+    // Erst neu aufbauen, dann in einem Schritt tauschen. Würde <main> vorher geleert,
+    // erzwingt das Messen der Breite ein Layout mit leerer Seite, und der Browser
+    // springt nach oben.
+    const main = document.createDocumentFragment();
+    this._renderInto(main);
+    this._main.replaceChildren(main);
+  }
+
+  _renderInto(main) {
     if (!this._info) {
-      main.append(
-        h("section", {}, h("p", { class: "detail" }, this._error ? `Die Integration antwortet nicht: ${this._error}` : "Die Wärmepumpe wird geladen."))
-      );
+      const text = this._error && this._fails > 2 ? `Die Integration antwortet nicht: ${this._error}` : "Die Wärmepumpe wird geladen.";
+      main.append(h("section", {}, h("p", { class: "detail" }, text)));
       return;
     }
     const info = this._info;
@@ -960,7 +1008,7 @@ class DimplexWpmPanel extends HTMLElement {
         this._changes = null;
         setTimeout(() => this._load(), 1500);
       } catch (err) {
-        c.error = err?.message || String(err);
+        c.error = errorText(err);
         c.busy = false;
       }
       this._render();
@@ -1285,7 +1333,7 @@ class DimplexWpmPanel extends HTMLElement {
         if (!narrowDown) s.first = res.candidates;
         s.result = { ...res, narrowed: narrowDown };
       } catch (err) {
-        s.result = { error: err?.message || String(err) };
+        s.result = { error: errorText(err) };
       }
       s.busy = false;
       this._render();
@@ -1347,7 +1395,7 @@ class DimplexWpmPanel extends HTMLElement {
     try {
       this._info = await this._hass.callWS({ type: `${DOMAIN}/set_override`, ...override });
     } catch (err) {
-      this._error = err?.message || String(err);
+      this._error = errorText(err);
     }
     this._editing = null;
     this._render();
@@ -1365,7 +1413,7 @@ class DimplexWpmPanel extends HTMLElement {
         c.at = new Date();
         c.changes = null;
         c.coilChanges = null;
-      } catch (err) { c.changes = { error: err?.message || String(err) }; }
+      } catch (err) { c.changes = { error: errorText(err) }; }
       c.busy = false; this._render();
     };
     const compare = async () => {
@@ -1376,7 +1424,7 @@ class DimplexWpmPanel extends HTMLElement {
         const res = await this._hass.callWS(msg);
         c.changes = res.changes;
         c.coilChanges = res.coil_changes ?? null;
-      } catch (err) { c.changes = { error: err?.message || String(err) }; }
+      } catch (err) { c.changes = { error: errorText(err) }; }
       c.busy = false; this._render();
     };
     const body = [

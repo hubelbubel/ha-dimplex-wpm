@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0b7 – 09.12.2026
+
+- Panel: Beim Zurückkehren in die App lädt die Seite wieder. Die Verbindung zu Home Assistant ist dann oft kurz weg; das Panel versucht es nach 1, 2, 5 und 10 Sekunden erneut statt erst nach 30, und sobald die Verbindung steht oder die Seite wieder sichtbar wird. Statt „[object Object]“ steht ein lesbarer Fehler da.
+- Panel: Springt beim Aktualisieren nicht mehr nach oben. Die Seite wird erst neu aufgebaut und dann in einem Schritt getauscht.
+
 ## 0.2.0b6 – 09.12.2026
 
 - Panel: Der Ventilator im Anlagenbild dreht sich bei laufender Wärmepumpe wieder auf der Stelle, statt aus dem Kasten zu wandern.

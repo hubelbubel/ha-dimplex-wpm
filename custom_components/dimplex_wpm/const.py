@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "dimplex_wpm"
-VERSION: Final = "0.2.0b6"
+VERSION: Final = "0.2.0b7"
 MANUFACTURER: Final = "Dimplex"
 DEVICE_TRANSLATION_KEY: Final = "wpm"
 """Gerätename aus der Übersetzung. Die IDs des früheren YAML-Packages (``sensor.wp_…``)
