@@ -34,8 +34,18 @@ async def async_get_config_entry_diagnostics(
             "coil": sorted(device.rejected_coils),
         },
         "values": values,
+        "run_minutes": device.run_minutes(),
+        "meter_w": entry.runtime_data.efficiency.meter_w(),
         "findings": [
-            f.as_dict() for f in findings(device.points, values, raw, software=device.software)
+            f.as_dict()
+            for f in findings(
+                device.points,
+                values,
+                raw,
+                software=device.software,
+                meter_w=entry.runtime_data.efficiency.meter_w(),
+                run_min=device.run_minutes(),
+            )
         ],
         "registers": registers,
         "efficiency": entry.runtime_data.efficiency.ledger.as_dict(),

@@ -150,8 +150,46 @@ async def test_auffaelligkeiten_an_der_anlage(unit) -> None:
     # Stromverbrauch ist bestätigt, also keine Schätzung mehr
     assert ("environmental_like_electric", "environmental_energy") not in codes
     assert ("cooling_pump_while_heating", "cooling_pump_m17") in codes
-    # 570 W / 800 W = 0,7 → unplausibel (Rohwerte des ersten Auslesens)
+    # Verdichter gerade erst gestartet: Leistungszahl wird noch nicht geprüft
+    assert ("cop_implausible", "heating_power") not in codes
+    # Nach 30 min Lauf: 570 W / 800 W = 0,7 → unplausibel (Rohwerte des ersten Auslesens)
+    codes = {
+        (f.code, f.key)
+        for f in findings(device.points, values, raw, software=device.software, run_min=30)
+    }
     assert ("cop_implausible", "heating_power") in codes
+    # Mit Stromklemme zählt deren Leistung: 570 W / 190 W = 3 → plausibel, aber unter 300 W
+    # wird nicht geprüft; 570 W / 2.800 W = 0,2 → unplausibel
+    measured = findings(
+        device.points, values, raw, software=device.software, run_min=30, meter_w=2800
+    )
+    assert [f.data for f in measured if f.code == "cop_implausible"] == [
+        {"cop": 0.2, "measured": True}
+    ]
+
+
+async def test_rechenwerte_bei_stehendem_verdichter(unit) -> None:
+    """Heizleistung und Strom des WPM fallen im Stillstand nicht auf 0; die Werte schon."""
+    unit.load_raw({"coil": {41: False}})
+    device = WpmDevice(unit)
+    await device.async_update()
+    assert device.raw("heating_power") == [57]
+    assert device.raw("electrical_power") == [80]
+    assert device.value("heating_power") == 0.0
+    assert device.value("electrical_power") == 0.0
+    assert device.run_minutes() is None
+    values = {p.key: device.value(p.key) for p in device.points}
+    raw = {p.key: device.raw(p.key) for p in device.points}
+    codes = {
+        f.code for f in findings(device.points, values, raw, software=device.software, run_min=30)
+    }
+    assert "cop_implausible" not in codes
+    assert "power_without_compressor" not in codes
+    # Verdichter startet: Laufzeit zählt ab jetzt
+    unit.load_raw({"coil": {41: True}})
+    await device.async_update()
+    assert device.value("electrical_power") == 800.0
+    assert device.run_minutes() is not None and device.run_minutes() < 1
 
 
 def test_schreibsperre() -> None:
@@ -175,10 +213,10 @@ def test_registerliste_eindeutig() -> None:
 
 def test_abgleich_elektrische_leistung_mit_stromzaehler() -> None:
     # Rohwert 80: mit Faktor 10 → 800 W; Klemme misst 820 W → Faktor passt
-    ok = meter_power_check(80, 10.0, 820.0, True)
+    ok = meter_power_check(80, 10.0, 820.0, True, 30)
     assert ok is not None and ok.code == "electrical_confirmed"
     # Klemme misst 7.600 W → Faktor 100 passt besser (Abweichung 5 %)
-    suggest = meter_power_check(80, 10.0, 7600.0, True)
+    suggest = meter_power_check(80, 10.0, 7600.0, True, 30)
     assert suggest is not None and suggest.code == "electrical_factor"
     assert suggest.data == {
         "raw": 80,
@@ -189,12 +227,15 @@ def test_abgleich_elektrische_leistung_mit_stromzaehler() -> None:
         "value_suggest": 8000.0,
     }
     # Klemme misst 1.600 W → kein Faktor passt
-    unclear = meter_power_check(80, 10.0, 1600.0, True)
+    unclear = meter_power_check(80, 10.0, 1600.0, True, 30)
     assert unclear is not None and unclear.code == "electrical_unclear"
     # Verdichter aus oder zu wenig Leistung → nichts sagen
-    assert meter_power_check(80, 10.0, 820.0, False) is None
-    assert meter_power_check(80, 10.0, 150.0, True) is None
-    assert meter_power_check(None, 10.0, 820.0, True) is None
+    assert meter_power_check(80, 10.0, 820.0, False, 30) is None
+    assert meter_power_check(80, 10.0, 150.0, True, 30) is None
+    assert meter_power_check(None, 10.0, 820.0, True, 30) is None
+    # Erst seit kurzem im Lauf: Register 377 springt vor der Klemme hoch → noch nicht vergleichen
+    assert meter_power_check(80, 10.0, 7600.0, True, 2) is None
+    assert meter_power_check(80, 10.0, 7600.0, True, None) is None
 
 
 async def test_bits_lesen() -> None:

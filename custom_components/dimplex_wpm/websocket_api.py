@@ -118,8 +118,20 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
         electrical.scale,
         meter_w,
         device.value("compressor_1"),
+        device.run_minutes(),
     )
-    problems = [f.as_dict() for f in findings(device.points, values, raw, software=device.software)]
+    problems = [
+        f.as_dict()
+        for f in findings(
+            device.points,
+            values,
+            raw,
+            software=device.software,
+            meter_w=meter_w,
+            run_min=device.run_minutes(),
+        )
+    ]
+    cop_now, cop_source = coordinator.efficiency.current(device)
     if meter_energy:
         # Mit eigenem Stromzähler entscheidet der Tagesvergleich im Panel, nicht die Schätzung.
         problems = [f for f in problems if not f["code"].startswith("environmental_")]
@@ -147,6 +159,7 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
             "power_value": meter_w,
             "check": check.as_dict() if check is not None else None,
         },
+        "cop_now": {"value": cop_now, "source": cop_source, "run_min": device.run_minutes()},
         "yaml_active": yaml_active(hass),
         "legacy_count": len(legacy_entries(hass)),
     }

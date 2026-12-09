@@ -33,14 +33,25 @@ def ratio(heat: float | None, electric: float | None, minimum: float) -> float |
     return round(heat / electric, 2)
 
 
+STEADY_MIN = 10.0
+"""Leistungszahl erst nach so vielen Minuten Lauf: Anlaufen und Minutenmittel einer Klemme."""
+
+
 def coefficient_of_performance(
     heating_w: float | None,
     electric_w: float | None,
     compressor_on: bool | None,
     status: str | None,
+    run_min: float | None = None,
 ) -> float | None:
-    """Leistungszahl im Augenblick: nur bei laufendem Verdichter und nicht beim Abtauen."""
+    """Leistungszahl im Augenblick: nur im ruhigen Lauf und nicht beim Abtauen.
+
+    Heizleistung und Strom des WPM sind Rechenwerte. Kurz nach dem Start springt der
+    Strom des WPM früher hoch als eine Stromklemme, die über eine Minute mittelt.
+    """
     if not compressor_on or status == "defrost" or heating_w is None or heating_w <= 0:
+        return None
+    if run_min is None or run_min < STEADY_MIN:
         return None
     return ratio(heating_w, electric_w, MIN_ELECTRIC_W)
 

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 globalThis.HTMLElement ??= class {};
 globalThis.customElements ??= { get: () => true, define() {} };
 const panel = await import("../custom_components/dimplex_wpm/frontend/dimplex-wpm-panel.js");
-const { fmt, fmtPower, cop, currentValues, headline, findingText, overrideFor, searchable, writeBlockText } = panel;
+const { fmt, fmtPower, cop, electricText, currentValues, headline, findingText, overrideFor, searchable, writeBlockText } = panel;
 
 test("Zahlen deutsch formatiert", () => {
   assert.equal(fmt(2.5), "2,5");
@@ -136,4 +136,16 @@ test("Abgleich Zähler „Umweltenergie“ mit dem Stromzähler", () => {
   assert.deepEqual(compareCounter(rows([[20, 21], [18, 19]])), { days: 2, median: null, verdict: null });
   assert.deepEqual(compareCounter(rows([[20, 21], [18, 19], [22, 21], [1, 0.5]])), { days: 3, median: 0.95, verdict: "electric" });
   assert.equal(compareCounter(rows([[60, 21], [55, 19], [70, 22]])).verdict, "other");
+});
+
+test("Strom im Anlagenbild: Klemme vor Rechenwert des WPM", () => {
+  assert.equal(electricText(2780, 2150), "Strom 2,8 kW");
+  assert.equal(electricText(null, 2150), "Strom ≈ 2,2 kW");
+  assert.equal(electricText(undefined, 0), "Strom 0 W");
+  assert.equal(electricText(null, null), "Strom –");
+});
+
+test("Leistungszahl-Hinweis nennt die Quelle", () => {
+  assert.match(findingText({ code: "cop_implausible", data: { cop: 0.7, measured: true } }), /dein Stromzähler/);
+  assert.match(findingText({ code: "cop_implausible", data: { cop: 0.7, measured: false } }), /oder der elektrischen Leistung/);
 });

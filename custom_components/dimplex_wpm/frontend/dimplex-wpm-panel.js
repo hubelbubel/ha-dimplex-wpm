@@ -32,6 +32,17 @@ export function fmtPower(watts) {
   return Math.abs(w) >= 1000 ? fmt(w / 1000, 1, "kW") : fmt(w, 0, "W");
 }
 
+/**
+ * Strom der Wärmepumpe fürs Anlagenbild: die Klemme, wenn eine hinterlegt ist, sonst der
+ * Rechenwert des WPM mit „≈“ (er liegt im Lauf rund 20 % unter dem echten Verbrauch).
+ */
+export function electricText(meterW, wpmW) {
+  const m = Number(meterW);
+  if (meterW !== null && meterW !== undefined && meterW !== "" && Number.isFinite(m)) return `Strom ${fmtPower(m)}`;
+  if (wpmW === null || wpmW === undefined || Number.isNaN(Number(wpmW))) return "Strom –";
+  return Number(wpmW) > 0 ? `Strom ≈ ${fmtPower(wpmW)}` : `Strom ${fmtPower(wpmW)}`;
+}
+
 /** Leistungszahl jetzt, nur wenn beide Leistungen positiv sind. */
 export function cop(heatW, electricW) {
   const heat = Number(heatW);
@@ -108,9 +119,7 @@ export function findingText(f, names = {}) {
     case "outdoor_implausible":
       return `Die Außentemperatur von ${fmt(d.value)} °C ist unplausibel. Vermutlich passen die Adressen nicht, deshalb ist Schreiben gesperrt.`;
     case "cop_implausible":
-      return `Heizleistung und elektrische Leistung ergeben eine Leistungszahl von ${fmt(d.cop)}. Plausibel ist etwa 2 bis 6, also stimmt vermutlich einer der beiden Faktoren nicht.`;
-    case "power_without_compressor":
-      return `Die Heizleistung zeigt ${fmtPower(d.value)}, obwohl der Verdichter steht.`;
+      return `Im laufenden Betrieb ergeben Heizleistung und ${d.measured ? "dein Stromzähler" : "elektrische Leistung"} eine Leistungszahl von ${fmt(d.cop)}. Plausibel ist etwa 2 bis 6, also stimmt vermutlich der Faktor der Heizleistung${d.measured ? "" : " oder der elektrischen Leistung"} nicht.`;
     case "environmental_like_electric":
       return `Wärmemenge geteilt durch „Umweltenergie“ ergibt ${fmt(d.ratio, 2)}. Das ist eine typische Jahresarbeitszahl: Der Zähler misst vermutlich den Stromverbrauch.`;
     case "environmental_low_ratio":
@@ -728,7 +737,7 @@ class DimplexWpmPanel extends HTMLElement {
       t(315, 98, "Wärmepumpe", "cap"),
       t(315, 132, running ? "Verdichter an" : "Verdichter aus", "val"),
       t(315, 160, `Wärme ${fmtPower(v.heating_power)}`, "cap"),
-      t(315, 180, `Strom ${fmtPower(v.electrical_power)}`, "cap"),
+      t(315, 180, electricText(this._meterW(), v.electrical_power), "cap"),
       t(315, 210, this._stateName("status"), "cap"),
       ...pipe("M160 150 L230 150", "var(--c-air)"),
       // Heizung
@@ -791,7 +800,7 @@ class DimplexWpmPanel extends HTMLElement {
       t(250, 34, "Wärmepumpe", "cap"),
       t(250, 66, running ? "Verdichter an" : "Verdichter aus", "val"),
       t(250, 94, `Wärme ${fmtPower(v.heating_power)}`, "cap"),
-      t(250, 114, `Strom ${fmtPower(v.electrical_power)}`, "cap"),
+      t(250, 114, electricText(this._meterW(), v.electrical_power), "cap"),
       t(250, 142, this._stateName("status"), "cap"),
       box(10, 178, 320, 84),
       t(26, 200, "Heizung", "cap", "start"),
@@ -811,11 +820,23 @@ class DimplexWpmPanel extends HTMLElement {
     );
   }
 
+  /** Leistung der Stromklemme in W oder null (kW wird umgerechnet). */
+  _meterW() {
+    const id = this._info?.meter?.power;
+    const st = id ? this._hass?.states?.[id] : null;
+    const value = st ? Number(st.state) : NaN;
+    if (!Number.isFinite(value)) return null;
+    return st.attributes?.unit_of_measurement === "kW" ? value * 1000 : value;
+  }
+
   _facts(v) {
     const fact = (label, value, small) => h("div", {}, h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
-    const meterW = this._info.meter?.power ? Number(this._hass?.states?.[this._info.meter.power]?.state) : NaN;
-    const measured = Number.isFinite(meterW) && meterW > 0;
-    const c = cop(v.heating_power, measured ? meterW : v.electrical_power);
+    const now = this._info.cop_now ?? {};
+    const c = typeof now.value === "number" ? now.value : null;
+    const measured = now.source === "meter";
+    const copNote = c !== null
+      ? (c < 1 || c > 7 ? "unplausibel, siehe Diagnose" : measured ? "Wärme (WPM) ÷ gemessener Strom" : "Wärme ÷ Strom, beides vom WPM geschätzt")
+      : v.compressor_1 ? "erst nach 10 min Lauf" : "nur bei laufendem Verdichter";
     const heatTotal = (v.heat_energy_heating ?? 0) + (v.heat_energy_hot_water ?? 0);
     return h(
       "section",
@@ -826,11 +847,11 @@ class DimplexWpmPanel extends HTMLElement {
         { class: "facts" },
         fact("Sperre", this._stateName("lock")),
         fact("Störung", this._stateName("fault")),
-        fact("Leistungszahl jetzt", c === null ? "–" : fmt(c, 1), c !== null && (c < 1 || c > 7) ? "unplausibel, siehe Diagnose" : measured ? "Wärme ÷ gemessener Strom" : "Wärme ÷ Strom"),
+        fact("Leistungszahl jetzt", c === null ? "–" : fmt(c, 1), copNote),
         fact("Wärmemenge Heizen", fmt(v.heat_energy_heating, 0, "kWh")),
         fact("Wärmemenge Warmwasser", fmt(v.heat_energy_hot_water, 0, "kWh")),
         fact("Stromverbrauch gesamt", fmt(v.environmental_energy, 0, "kWh"),
-          v.environmental_energy ? `Jahresarbeitszahl seit Einbau ${fmt(heatTotal / v.environmental_energy, 2)}` : null),
+          v.environmental_energy ? `Jahresarbeitszahl seit Einbau ${fmt(heatTotal / v.environmental_energy, 2)}, laut WPM (beides gerechnet)` : null),
         fact("Verdichter", fmt(v.runtime_compressor_1, 0, "h"), "Laufzeit gesamt"),
         fact("Parallelverschiebung", fmt(v.parallel_shift, 0, "K")),
         fact("Warmwasser-Soll", fmt(v.hot_water_target, 0, "°C"), `Max. ${fmt(v.hot_water_maximum, 0)} · Min. ${fmt(v.hot_water_minimum, 0)} °C`),

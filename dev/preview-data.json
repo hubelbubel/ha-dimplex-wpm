@@ -1,7 +1,7 @@
 {
  "info": {
-  "version": "0.2.0b4",
-  "entry_id": "01M9C7477FATD6TS59XKFG0PHZ",
+  "version": "0.2.0b5",
+  "entry_id": "01M9D6H0VD324HD1S73X0S7KN3",
   "connection": {
    "type": "tcp",
    "host": "192.168.20.50",
@@ -381,7 +381,7 @@
     "words": 1,
     "writable": false,
     "verified": false,
-    "note": "Faktor 10 wie bei Dimplex („W/10“). Mit Faktor 100 ergab sich an der Anlage eine Leistungszahl von 30; mit 10 sind es etwa 3. Noch über ein paar Tage bestätigen.",
+    "note": "Faktor 10 wie bei Dimplex („W/10“). Mit Faktor 100 ergab sich an der Anlage eine Leistungszahl von 30; mit 10 sind es etwa 3. Noch über ein paar Tage bestätigen. Rechenwert des WPM, kein Messwert: Bei stehendem Verdichter zeigt das Register weiter einige Hundert Watt, die Entität dann 0 W.",
     "enabled_default": true,
     "options": null,
     "min": null,
@@ -408,7 +408,7 @@
     "words": 1,
     "writable": false,
     "verified": true,
-    "note": "An der Anlage mit einer Stromklemme bestätigt (Faktor 10, etwa 2,2 kW im Lauf).",
+    "note": "Faktor 10 an der Anlage mit einer Stromklemme bestätigt. Rechenwert des WPM, kein Messwert: im Lauf etwa 20 % unter der Klemme (2,2 statt 2,8 kW), bei stehendem Verdichter weiter rund 800 W und nach dem Abschalten 30 min langsam fallend. Die Entität zeigt deshalb 0 W, solange der Verdichter steht. Zum Regeln einen echten Stromzähler oder eine Stromklemme nehmen.",
     "enabled_default": true,
     "options": null,
     "min": null,
@@ -1978,13 +1978,6 @@
   ],
   "findings": [
    {
-    "code": "cop_implausible",
-    "key": "heating_power",
-    "data": {
-     "cop": 0.71
-    }
-   },
-   {
     "code": "cooling_pump_while_heating",
     "key": "cooling_pump_m17",
     "data": {}
@@ -1995,6 +1988,11 @@
    "power": null,
    "power_value": null,
    "check": null
+  },
+  "cop_now": {
+   "value": null,
+   "source": "counter",
+   "run_min": 0.0011908602333325765
   },
   "yaml_active": false,
   "legacy_count": 0

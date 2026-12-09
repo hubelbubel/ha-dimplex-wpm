@@ -29,8 +29,8 @@ Abgelesen werden die Betriebsdaten alle 30 s, Einstellungen, Zähler und Softwar
 | Regenerativspeicher (R13) | 25 | 0,1 °C | geprüft (Dimplex-Wiki nennt 10, das zeigt 0 °C) |
 | Wärmequelle Ein/Aus, Raumtemperatur und -feuchte | 6, 7, 11–14 | 0,1 | anfangs aus, an der Anlage 0,0 |
 | Rücklauf-Soll, Warmwasser-Soll aktuell | 53, 58 | 0,1 °C | geprüft |
-| Heizleistung | 375 | 10 W | **ungeprüft**, Leistungszahl damit etwa 3 |
-| Elektrische Leistung | 377 | 10 W | geprüft mit Stromklemme |
+| Heizleistung | 375 | 10 W | **ungeprüft**, Leistungszahl damit etwa 3. Rechenwert des WPM, 0 W bei stehendem Verdichter |
+| Elektrische Leistung | 377 | 10 W | Faktor geprüft mit Stromklemme. Rechenwert des WPM, 0 W bei stehendem Verdichter (siehe „Gemessen oder gerechnet“) |
 | Status, Sperre, Störung, Sensorfehler | 103–106 | Code | geprüft |
 | Softwarestand | 65–67 | – | geprüft |
 | Laufzeiten | 71–78 | h | geprüft |
@@ -75,13 +75,36 @@ Tageswerte gibt es ab dem Tag nach der Einrichtung.
 
 ### Eigener Stromzähler
 
-Unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren lassen sich ein Energiesensor (kWh) und ein Leistungssensor (W) eines eigenen Stromzählers an der Wärmepumpe hinterlegen. Eine Stromklemme reicht.
+Unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren lassen sich ein Energiesensor (kWh) und ein Leistungssensor (W) eines eigenen Stromzählers an der Wärmepumpe hinterlegen. Eine Stromklemme reicht, auch eine, deren kWh-Zähler sich jeden Monat auf 0 zurücksetzt: Die Integration rechnet nur mit dem, was der Zähler zwischen zwei Lesungen dazugewinnt. Die Klemme sollte den ganzen Anschluss erfassen, also auch Heizstab bzw. Flanschheizung, sonst sieht die Arbeitszahl besser aus, als sie ist.
 
 | Abgleich | Bedingung | Ergebnis |
 |---|---|---|
 | Arbeitszahl | Energiesensor hinterlegt | Wärme ÷ gemessener Strom statt Stromverbrauch aus Register 334–336 |
-| Register 377 gegen gemessene Leistung | Verdichter läuft, Zähler über 300 W | Faktor 1, 10 oder 100, der am nächsten liegt; bis 35 % Abweichung gilt er als passend. Passt ein anderer als der eingestellte, schlägt die Diagnose ihn zum Übernehmen vor |
+| Register 377 gegen gemessene Leistung | Verdichter läuft seit 5 min, Zähler über 300 W | Faktor 1, 10 oder 100, der am nächsten liegt; bis 35 % Abweichung gilt er als passend. Passt ein anderer als der eingestellte, schlägt die Diagnose ihn zum Übernehmen vor |
 | Register 334–336 gegen Stromzähler | mindestens 3 Tage mit je 2 kWh | Median des Verhältnisses zwischen 85 und 115 %: misst den Stromverbrauch, sonst etwas anderes |
+
+### Gemessen oder gerechnet
+
+Der WPM misst seinen Strom nicht, er rechnet ihn aus Betriebsdaten aus. Dimplex schreibt in der Anleitung zum WPM Touch selbst, dass die angezeigte Energie erheblich vom echten Verbrauch abweichen kann und nicht zum Abrechnen taugt. An einer HPL 12S-TUW (Software M3.11) zeigte der Vergleich mit einer Stromklemme am 08.12.2026:
+
+| Lage | Stromklemme | Register 377 (elektrische Leistung) |
+|---|---|---|
+| Verdichter steht | etwa 50 W | konstant etwa 820 W |
+| nach dem Abschalten | sofort etwa 0 W | fällt über etwa 30 min langsam von 2,0 kW auf 820 W |
+| im Lauf | 2,7–2,8 kW | 2,1–2,2 kW, also etwa 20 % weniger; der Verlauf passt aber |
+| beim Start | steigt mit (Minutenmittel) | springt 1–2 min früher hoch |
+
+Die Heizleistung (Register 375) verhält sich genauso: Bei stehendem Verdichter zeigt sie weiter einige Hundert Watt. Daraus folgt:
+
+| Wofür | Quelle |
+|---|---|
+| Strom jetzt (Anlagenbild, Regelung nach PV-Überschuss, etwa im Energy Hub) | Stromklemme. Ohne Klemme Register 377 mit „≈“, nur bei laufendem Verdichter |
+| Läuft die Wärmepumpe, Starts, Laufzeit | Bit „Verdichter 1“, nie die Leistung |
+| Leistungszahl jetzt | Heizleistung (375) ÷ Stromklemme, erst nach 10 min Lauf und nicht beim Abtauen |
+| Arbeitszahl heute, 7 und 30 Tage | Wärmemengen ÷ kWh-Zuwachs der Stromklemme |
+| Arbeitszahl seit Einbau | Wärmemengen ÷ Register 334–336, beides laut WPM gerechnet |
+
+Deshalb zeigen die Entitäten „Heizleistung“ und „Elektrische Leistung“ 0 W, solange der Verdichter steht. Den Rohwert des Registers zeigt weiter die Diagnose unter „Datenpunkte“. Die Leistungszahl prüft die Diagnose nur im ruhigen Lauf (Verdichter seit 10 min an, kein Abtauen, mindestens 300 W) und mit der Stromklemme, wenn eine hinterlegt ist. Eine Meldung „Heizleistung, obwohl der Verdichter steht“ gibt es nicht mehr; das ist eine Eigenart des WPM, kein Fehler.
 
 ### Leistungszahl und Arbeitszahl
 
@@ -89,7 +112,7 @@ Fünf gerechnete Sensoren ohne Einheit. Ist ein eigener Stromzähler hinterlegt,
 
 | Sensor | Rechnung | Strom aus | Wert nur, wenn |
 |---|---|---|---|
-| Leistungszahl aktuell | Heizleistung (375) ÷ elektrische Leistung | Stromzähler (Leistung), sonst Register 377 | Verdichter läuft, kein Abtauen, über 100 W |
+| Leistungszahl aktuell | Heizleistung (375) ÷ elektrische Leistung | Stromzähler (Leistung), sonst Register 377 | Verdichter läuft seit 10 min, kein Abtauen, über 100 W |
 | Arbeitszahl heute | Wärme ÷ Strom seit Mitternacht | Stromzähler (Energie), sonst Register 334–336 | Strom ab 0,5 kWh (Stromzähler) bzw. 2 kWh (Register) |
 | Arbeitszahl 7 Tage | ebenso, heute und die 6 Tage davor | wie heute | wie heute |
 | Arbeitszahl 30 Tage | ebenso, heute und die 29 Tage davor | wie heute | wie heute |
@@ -131,7 +154,7 @@ Voraussetzung ist Home Assistant 2026.10 oder neuer.
 
 ### Hinweis zum Energy Hub
 
-Status, Sperre und Störung liefern jetzt Zustände wie `heating`, `none` oder `regenerative` statt deutschem Text. In der Oberfläche erscheinen sie weiter deutsch. Der Smart-Grid-Select hat die Optionen `normal`, `boost`, `strong_boost` und `setback`. Der Energy Hub braucht dafür eine Anpassung (Smart-Grid-Optionen, Sperrwert „Regenerativ“, Status „Warmwasser“).
+Status, Sperre und Störung liefern jetzt Zustände wie `heating`, `none` oder `regenerative` statt deutschem Text. In der Oberfläche erscheinen sie weiter deutsch. Der Smart-Grid-Select hat die Optionen `normal`, `boost`, `strong_boost` und `setback`. Der Energy Hub versteht beides ab Version 0.8.1. Für „Elektrische Leistung“ im Energy Hub besser die Stromklemme nehmen als Register 377 (siehe „Gemessen oder gerechnet“).
 
 ## Entfernen
 
@@ -141,7 +164,7 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 
 - Die Integration ist noch nicht an der echten Anlage gelaufen; Tests und Sandkasten nutzen einen simulierten WPM mit den Werten der Anlage.
 - Die Eindeutige ID hängt am Konfigurationseintrag, weil der WPM über Modbus keine Seriennummer liefert.
-- Die Leistungszahl hängt an der Heizleistung (Register 375, Faktor ungeprüft).
+- Die Leistungszahl hängt an der Heizleistung (Register 375, Faktor ungeprüft). Wärmemengen und Heizleistung sind immer Rechenwerte des WPM; ohne Wärmemengenzähler gibt es keine gemessene Wärme.
 - Heizleistung und die Ausgänge M13/M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle). Bei Software M3.11 zeigt das Display Ausgänge, für die es kein dokumentiertes Bit gibt: 4-Wege-Ventil, Düsenringheizung, Mischer Regenerativ M27, Mischer M22, Zirkulationspumpe M24, Tauchheizkörper E10.1.
 - 2./3. Heizkreis, Schwimmbad, Lüftung, Solar und passive Kühlung sind nicht dabei.
 - Software H wird nicht unterstützt.
@@ -176,4 +199,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0b4, 60 pytest- und 14 node-Tests, mypy strict.
+Version 0.2.0b5, 62 pytest- und 16 node-Tests, mypy strict.

@@ -18,6 +18,12 @@ SCALES = (0.1, 1.0)
 NOT_WRITTEN = -999
 """Rohwert −99,9 °C: Register nicht beschrieben oder Fühler fehlt."""
 INVALID_RAW = frozenset({0x7FFF, 0x8000, 0xFFFF})
+METER_MIN_W = 300.0
+"""Erst ab dieser Leistung vergleichen; im Stillstand sagt das nichts."""
+STEADY_MIN = 10.0
+"""Leistungszahl erst nach so vielen Minuten Lauf prüfen (Anlaufen, Minutenmittel der Klemme)."""
+METER_CHECK_MIN = 5.0
+"""Register 377 und Stromzähler erst nach so vielen Minuten Lauf vergleichen."""
 COP_MIN = 1.0
 COP_MAX = 7.0
 SPF_MIN = 2.0
@@ -130,11 +136,14 @@ def findings(
     raw: Mapping[str, Any],
     *,
     software: str | None,
+    meter_w: float | None = None,
+    run_min: float | None = None,
 ) -> list[Finding]:
     """Auffälligkeiten aus einer Lesung.
 
     ``values`` sind die umgerechneten Werte je Schlüssel, ``raw`` die Rohwerte
-    (Liste der Register bzw. bool für Bits).
+    (Liste der Register bzw. bool für Bits). ``meter_w`` ist die Leistung des eigenen
+    Stromzählers, ``run_min`` die Laufzeit des Verdichters seit dem Start.
     """
     points = list(points)
     out: list[Finding] = []
@@ -172,14 +181,26 @@ def findings(
     if outdoor is not None and not -40 <= outdoor <= 50:
         out.append(Finding("outdoor_implausible", "outdoor_temperature", {"value": outdoor}))
 
+    # Heizleistung und Strom des WPM sind Rechenwerte, die erst im ruhigen Lauf etwas sagen.
+    # Im Stillstand oder kurz nach dem Start ergäbe sich eine sinnlose Leistungszahl.
     heat = values.get("heating_power")
-    electric = values.get("electrical_power")
-    if heat and electric and heat > 0 and electric > 0:
+    electric = meter_w if meter_w is not None else values.get("electrical_power")
+    steady = (
+        values.get("compressor_1") is True
+        and values.get("status") != "defrost"
+        and run_min is not None
+        and run_min >= STEADY_MIN
+    )
+    if steady and heat and electric and heat > 0 and electric >= METER_MIN_W:
         cop = round(heat / electric, 2)
         if not COP_MIN <= cop <= COP_MAX:
-            out.append(Finding("cop_implausible", "heating_power", {"cop": cop}))
-    if values.get("compressor_1") is False and (heat or 0) > 0:
-        out.append(Finding("power_without_compressor", "heating_power", {"value": heat}))
+            out.append(
+                Finding(
+                    "cop_implausible",
+                    "heating_power",
+                    {"cop": cop, "measured": meter_w is not None},
+                )
+            )
 
     heat_total = (values.get("heat_energy_heating") or 0) + (
         values.get("heat_energy_hot_water") or 0
@@ -217,22 +238,27 @@ def write_block_reason(values: Mapping[str, Any], software: str | None) -> str |
 
 
 FACTORS = (1.0, 10.0, 100.0)
-METER_MIN_W = 300.0
-"""Erst ab dieser gemessenen Leistung vergleichen; im Stillstand sagt das nichts."""
 METER_TOLERANCE = 0.35
 """Eine Stromklemme ist nicht genau; bis 35 % Abweichung gilt ein Faktor als passend."""
 
 
 def meter_power_check(
-    raw: int | None, scale: float, meter_w: float | None, compressor_on: bool | None
+    raw: int | None,
+    scale: float,
+    meter_w: float | None,
+    compressor_on: bool | None,
+    run_min: float | None = None,
 ) -> Finding | None:
     """Vergleicht Register 377 (elektrische Leistung) mit dem eigenen Stromzähler.
 
     Liefert ``electrical_confirmed`` (Faktor passt), ``electrical_factor`` (anderer Faktor
     passt besser, mit Vorschlag) oder ``electrical_unclear`` (kein Faktor passt). ``None``,
-    solange der Verdichter steht oder zu wenig Leistung anliegt.
+    solange der Verdichter steht, erst seit kurzem läuft oder zu wenig Leistung anliegt.
+    Register 377 springt beim Start früher hoch als eine Klemme mit Minutenmittel.
     """
     if raw is None or meter_w is None or meter_w < METER_MIN_W or compressor_on is not True:
+        return None
+    if run_min is None or run_min < METER_CHECK_MIN:
         return None
     signed = to_signed(raw)
     if signed <= 0:

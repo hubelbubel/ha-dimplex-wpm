@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+import time
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
@@ -37,11 +38,18 @@ def test_arbeitszahl_erst_ab_genug_strom() -> None:
 
 
 def test_leistungszahl_nur_bei_laufendem_verdichter() -> None:
-    assert coefficient_of_performance(6600, 2200, True, "heating") == 3.0
-    assert coefficient_of_performance(6600, 2200, False, "heating") is None
-    assert coefficient_of_performance(-3000, 2200, True, "defrost") is None
-    assert coefficient_of_performance(6600, 2200, True, "defrost") is None
-    assert coefficient_of_performance(6600, 50, True, "heating") is None
+    assert coefficient_of_performance(6600, 2200, True, "heating", 30) == 3.0
+    assert coefficient_of_performance(6600, 2200, False, "heating", 30) is None
+    assert coefficient_of_performance(-3000, 2200, True, "defrost", 30) is None
+    assert coefficient_of_performance(6600, 2200, True, "defrost", 30) is None
+    assert coefficient_of_performance(6600, 50, True, "heating", 30) is None
+
+
+def test_leistungszahl_erst_im_ruhigen_lauf() -> None:
+    # Kurz nach dem Start springt der WPM-Strom vor der Klemme hoch: noch keine Leistungszahl
+    assert coefficient_of_performance(6600, 2200, True, "heating", None) is None
+    assert coefficient_of_performance(6600, 2200, True, "heating", 5) is None
+    assert coefficient_of_performance(6600, 2200, True, "heating", 10) == 3.0
 
 
 def test_tage_werden_aus_zuwaechsen_summiert() -> None:
@@ -111,12 +119,19 @@ def test_speichern_und_alte_tage_fallen_weg() -> None:
 # --------------------------------------------------------------------------- Sensoren
 
 
-async def _lesen(hass: HomeAssistant, entry: MockConfigEntry, freezer: FrozenDateTimeFactory) -> None:
+async def _lesen(
+    hass: HomeAssistant, entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
     """Eine Leserunde mit Zählern."""
     entry.runtime_data.request_slow()
     freezer.tick(timedelta(seconds=31))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
+
+
+def _laeuft_seit(entry: MockConfigEntry, minuten: float) -> None:
+    """Der Verdichter läuft schon so lange (für Leistungszahl und Prüfungen)."""
+    entry.runtime_data.device.running_since = time.monotonic() - minuten * 60
 
 
 def _state(hass: HomeAssistant, name: str) -> Any:
@@ -134,7 +149,11 @@ async def test_sensoren_mit_registern(
     assert gesamt.state == "3.85"
     assert gesamt.attributes["heat_energy"] == 31228
     assert gesamt.attributes["electrical_energy"] == 8105
-    # Heizleistung 570 W, elektrisch 800 W (Register 375/377, Faktor 10)
+    # Verdichter gerade erst gestartet: noch keine Leistungszahl
+    assert _state(hass, "leistungszahl_aktuell").state == STATE_UNKNOWN
+    # Heizleistung 570 W, elektrisch 800 W (Register 375/377, Faktor 10), seit 30 min im Lauf
+    _laeuft_seit(loaded, 30)
+    await _lesen(hass, loaded, freezer)
     aktuell = _state(hass, "leistungszahl_aktuell")
     assert aktuell.state == "0.71"
     assert aktuell.attributes["source"] == "counter"
@@ -152,10 +171,13 @@ async def test_sensoren_mit_registern(
     assert _state(hass, "arbeitszahl_7_tage").state == "4.0"
     assert _state(hass, "arbeitszahl_30_tage").state == "4.0"
 
-    # Verdichter aus: keine Leistungszahl
+    # Verdichter aus: keine Leistungszahl, und die Rechenwerte des WPM zeigen 0 W
     wpm.load_raw({"coil": {41: False}})
     await _lesen(hass, loaded, freezer)
     assert _state(hass, "leistungszahl_aktuell").state == STATE_UNKNOWN
+    assert loaded.runtime_data.device.run_minutes() is None
+    assert hass.states.get("sensor.warmepumpe_heizleistung").state == "0.0"
+    assert hass.states.get("sensor.warmepumpe_elektrische_leistung").state == "0.0"
 
 
 async def test_sensoren_mit_eigenem_stromzaehler(
@@ -174,6 +196,8 @@ async def test_sensoren_mit_eigenem_stromzaehler(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
+    _laeuft_seit(entry, 30)
+    await _lesen(hass, entry, freezer)
     aktuell = _state(hass, "leistungszahl_aktuell")
     assert (aktuell.state, aktuell.attributes["source"]) == ("0.95", "meter")
 

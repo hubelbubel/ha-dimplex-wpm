@@ -52,6 +52,8 @@ class Point:
     enabled_default: bool = True
     legacy: tuple[str, ...] = field(default=())
     """Entitäts-IDs aus dem früheren YAML-Package, die dieser Punkt übernimmt."""
+    only_running: bool = False
+    """Rechenwert des WPM, der bei stehendem Verdichter nicht auf 0 fällt: dann gilt 0."""
 
     @property
     def words(self) -> int:
@@ -315,9 +317,12 @@ POINTS: tuple[Point, ...] = (
         signed=True,
         scale=10.0,
         verified=False,
+        only_running=True,
         note=(
             "Faktor 10 wie bei Dimplex („W/10“). Mit Faktor 100 ergab sich an der Anlage eine "
-            "Leistungszahl von 30; mit 10 sind es etwa 3. Noch über ein paar Tage bestätigen."
+            "Leistungszahl von 30; mit 10 sind es etwa 3. Noch über ein paar Tage bestätigen. "
+            "Rechenwert des WPM, kein Messwert: Bei stehendem Verdichter zeigt das Register "
+            "weiter einige Hundert Watt, die Entität dann 0 W."
         ),
         legacy=("sensor.wp_heizleistung",),
     ),
@@ -328,7 +333,14 @@ POINTS: tuple[Point, ...] = (
         quantity="power",
         signed=True,
         scale=10.0,
-        note="An der Anlage mit einer Stromklemme bestätigt (Faktor 10, etwa 2,2 kW im Lauf).",
+        only_running=True,
+        note=(
+            "Faktor 10 an der Anlage mit einer Stromklemme bestätigt. Rechenwert des WPM, kein "
+            "Messwert: im Lauf etwa 20 % unter der Klemme (2,2 statt 2,8 kW), bei stehendem "
+            "Verdichter weiter rund 800 W und nach dem Abschalten 30 min langsam fallend. Die "
+            "Entität zeigt deshalb 0 W, solange der Verdichter steht. Zum Regeln einen echten "
+            "Stromzähler oder eine Stromklemme nehmen."
+        ),
         legacy=("sensor.wp_elektrische_leistung",),
     ),
     # Systemstatus

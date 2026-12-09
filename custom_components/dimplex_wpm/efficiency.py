@@ -119,5 +119,10 @@ class EfficiencyTracker:
             electric,
             device.value("compressor_1"),
             device.value("status"),
+            device.run_minutes(),
         )
         return cop, source
+
+    def meter_w(self) -> float | None:
+        """Leistung des eigenen Stromzählers in W oder ``None``."""
+        return state_number(self.hass, self.meter_power, POWER_TO_W)

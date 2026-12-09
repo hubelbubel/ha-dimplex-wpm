@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 import logging
+import time
 from typing import Any
 
 from modbus_connection import ModbusExceptionError, ModbusUnit
@@ -135,6 +136,8 @@ class WpmDevice:
         self.coils: dict[int, bool] = {}
         self.rejected_holding: set[int] = set()
         self.rejected_coils: set[int] = set()
+        self.running_since: float | None = None
+        """``time.monotonic()``, seit der Verdichter läuft; ``None``, solange er steht."""
 
     # Datenpunkte -----------------------------------------------------------
 
@@ -159,11 +162,31 @@ class WpmDevice:
         return [self.holding.get(point.address + i) for i in range(point.words)]
 
     def value(self, key: str) -> Any:
-        """Der zuletzt gelesene Wert eines Datenpunkts oder ``None``."""
+        """Der zuletzt gelesene Wert eines Datenpunkts oder ``None``.
+
+        Rechenwerte des WPM (``only_running``) sind 0, solange der Verdichter steht; den
+        Rohwert liefert weiter ``raw``.
+        """
         point = self.point(key)
         if point.space == "coil":
             return self.coils.get(point.address)
-        return decode(point, self.words(point))
+        value = decode(point, self.words(point))
+        if point.only_running and value is not None and self.value("compressor_1") is False:
+            return 0.0
+        return value
+
+    def run_minutes(self, now: float | None = None) -> float | None:
+        """Minuten, seit der Verdichter läuft; ``None``, solange er steht oder unbekannt ist."""
+        if self.running_since is None:
+            return None
+        return ((time.monotonic() if now is None else now) - self.running_since) / 60
+
+    def _track_running(self, now: float | None = None) -> None:
+        on = self.value("compressor_1")
+        if on is True and self.running_since is None:
+            self.running_since = time.monotonic() if now is None else now
+        elif on is not True:
+            self.running_since = None
 
     def raw(self, key: str) -> list[int | None] | bool | None:
         point = self.point(key)
@@ -213,6 +236,7 @@ class WpmDevice:
                     continue
                 self._store(space, start, values)
         result.rejected = tuple(sorted(rejected))
+        self._track_running()
         return result
 
     async def _read(self, space: str, start: int, count: int) -> list[Any]:

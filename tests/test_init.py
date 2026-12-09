@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import time
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
@@ -129,6 +130,7 @@ async def test_entladen(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
 
 
 async def test_diagnose(hass: HomeAssistant, loaded: MockConfigEntry, hass_client) -> None:
+    loaded.runtime_data.device.running_since = time.monotonic() - 1800
     result = await get_diagnostics_for_config_entry(hass, hass_client, loaded)
     assert result["software"] == "M3.11"
     assert result["entry"]["host"] == "**REDACTED**"

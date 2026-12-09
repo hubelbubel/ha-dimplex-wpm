@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.2.0b5 – 09.12.2026
+
+- Heizleistung und elektrische Leistung zeigen 0 W, solange der Verdichter steht. Der WPM rechnet beide nur aus und zeigt im Stillstand weiter einige Hundert Watt; an der Anlage waren es 820 W Strom, während die Stromklemme 50 W maß.
+- Leistungszahl aktuell erst nach 10 Minuten Lauf und nicht beim Abtauen. Kurz nach dem Start springt der WPM-Strom früher hoch als eine Stromklemme.
+- Diagnose: Die Leistungszahl wird nur noch im ruhigen Lauf geprüft, mit der Stromklemme, wenn eine hinterlegt ist. Die Meldungen „Leistungszahl 0,7“ im Stillstand und „Heizleistung, obwohl der Verdichter steht“ fallen weg.
+- Der Abgleich Register 377 gegen die Stromklemme wartet 5 Minuten nach dem Start.
+- Anlagenbild: „Strom“ zeigt die Stromklemme, ohne Klemme den WPM-Wert mit „≈“.
+- README: neuer Abschnitt „Gemessen oder gerechnet“ mit dem Vergleich an der Anlage und welche Quelle wofür taugt.
+
 ## 0.2.0b4 – 09.12.2026
 
 - Neue Sensoren: Leistungszahl aktuell, Arbeitszahl heute, 7 Tage, 30 Tage und gesamt.

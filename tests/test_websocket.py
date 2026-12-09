@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from homeassistant.core import HomeAssistant
 from modbus_connection.mock import MockModbusUnit
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -10,6 +12,7 @@ from custom_components.dimplex_wpm.const import CONF_OVERRIDES
 
 
 async def test_info(hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client) -> None:
+    loaded.runtime_data.device.running_since = time.monotonic() - 1800
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "dimplex_wpm/info"})
     msg = await client.receive_json()
@@ -31,6 +34,7 @@ async def test_abgleich_mit_stromzaehler(
 ) -> None:
     from custom_components.dimplex_wpm.const import CONF_METER_ENERGY, CONF_METER_POWER
 
+    loaded.runtime_data.device.running_since = time.monotonic() - 1800
     hass.states.async_set("sensor.wp_leistung", "7600")
     hass.config_entries.async_update_entry(
         loaded,
