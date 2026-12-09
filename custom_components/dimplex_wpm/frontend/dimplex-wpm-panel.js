@@ -434,6 +434,7 @@ h3 { margin: 16px 0 8px; font-size: 14px; font-weight: 500; }
 .schema.on .flow { animation: move 1.2s linear infinite; }
 @keyframes move { to { stroke-dashoffset: -28; } }
 @media (prefers-reduced-motion: reduce) { .schema.on .flow { animation: none; } }
+/* Drehung auf eigener Gruppe: die CSS-Animation ersetzt sonst das translate der Lage. */
 .schema .fan { transform-origin: center; transform-box: fill-box; }
 .schema.on .fan { animation: spin 2.4s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -727,9 +728,10 @@ class DimplexWpmPanel extends HTMLElement {
       { viewBox: `0 0 ${W} ${H}`, class: `schema ${running ? "on" : ""}`, role: "img", "aria-label": "Anlagenbild" },
       // Außenluft
       box(10, 90, 150, 120),
-      svg("g", { class: "fan", transform: "translate(85 130)" },
+      svg("g", { transform: "translate(85 130)" },
+        svg("g", { class: "fan" },
         svg("circle", { cx: 0, cy: 0, r: 16, fill: "none", stroke: "var(--c-air)", "stroke-width": 2 }),
-        svg("path", { d: "M0 -14 Q6 -6 0 0 Q-6 -6 0 -14 M14 0 Q6 6 0 0 Q6 -6 14 0 M0 14 Q-6 6 0 0 Q6 6 0 14 M-14 0 Q-6 -6 0 0 Q-6 6 -14 0", fill: "var(--c-air)" })),
+        svg("path", { d: "M0 -14 Q6 -6 0 0 Q-6 -6 0 -14 M14 0 Q6 6 0 0 Q6 -6 14 0 M0 14 Q-6 6 0 0 Q6 6 0 14 M-14 0 Q-6 -6 0 0 Q-6 6 -14 0", fill: "var(--c-air)" }))),
       t(85, 172, "Außenluft", "cap"),
       t(85, 196, temp("outdoor_temperature"), "val"),
       // Wärmepumpe
@@ -790,9 +792,10 @@ class DimplexWpmPanel extends HTMLElement {
       { viewBox: "0 0 360 470", class: `schema ${running ? "on" : ""}`, role: "img", "aria-label": "Anlagenbild" },
       ...pipes,
       box(10, 30, 120, 110),
-      svg("g", { class: "fan", transform: "translate(70 62)" },
+      svg("g", { transform: "translate(70 62)" },
+        svg("g", { class: "fan" },
         svg("circle", { cx: 0, cy: 0, r: 15, fill: "none", stroke: "var(--c-air)", "stroke-width": 2 }),
-        svg("path", { d: "M0 -13 Q6 -6 0 0 Q-6 -6 0 -13 M13 0 Q6 6 0 0 Q6 -6 13 0 M0 13 Q-6 6 0 0 Q6 6 0 13 M-13 0 Q-6 -6 0 0 Q-6 6 -13 0", fill: "var(--c-air)" })),
+        svg("path", { d: "M0 -13 Q6 -6 0 0 Q-6 -6 0 -13 M13 0 Q6 6 0 0 Q6 -6 13 0 M0 13 Q-6 6 0 0 Q6 6 0 13 M-13 0 Q-6 -6 0 0 Q-6 6 -13 0", fill: "var(--c-air)" }))),
       t(70, 100, "Außenluft", "cap"),
       t(70, 124, temp("outdoor_temperature"), "val"),
       ...pipe("M130 85 L170 85", "var(--c-air)"),

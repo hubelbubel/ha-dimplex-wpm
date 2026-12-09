@@ -1,7 +1,7 @@
 {
  "info": {
-  "version": "0.2.0b5",
-  "entry_id": "01M9D6H0VD324HD1S73X0S7KN3",
+  "version": "0.2.0b6",
+  "entry_id": "01M9DES2CZD03YHNE6VV577NZC",
   "connection": {
    "type": "tcp",
    "host": "192.168.20.50",
@@ -1992,7 +1992,7 @@
   "cop_now": {
    "value": null,
    "source": "counter",
-   "run_min": 0.0011908602333325765
+   "run_min": 0.0008741143833333354
   },
   "yaml_active": false,
   "legacy_count": 0

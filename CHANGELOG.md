@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0b6 – 09.12.2026
+
+- Panel: Der Ventilator im Anlagenbild dreht sich bei laufender Wärmepumpe wieder auf der Stelle, statt aus dem Kasten zu wandern.
+- Neues Icon: rote Kachel mit Ventilator und Wärmewellen.
+
 ## 0.2.0b5 – 09.12.2026
 
 - Heizleistung und elektrische Leistung zeigen 0 W, solange der Verdichter steht. Der WPM rechnet beide nur aus und zeigt im Stillstand weiter einige Hundert Watt; an der Anlage waren es 820 W Strom, während die Stromklemme 50 W maß.
