@@ -38,10 +38,12 @@ Abgelesen werden die Betriebsdaten alle 30 s, Einstellungen, Zähler und Softwar
 | Stromverbrauch (Dimplex: „Umweltenergie“) | 334–336 | kWh | geprüft: gesamter Stromverbrauch |
 | Betriebsmodus, Smart Grid, Sperre extern | 222, 374, 337 | Code | – |
 | Einstellungen Heizkreis und Warmwasser | 46, 47, 223, 224, 243–245, 252, 254, 255, 352 | – | – |
-| Eingänge, Verdichter 1, Ventilator, Warmwasserpumpe M18, Erzeugerkreispumpe M16, Störmeldung H5 | Coils 3–6, 41, 43, 46, 49, 57 | – | passt zum Display (Heizbetrieb) |
-| 2. Wärmeerzeuger, Flanschheizung E9 | Coils 44, 50 | – | aus, ohne Gegenprobe |
+| Verdichter 1, Ventilator, Warmwasserpumpe M18, Erzeugerkreispumpe M16 | Coils 41, 43, 46, 49 | – | passt zum Display (Heizbetrieb) und im Logbuch eines Tages zu Status und Sperre: Heizen, Warmwasser, Abtauen (Ventilator aus, Verdichter an), Sperre Regenerativ (M16 an, Verdichter aus) |
+| Eingänge, Störmeldung H5 | Coils 3–6, 57 | – | passt zum Display; den ganzen Tag aus, ohne Gegenprobe |
+| 2. Wärmeerzeuger, Flanschheizung E9 | Coils 44, 50 | – | aus, auch bei Warmwasser, ohne Gegenprobe |
 | Heizkreispumpe 2 M15 | Coil 51 | – | **ungeprüft**, passte im Heizbetrieb |
-| M13, M14, M17 | Coils 45, 59, 60 | – | **ungeprüft**: im Heizbetrieb an, das Display zeigt dazu nichts |
+| Heizungspumpe M13 | Coil 45 | – | **ungeprüft**: verhält sich wie eine Heizungspumpe (im Heizbetrieb dauernd an, auch in Pausen und bei Sperre Regenerativ, bei Warmwasser aus), das Display zeigt dazu aber nichts |
+| M14, M17 | Coils 59, 60 | – | **ungeprüft**: im Heizbetrieb an, das Display zeigt dazu nichts |
 | Mischer M21 auf/zu | Coils 47, 48 | – | **ungeprüft**; 48 war an, als das Display „M22 Zu“ zeigte |
 | M20, N9 | Coils 61, 66 | – | **ungeprüft**, anfangs aus |
 
