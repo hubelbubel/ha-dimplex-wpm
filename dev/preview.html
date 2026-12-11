@@ -33,7 +33,7 @@
              ?mitschnitt=1 (zum Mitschnitt der Ein- und Ausgänge scrollen)
 -->
 <script type="module">
-  const VERSION = "0.2.0b11";
+  const VERSION = "0.2.0";
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "dark") document.body.className = "dark";
   const data = await (await fetch("./preview-data.json")).json();

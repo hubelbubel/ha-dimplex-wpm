@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.2.0 – 11.12.2026
+
+Stabile Version mit allem aus den Betas 0.2.0b1 bis 0.2.0b11 (Einzelheiten darunter):
+
+- Panel mit fünf Reitern: Übersicht, Einstellungen (ändern nach Rückfrage), Effizienz, Diagnose und KI. Werte antippen öffnet den Verlauf in Home Assistant.
+- Eigener Stromzähler oder Stromklemme für gemessenen Strom; Leistungszahl und Arbeitszahl heute, 7 Tage, 30 Tage und gesamt.
+- Heizleistung und elektrische Leistung zeigen 0 W bei stehendem Verdichter (Rechenwerte des WPM).
+- Mitschnitt aller Ein- und Ausgänge je Lage und neue, nach dem Mitschnitt zugeordnete Ausgänge.
+- Betriebsprotokoll mit Spreizung, Rücklaufabweichung, Verdichterstarts, Abtauungen, letzter Laufzeit und Pause als Sensoren.
+- Export für KI im Panel und als Aktion `dimplex_wpm.export_for_ai`, mit Raumtemperaturen, Beschreibung der Anlage und Zirkulationspumpe aus den Optionen.
+
 ## 0.2.0b11 – 11.12.2026
 
 - Panel: Werte antippen öffnet den Dialog von Home Assistant mit dem Verlauf der Entität. Das geht im Anlagenbild, bei den Kennwerten, den Schildern oben, in der Effizienz und bei den Namen unter Einstellungen und Diagnose, auch für Spreizung, Starts und Arbeitszahl.
