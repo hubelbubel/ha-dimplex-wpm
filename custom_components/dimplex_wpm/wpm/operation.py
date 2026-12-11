@@ -34,8 +34,12 @@ TRACKED: dict[str, str] = {
     "hot_water": "hot_water_temperature",
     "hot_water_target": "hot_water_target_current",
     "regenerative": "regenerative_temperature",
+    "parallel_shift": "parallel_shift",
+    "curve_end": "heating_curve_end",
 }
 """Kurzname im Protokoll → Datenpunkt."""
+MODES: tuple[str, ...] = ("smart_grid", "operating_mode", "external_lock")
+"""Auswahl-Einstellungen, deren Zeitanteile das Protokoll mitschreibt."""
 SETTING_KEYS: tuple[str, ...] = tuple(p.key for p in POINTS if p.writable)
 EXTREMES = frozenset({"outdoor", "flow", "hot_water", "regenerative", "room_min"})
 """Nur für diese Werte merkt sich ein Abschnitt Minimum und Maximum."""
@@ -87,6 +91,8 @@ class Sample:
     second_generator: bool | None = None
     rooms: Mapping[str, float | None] = field(default_factory=dict)
     """Raumtemperaturen aus Home Assistant: Entität → °C."""
+    modes: Mapping[str, str | None] = field(default_factory=dict)
+    """Stand der Auswahl-Einstellungen aus ``MODES``: ``smart_grid`` → ``boost``."""
     circulation: bool | None = None
     """Zirkulationspumpe an (Schalter aus Home Assistant), ``None`` ohne Schalter."""
     circulation_w: float | None = None
@@ -139,6 +145,10 @@ def sample_from(
         value = device.value(key)
         return float(value) if isinstance(value, int | float) else None
 
+    def text(key: str) -> str | None:
+        value = device.value(key)
+        return value if isinstance(value, str) else None
+
     def flag(key: str) -> bool | None:
         value = device.value(key)
         return value if isinstance(value, bool) else None
@@ -150,6 +160,7 @@ def sample_from(
         situation=situation_of(device),
         run_minutes=device.run_minutes(),
         values={short: number(key) for short, key in TRACKED.items()},
+        modes={key: text(key) for key in MODES},
         heat_w=number("heating_power"),
         electric_w=number("electrical_power"),
         meter_w=meter_w,
@@ -186,6 +197,8 @@ class Bucket:
     """Sekunden an: Flanschheizung, 2. Wärmeerzeuger, Zirkulationspumpe (``circulation``)."""
     switches: dict[str, int] = field(default_factory=dict)
     """Einschaltvorgänge: ``circulation``."""
+    modes: dict[str, float] = field(default_factory=dict)
+    """Sekunden je Stand einer Auswahl-Einstellung: ``smart_grid:boost``."""
     sums: dict[str, float] = field(default_factory=dict)
     weights: dict[str, float] = field(default_factory=dict)
     low: dict[str, float] = field(default_factory=dict)
@@ -201,6 +214,10 @@ class Bucket:
             self.run += dt
         if sample.situation:
             self.situations[sample.situation] = self.situations.get(sample.situation, 0.0) + dt
+        for key, mode in sample.modes.items():
+            if mode is not None:
+                name = f"{key}:{mode}"
+                self.modes[name] = self.modes.get(name, 0.0) + dt
         for name, flag in (
             ("flange_heater", sample.flange_heater),
             ("second_generator", sample.second_generator),
@@ -249,6 +266,14 @@ class Bucket:
         """Abkühlung des Warmwassers in K/h ohne Laden, mit oder ohne laufende Zirkulation."""
         return _round(self.mean(COOLING_KEYS[circulation]), 2)
 
+    def mode_hours(self, key: str) -> dict[str, float]:
+        """Stunden je Stand einer Auswahl-Einstellung, der längste zuerst."""
+        prefix = f"{key}:"
+        found = {
+            k.removeprefix(prefix): v / 3600 for k, v in self.modes.items() if k.startswith(prefix)
+        }
+        return {k: round(v, 2) for k, v in sorted(found.items(), key=lambda kv: -kv[1])}
+
     def minutes_per_start(self) -> float | None:
         return round(self.run / 60 / self.starts, 1) if self.starts else None
 
@@ -261,6 +286,7 @@ class Bucket:
             "situations": _rounded(self.situations),
             "on": _rounded(self.on),
             "switches": dict(self.switches),
+            "modes": _rounded(self.modes),
             "sums": _rounded(self.sums),
             "weights": _rounded(self.weights),
             "low": dict(self.low),
@@ -283,6 +309,7 @@ class Bucket:
             situations=f("situations"),
             on=f("on"),
             switches={str(k): int(v) for k, v in (data.get("switches") or {}).items()},
+            modes=f("modes"),
             sums=f("sums"),
             weights=f("weights"),
             low=f("low"),

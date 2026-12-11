@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.1 – 12.12.2026
+
+- Betriebsprotokoll: merkt sich je Stunde und Tag, wie lange Smart Grid, Betriebsmodus und Sperre extern in welchem Stand waren, und die mittlere Parallelverschiebung und den Heizkurvenendpunkt.
+- Export für KI: neuer Abschnitt „Einstellungen je Tag“ und eine Spalte „Smart Grid“ in den Stundenwerten. So sieht die KI, wie oft etwa der Energy Hub auf „verstärkt“ schaltet und was das an Rücklauf-Soll, Wärme und Strom bringt.
+
 ## 0.2.0 – 11.12.2026
 
 Stabile Version mit allem aus den Betas 0.2.0b1 bis 0.2.0b11 (Einzelheiten darunter):

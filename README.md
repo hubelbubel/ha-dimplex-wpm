@@ -138,7 +138,7 @@ Bei jeder Abfrage (alle 30 s) schreibt die Integration mit, wie die Wärmepumpe 
 
 | Teil | Inhalt | Aufbewahrt |
 |---|---|---|
-| Stunden und Tage | Laufzeit, Starts, Abtauungen, Zeit je Lage (Heizen, Warmwasser, Abtauen, Sperre Regenerativ, Pause …), Flanschheizung und 2. Wärmeerzeuger in Stunden; Mittel von Außen, Vorlauf, Rücklauf, Rücklauf-Soll, Warmwasser und Kamin-Speicher, Minimum und Maximum von Außen, Vorlauf, Warmwasser und Kamin-Speicher; Spreizung und Vorlauf je Heizen und Warmwasser im ruhigen Lauf; Wärme und Strom aus den Leistungen | 8 Tage Stunden, 60 Tage |
+| Stunden und Tage | Laufzeit, Starts, Abtauungen, Zeit je Lage (Heizen, Warmwasser, Abtauen, Sperre Regenerativ, Pause …), Zeit je Stand von Smart Grid, Betriebsmodus und Sperre extern, mittlere Parallelverschiebung und Heizkurvenendpunkt, Flanschheizung und 2. Wärmeerzeuger in Stunden; Mittel von Außen, Vorlauf, Rücklauf, Rücklauf-Soll, Warmwasser und Kamin-Speicher, Minimum und Maximum von Außen, Vorlauf, Warmwasser und Kamin-Speicher; Spreizung und Vorlauf je Heizen und Warmwasser im ruhigen Lauf; Wärme und Strom aus den Leistungen | 8 Tage Stunden, 60 Tage |
 | Außentemperatur | dieselben Werte in Klassen zu 2 K: gelebte Heizkurve und Leistungszahl je Außentemperatur | seit Beginn |
 | Verdichterläufe | Beginn, Dauer, Pause davor, Lagen in Minuten, Abtauungen, Außen, Rücklauf-Soll, Rücklauf am Anfang und Ende, Vorlauf max., Spreizung, Warmwasser vorher/nachher, Wärme, Strom, Leistungszahl | die letzten 250 |
 | Änderungen | Einstellung, alter und neuer Wert, Quelle: Home Assistant oder am WPM bzw. unbekannt | die letzten 300 |
@@ -173,6 +173,7 @@ Im Panel unter **KI** oder über die Aktion `dimplex_wpm.export_for_ai`. Der Tex
 | Jetzt | Lage, alle Werte, Spreizung, Lauf, Leistungszahl |
 | Arbeitszahl | heute, 7 und 30 Tage, seit Einbau |
 | Je Tag, je Außentemperatur, je Stunde | die Werte aus dem Protokoll als Tabellen |
+| Einstellungen je Tag | Stunden je Stand von Smart Grid, Betriebsmodus und Sperre extern, mittlere Parallelverschiebung und Heizkurvenendpunkt, dazu das Rücklauf-Soll; in den Stundenwerten der Smart-Grid-Stand je Stunde |
 | Verdichterläufe | die Läufe der letzten 7 Tage (höchstens 150), neueste zuerst |
 | Änderungen, Auffälligkeiten, Datenqualität | Änderungen mit Quelle, Befunde der Diagnose, ungeprüfte Datenpunkte, was über Modbus nicht lesbar ist (Heizgrenze, Absenkzeiten, Sperrzeiten, Pumpen- und Mischereinstellungen, thermische Desinfektion) |
 
@@ -298,4 +299,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0, 100 pytest- und 23 node-Tests, mypy strict.
+Version 0.2.1, 101 pytest- und 23 node-Tests, mypy strict.

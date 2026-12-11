@@ -44,7 +44,16 @@ def abspielen(
             extra = {
                 k: v
                 for k, v in werte.items()
-                if k in ("meter_w", "electric_w", "heat_w", "rooms", "circulation", "circulation_w")
+                if k
+                in (
+                    "meter_w",
+                    "electric_w",
+                    "heat_w",
+                    "rooms",
+                    "circulation",
+                    "circulation_w",
+                    "modes",
+                )
             }
             log.add(
                 Sample(
@@ -234,6 +243,9 @@ async def test_runde_aus_dem_geraet() -> None:
     assert probe.heat_w == 570
     assert probe.meter_w == 2700
     assert probe.flange_heater is False
+    assert probe.modes["smart_grid"] == device.value("smart_grid") is not None
+    assert probe.values["parallel_shift"] == device.value("parallel_shift")
+    assert probe.values["curve_end"] == device.value("heating_curve_end")
     assert probe.measures()["spread"] == 3.0
 
 
@@ -349,3 +361,29 @@ def test_ohne_schalter_keine_zirkulation() -> None:
     assert day.switches == {}
     assert "circulation" not in day.on
     assert day.cooling(True) is None and day.cooling(False) is None
+
+
+def test_smart_grid_und_heizkurve_je_tag() -> None:
+    log, _ = abspielen(
+        [
+            (
+                60,
+                "heating",
+                True,
+                {**HEIZEN, "parallel_shift": 0.0, "modes": {"smart_grid": "normal"}},
+            ),
+            (
+                30,
+                "heating",
+                True,
+                {**HEIZEN, "parallel_shift": 2.0, "modes": {"smart_grid": "boost"}},
+            ),
+        ]
+    )
+    day = log.days[stunde(BEGINN)[:10]]
+    # die letzte Runde zählt erst mit der nächsten
+    assert day.mode_hours("smart_grid") == {"normal": 1.0, "boost": 0.49}
+    assert round(day.mean("parallel_shift") or 0, 2) == round(2.0 * 29.5 / 89.5, 2)
+    assert OperationLog.from_dict(log.as_dict()).days[stunde(BEGINN)[:10]].mode_hours(
+        "smart_grid"
+    ) == {"normal": 1.0, "boost": 0.49}

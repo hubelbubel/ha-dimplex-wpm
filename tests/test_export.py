@@ -40,9 +40,22 @@ def zwei_tage(start: float) -> OperationLog:
         (40, "heating", True, KALT),
         (3, "off", False, PAUSE),
     ]
-    raum = {"rooms": {"sensor.wohnzimmer": 21.4}}
+    raum = {"rooms": {"sensor.wohnzimmer": 21.4}, "modes": {"smart_grid": "normal"}}
     log, _ = abspielen(
-        [(m, lage, an, {**w, **raum}) for m, lage, an, w in tag * 12 * 2], start=start
+        [
+            (
+                m,
+                lage,
+                an,
+                {
+                    **w,
+                    **raum,
+                    **({"modes": {"smart_grid": "boost"}} if lage == "hot_water" else {}),
+                },
+            )
+            for m, lage, an, w in tag * 12 * 2
+        ],
+        start=start,
     )
     return log
 
@@ -143,6 +156,11 @@ async def test_export_ueber_das_panel(
     assert "1,5 K → 2,0 K" in md or "2,0 K → 1,5 K" in md
     assert "Normalbetrieb (gelb) → Verstärkter Betrieb (grün) | am WPM oder unbekannt" in md
     assert "Home Assistant |" in md
+    # Zeitanteile der Auswahl-Einstellungen und Smart Grid je Stunde
+    assert "## Einstellungen je Tag" in md
+    assert "Normalbetrieb (gelb) " in md and "Verstärkter Betrieb (grün) " in md
+    assert "| Smart Grid |" in md
+    assert "| N/V |" in md or "| V/N |" in md
     if os.environ.get("DIMPLEX_PREVIEW"):
         out = Path(__file__).parents[1] / "dev" / "export-beispiel.md"
         out.write_text(md)

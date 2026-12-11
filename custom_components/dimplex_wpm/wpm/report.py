@@ -65,6 +65,15 @@ SETTING_CONTEXT: dict[str, str] = {
     "vacation_days": "Tage mit Absenkung im Betriebsmodus Urlaub.",
 }
 
+SMART_GRID_SHORT = {
+    "hardware_input": "HW",
+    "normal": "N",
+    "boost": "V",
+    "strong_boost": "V3",
+    "setback": "A",
+}
+"""Kürzel für die Stundenwerte."""
+
 SITUATION_SHORT = {
     "heating": "H",
     "hot_water": "W",
@@ -262,6 +271,11 @@ def _cooling_text(rate: float | None, hours: float) -> str:
     return f"{num(rate, 2)} ({num(hours, 1)} h)"
 
 
+def _smart_grid_short(bucket: Bucket) -> str:
+    """Stände von Smart Grid in einer Stunde, der längste zuerst: ``N`` oder ``N/V``."""
+    return "/".join(SMART_GRID_SHORT.get(k, k) for k in bucket.mode_hours("smart_grid")) or "–"
+
+
 def bucket_row(bucket: Bucket) -> dict[str, Any]:
     """Die Zahlen eines Abschnitts für ``data`` und die Tabellen."""
     electric, source = bucket.electric()
@@ -277,6 +291,11 @@ def bucket_row(bucket: Bucket) -> dict[str, Any]:
         "situation_hours": {k: round(v / 3600, 2) for k, v in bucket.situations.items()},
         "flange_heater_hours": round(bucket.on.get("flange_heater", 0.0) / 3600, 2),
         "second_generator_hours": round(bucket.on.get("second_generator", 0.0) / 3600, 2),
+        "smart_grid_hours": bucket.mode_hours("smart_grid"),
+        "operating_mode_hours": bucket.mode_hours("operating_mode"),
+        "external_lock_hours": bucket.mode_hours("external_lock"),
+        "parallel_shift": _mean(bucket, "parallel_shift"),
+        "curve_end": _mean(bucket, "curve_end"),
         "circulation_hours": round(bucket.on.get("circulation", 0.0) / 3600, 2),
         "circulation_starts": bucket.switches.get("circulation", 0),
         "circulation_kwh": _energy(bucket, "circulation"),
@@ -677,6 +696,52 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
             drows,
         )
         add("")
+        add("## Einstellungen je Tag")
+        add("")
+        add(
+            "Wie lange welcher Stand galt (Stunden) und die mittlere Heizkurve. Der WPM hebt bei "
+            "Smart Grid „verstärkt“ das Rücklauf-Soll an und senkt es bei „abgesenkt“; das zeigt "
+            "die Spalte RL-Soll Ø. Die Integration liest die Einstellungen alle 5 Minuten und "
+            "sofort nach einer Änderung über Home Assistant; Wechsel am WPM oder über die "
+            "Smart-Grid-Kontakte erscheinen also bis zu 5 Minuten später."
+        )
+        add("")
+        mode_names = {
+            key: dict(by_key[key].state_names) if key in by_key else {}
+            for key in ("smart_grid", "operating_mode", "external_lock")
+        }
+
+        def modes(row: Mapping[str, Any], key: str) -> str:
+            hours = row[f"{key}_hours"]
+            return (
+                ", ".join(f"{mode_names[key].get(k, k)} {num(v, 1)}" for k, v in hours.items())
+                or "–"
+            )
+
+        md += _table(
+            [
+                "Tag",
+                "Smart Grid h",
+                "Betriebsmodus h",
+                "Sperre extern h",
+                "Parallelverschiebung Ø K",
+                "Heizkurvenendpunkt Ø °C",
+                "RL-Soll Ø",
+            ],
+            [
+                [
+                    _day_label(r["day"]),
+                    modes(r, "smart_grid"),
+                    modes(r, "operating_mode"),
+                    modes(r, "external_lock"),
+                    num(r["parallel_shift"]),
+                    num(r["curve_end"]),
+                    num(r["return_target"]),
+                ]
+                for r in day_rows
+            ],
+        )
+        add("")
         add("## Temperaturen und Energie je Tag")
         add("")
         add(
@@ -836,7 +901,8 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
         add("")
         add(
             "Lagen in Minuten: H Heizen, W Warmwasser, A Abtauen, D Durchflussüberwachung, "
-            "R Sperre Regenerativ, S andere Sperre, P Pause. Energie aus den Leistungen "
+            "R Sperre Regenerativ, S andere Sperre, P Pause. Smart Grid: N normal, V verstärkt, "
+            "V3 verstärkt Stufe 3, A abgesenkt, HW Hardware-Eingang. Energie aus den Leistungen "
             "(Wärme laut WPM, Strom von der Stromklemme oder laut WPM)."
         )
         add("")
@@ -855,6 +921,7 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
                 str(r["starts"]),
                 *([num(r["circulation_hours"] * 60, 0)] if data.circulation else []),
                 _situations_short(log.hours[r["hour"]]),
+                _smart_grid_short(log.hours[r["hour"]]),
                 num(r["heat_kwh"], 2),
                 num(r["electric_kwh"], 2),
             ]
@@ -875,6 +942,7 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
                 "Starts",
                 *(["Zirkulation min"] if data.circulation else []),
                 "Lagen min",
+                "Smart Grid",
                 "Wärme kWh",
                 "Strom kWh",
             ],
