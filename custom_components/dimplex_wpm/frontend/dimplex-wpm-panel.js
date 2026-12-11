@@ -70,6 +70,13 @@ export function cop(heatW, electricW) {
   return Math.round((heat / el) * 10) / 10;
 }
 
+/** Entitäts-ID zu einem Schlüssel: Datenpunkt, gerechneter Sensor oder Stromklemme (`meter_power`). */
+export function entityFor(info, key) {
+  if (!info || !key) return null;
+  if (key === "meter_power") return info.meter?.power ?? null;
+  return info.points?.find((p) => p.key === key)?.entity_id ?? info.calculated?.[key] ?? null;
+}
+
 /** Spreizung Vorlauf − Rücklauf in K oder `null`. */
 export function spread(v) {
   const flow = v?.flow_temperature;
@@ -356,6 +363,7 @@ export function safeFilename(name) {
 /* ---------------------------------------------------------- Effizienz */
 
 const DAY_MS = 86400000;
+const PERIOD_KEYS = { 1: "performance_factor_today", 7: "performance_factor_7_days", 30: "performance_factor_30_days" };
 
 function toMs(t) {
   if (typeof t === "number") return t > 1e12 ? t : t * 1000;
@@ -641,6 +649,11 @@ dialog.confirm h2 { font-size: 18px; font-weight: 400; line-height: 1.35; }
 .legend i.dot { border-radius: 50%; border: 1.5px solid var(--ink); background: var(--surface); }
 .legend i.bandkey { background: color-mix(in srgb, var(--c-ok) 22%, transparent); }
 
+.link { cursor: pointer; }
+svg text.link:hover, svg rect.link:hover { opacity: 0.75; }
+.pill.link:hover { filter: brightness(0.95); }
+dl.facts div.link:hover dd, span.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.link:focus-visible { outline: 2px solid var(--c-flow); outline-offset: 2px; border-radius: 4px; }
 pre.export { margin: 0; max-height: 55vh; overflow: auto; padding: 12px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent);
   font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 pre.export + p { margin-top: 8px; }
@@ -826,6 +839,40 @@ class DimplexWpmPanel extends HTMLElement {
     else this._renderOverview(main);
   }
 
+  /** Öffnet den Dialog von Home Assistant mit Verlauf der Entität zu `key`. */
+  _more(key) {
+    const entityId = entityFor(this._info, key);
+    if (!entityId) return;
+    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+  }
+
+  /** Antippbar, wenn es zu `key` eine Entität gibt. */
+  _linkAttrs(key, attrs = {}) {
+    if (!entityFor(this._info, key)) return attrs;
+    return {
+      ...attrs,
+      class: `${attrs.class ?? ""} link`.trim(),
+      role: "button",
+      tabindex: "0",
+      title: "Verlauf anzeigen",
+      onclick: () => this._more(key),
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._more(key); } },
+    };
+  }
+
+  _fact(label, value, small, key) {
+    return h("div", this._linkAttrs(key), h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
+  }
+
+  /** Klicks im Anlagenbild: Elemente mit `data-key` öffnen den Verlauf. */
+  _schemaClicks(el) {
+    el.addEventListener("click", (e) => {
+      const key = e.target.closest?.("[data-key]")?.dataset.key;
+      if (key) this._more(key);
+    });
+    return el;
+  }
+
   _stateName(key) {
     const v = this._values[key];
     if (v === null || v === undefined) return "–";
@@ -840,12 +887,12 @@ class DimplexWpmPanel extends HTMLElement {
     const pills = h(
       "div",
       { class: "pills" },
-      h("span", { class: `pill ${running ? "run" : ""}` }, running ? "Verdichter läuft" : "Verdichter steht"),
-      h("span", { class: "pill" }, `Modus ${this._stateName("operating_mode")}`),
-      h("span", { class: "pill" }, `Smart Grid: ${this._stateName("smart_grid")}`),
-      v.fault && v.fault !== "none" ? h("span", { class: "pill warn" }, this._stateName("fault")) : null,
-      v.flange_heater_e9 ? h("span", { class: "pill warn" }, "Heizstab an") : null,
-      v.second_heat_generator ? h("span", { class: "pill warn" }, "2. Wärmeerzeuger an") : null
+      h("span", this._linkAttrs("compressor_1", { class: `pill ${running ? "run" : ""}` }), running ? "Verdichter läuft" : "Verdichter steht"),
+      h("span", this._linkAttrs("operating_mode", { class: "pill" }), `Modus ${this._stateName("operating_mode")}`),
+      h("span", this._linkAttrs("smart_grid", { class: "pill" }), `Smart Grid: ${this._stateName("smart_grid")}`),
+      v.fault && v.fault !== "none" ? h("span", this._linkAttrs("fault", { class: "pill warn" }), this._stateName("fault")) : null,
+      v.flange_heater_e9 ? h("span", this._linkAttrs("flange_heater_e9", { class: "pill warn" }), "Heizstab an") : null,
+      v.second_heat_generator ? h("span", this._linkAttrs("second_heat_generator", { class: "pill warn" }), "2. Wärmeerzeuger an") : null
     );
     const top = h(
       "section",
@@ -855,7 +902,8 @@ class DimplexWpmPanel extends HTMLElement {
       pills,
       this._notes()
     );
-    main.append(top, h("section", {}, h("h2", {}, "Anlage"), this._schema(v, running)), this._facts(v));
+    main.append(top, h("section", {}, h("h2", {}, "Anlage"), this._schemaClicks(this._schema(v, running)),
+      h("p", { class: "muted small-text" }, "Werte antippen für den Verlauf.")), this._facts(v));
   }
 
   _notes() {
@@ -881,50 +929,50 @@ class DimplexWpmPanel extends HTMLElement {
     if (this.clientWidth && this.clientWidth < 600) return this._schemaTall(v, running);
     const W = 760;
     const H = 300;
-    const t = (x, y, text, cls = "", anchor = "middle") => svg("text", { x, y, class: cls, "text-anchor": anchor }, text);
+    const t = (x, y, text, cls = "", anchor = "middle", key = null) => this._svgText(x, y, text, cls, anchor, key);
     const temp = (key) => fmt(v[key], 1, "°C");
     const pipe = (d, color) => [svg("path", { d, class: "pipe", stroke: color }), svg("path", { d, class: "flow" })];
     const regen = this._byKey.regenerative_temperature;
     const regenWeird = regen && !regen.verified && (v.regenerative_temperature === 0 || v.regenerative_temperature === null);
-    const box = (x, y, w, hh) => svg("rect", { x, y, width: w, height: hh, rx: 12, class: "box" });
+    const box = (x, y, w, hh, key = null) => this._svgBox(x, y, w, hh, key);
     const dhw = v.status === "hot_water";
     const flowColor = "var(--c-flow)";
     const g = svg(
       "svg",
       { viewBox: `0 0 ${W} ${H}`, class: `schema ${running ? "on" : ""}`, role: "img", "aria-label": "Anlagenbild" },
       // Außenluft
-      box(10, 90, 150, 120),
+      box(10, 90, 150, 120, "outdoor_temperature"),
       svg("g", { transform: "translate(85 130)" },
         svg("g", { class: "fan" },
         svg("circle", { cx: 0, cy: 0, r: 16, fill: "none", stroke: "var(--c-air)", "stroke-width": 2 }),
         svg("path", { d: "M0 -14 Q6 -6 0 0 Q-6 -6 0 -14 M14 0 Q6 6 0 0 Q6 -6 14 0 M0 14 Q-6 6 0 0 Q6 6 0 14 M-14 0 Q-6 -6 0 0 Q-6 6 -14 0", fill: "var(--c-air)" }))),
       t(85, 172, "Außenluft", "cap"),
-      t(85, 196, temp("outdoor_temperature"), "val"),
+      t(85, 196, temp("outdoor_temperature"), "val", "middle", "outdoor_temperature"),
       // Wärmepumpe
-      box(230, 70, 170, 160),
+      box(230, 70, 170, 160, "compressor_1"),
       t(315, 98, "Wärmepumpe", "cap"),
-      t(315, 132, running ? "Verdichter an" : "Verdichter aus", "val"),
-      t(315, 160, `Wärme ${fmtPower(v.heating_power)}`, "cap"),
-      t(315, 180, electricText(this._meterW(), v.electrical_power), "cap"),
-      t(315, 210, this._stateName("status"), "cap"),
+      t(315, 132, running ? "Verdichter an" : "Verdichter aus", "val", "middle", "compressor_1"),
+      t(315, 160, `Wärme ${fmtPower(v.heating_power)}`, "cap", "middle", "heating_power"),
+      t(315, 180, electricText(this._meterW(), v.electrical_power), "cap", "middle", this._meterW() === null ? "electrical_power" : "meter_power"),
+      t(315, 210, this._stateName("status"), "cap", "middle", "status"),
       ...pipe("M160 150 L230 150", "var(--c-air)"),
       // Heizung
       box(500, 14, 250, 92),
-      t(625, 36, spread(v) === null ? "Heizung" : `Heizung · Spreizung ${fmt(spread(v), 1)} K`, "cap"),
-      t(560, 70, temp("flow_temperature"), "val"),
-      t(560, 90, "Vorlauf", "cap"),
-      t(690, 70, temp("return_temperature"), "val"),
-      t(690, 90, `Rücklauf, Soll ${fmt(v.return_target_temperature, 1)}`, "cap"),
+      t(625, 36, spread(v) === null ? "Heizung" : `Heizung · Spreizung ${fmt(spread(v), 1)} K`, "cap", "middle", spread(v) === null ? null : "temperature_spread"),
+      t(560, 70, temp("flow_temperature"), "val", "middle", "flow_temperature"),
+      t(560, 90, "Vorlauf", "cap", "middle", "flow_temperature"),
+      t(690, 70, temp("return_temperature"), "val", "middle", "return_temperature"),
+      t(690, 90, `Rücklauf, Soll ${fmt(v.return_target_temperature, 1)}`, "cap", "middle", "return_target_temperature"),
       ...pipe(`M400 ${dhw ? 140 : 110} C450 ${dhw ? 140 : 110} 450 60 500 60`, dhw ? "var(--rule)" : flowColor),
       // Warmwasser
-      box(500, 118, 250, 76),
+      box(500, 118, 250, 76, "hot_water_temperature"),
       t(625, 140, "Warmwasser", "cap"),
       t(570, 174, temp("hot_water_temperature"), "val"),
-      t(690, 166, `Soll ${fmt(v.hot_water_target_current, 1)} °C`, "cap"),
-      t(690, 184, `Hysterese ${fmt(v.hot_water_hysteresis, 0)} K`, "cap"),
+      t(690, 166, `Soll ${fmt(v.hot_water_target_current, 1)} °C`, "cap", "middle", "hot_water_target_current"),
+      t(690, 184, `Hysterese ${fmt(v.hot_water_hysteresis, 0)} K`, "cap", "middle", "hot_water_hysteresis"),
       ...pipe("M400 160 L500 160", dhw ? "var(--c-dhw)" : "var(--rule)"),
       // Regenerativspeicher (Kamin)
-      box(500, 206, 250, 80),
+      box(500, 206, 250, 80, "regenerative_temperature"),
       t(625, 228, "Speicher regenerativ (Kamin)", "cap"),
       t(625, 260, regenWeird ? "Adresse prüfen" : temp("regenerative_temperature"), "val"),
       v.lock === "regenerative" ? t(625, 278, "liefert gerade die Wärme", "cap") : regenWeird ? t(625, 278, "zeigt 0 °C – siehe Diagnose", "cap") : null,
@@ -936,9 +984,9 @@ class DimplexWpmPanel extends HTMLElement {
 
   /** Hochkant fürs Handy: oben Außenluft und Wärmepumpe, darunter die drei Abnehmer. */
   _schemaTall(v, running) {
-    const t = (x, y, text, cls = "", anchor = "middle") => svg("text", { x, y, class: cls, "text-anchor": anchor }, text);
+    const t = (x, y, text, cls = "", anchor = "middle", key = null) => this._svgText(x, y, text, cls, anchor, key);
     const temp = (key) => fmt(v[key], 1, "°C");
-    const box = (x, y, w, hh) => svg("rect", { x, y, width: w, height: hh, rx: 12, class: "box" });
+    const box = (x, y, w, hh, key = null) => this._svgBox(x, y, w, hh, key);
     const pipe = (d, color) => [svg("path", { d, class: "pipe", stroke: color }), svg("path", { d, class: "flow" })];
     const regen = this._byKey.regenerative_temperature;
     const regenWeird = regen && !regen.verified && (v.regenerative_temperature === 0 || v.regenerative_temperature === null);
@@ -957,37 +1005,47 @@ class DimplexWpmPanel extends HTMLElement {
       "svg",
       { viewBox: "0 0 360 470", class: `schema ${running ? "on" : ""}`, role: "img", "aria-label": "Anlagenbild" },
       ...pipes,
-      box(10, 30, 120, 110),
+      box(10, 30, 120, 110, "outdoor_temperature"),
       svg("g", { transform: "translate(70 62)" },
         svg("g", { class: "fan" },
         svg("circle", { cx: 0, cy: 0, r: 15, fill: "none", stroke: "var(--c-air)", "stroke-width": 2 }),
         svg("path", { d: "M0 -13 Q6 -6 0 0 Q-6 -6 0 -13 M13 0 Q6 6 0 0 Q6 -6 13 0 M0 13 Q-6 6 0 0 Q6 6 0 13 M-13 0 Q-6 -6 0 0 Q-6 6 -13 0", fill: "var(--c-air)" }))),
       t(70, 100, "Außenluft", "cap"),
-      t(70, 124, temp("outdoor_temperature"), "val"),
+      t(70, 124, temp("outdoor_temperature"), "val", "middle", "outdoor_temperature"),
       ...pipe("M130 85 L170 85", "var(--c-air)"),
-      box(170, 10, 160, 150),
+      box(170, 10, 160, 150, "compressor_1"),
       t(250, 34, "Wärmepumpe", "cap"),
-      t(250, 66, running ? "Verdichter an" : "Verdichter aus", "val"),
-      t(250, 94, `Wärme ${fmtPower(v.heating_power)}`, "cap"),
-      t(250, 114, electricText(this._meterW(), v.electrical_power), "cap"),
-      t(250, 142, this._stateName("status"), "cap"),
+      t(250, 66, running ? "Verdichter an" : "Verdichter aus", "val", "middle", "compressor_1"),
+      t(250, 94, `Wärme ${fmtPower(v.heating_power)}`, "cap", "middle", "heating_power"),
+      t(250, 114, electricText(this._meterW(), v.electrical_power), "cap", "middle", this._meterW() === null ? "electrical_power" : "meter_power"),
+      t(250, 142, this._stateName("status"), "cap", "middle", "status"),
       box(10, 178, 320, 84),
       t(26, 200, "Heizung", "cap", "start"),
-      spread(v) === null ? null : t(314, 200, `Spreizung ${fmt(spread(v), 1)} K`, "cap", "end"),
-      t(26, 236, temp("flow_temperature"), "val", "start"),
-      t(26, 254, "Vorlauf", "cap", "start"),
-      t(314, 236, temp("return_temperature"), "val", "end"),
-      t(314, 254, `Rücklauf · Soll ${fmt(v.return_target_temperature, 1)}`, "cap", "end"),
-      box(10, 278, 320, 84),
+      spread(v) === null ? null : t(314, 200, `Spreizung ${fmt(spread(v), 1)} K`, "cap", "end", "temperature_spread"),
+      t(26, 236, temp("flow_temperature"), "val", "start", "flow_temperature"),
+      t(26, 254, "Vorlauf", "cap", "start", "flow_temperature"),
+      t(314, 236, temp("return_temperature"), "val", "end", "return_temperature"),
+      t(314, 254, `Rücklauf · Soll ${fmt(v.return_target_temperature, 1)}`, "cap", "end", "return_target_temperature"),
+      box(10, 278, 320, 84, "hot_water_temperature"),
       t(26, 300, "Warmwasser", "cap", "start"),
       t(26, 340, temp("hot_water_temperature"), "val", "start"),
-      t(314, 330, `Soll ${fmt(v.hot_water_target_current, 1)} °C`, "cap", "end"),
-      t(314, 350, `Hysterese ${fmt(v.hot_water_hysteresis, 0)} K`, "cap", "end"),
-      box(10, 378, 320, 84),
+      t(314, 330, `Soll ${fmt(v.hot_water_target_current, 1)} °C`, "cap", "end", "hot_water_target_current"),
+      t(314, 350, `Hysterese ${fmt(v.hot_water_hysteresis, 0)} K`, "cap", "end", "hot_water_hysteresis"),
+      box(10, 378, 320, 84, "regenerative_temperature"),
       t(26, 400, "Speicher regenerativ (Kamin)", "cap", "start"),
       t(26, 438, regenWeird ? "Adresse prüfen" : temp("regenerative_temperature"), "val", "start"),
       regenOn ? t(314, 438, "liefert gerade die Wärme", "cap", "end") : regenWeird ? t(314, 438, "zeigt 0 °C, siehe Diagnose", "cap", "end") : null
     );
+  }
+
+  _svgText(x, y, text, cls, anchor, key) {
+    const link = key && entityFor(this._info, key);
+    return svg("text", { x, y, class: link ? `${cls} link` : cls, "text-anchor": anchor, "data-key": link ? key : null }, text);
+  }
+
+  _svgBox(x, y, w, hh, key) {
+    const link = key && entityFor(this._info, key);
+    return svg("rect", { x, y, width: w, height: hh, rx: 12, class: link ? "box link" : "box", "data-key": link ? key : null });
   }
 
   /** Leistung der Stromklemme in W oder null (kW wird umgerechnet). */
@@ -1000,7 +1058,7 @@ class DimplexWpmPanel extends HTMLElement {
   }
 
   _facts(v) {
-    const fact = (label, value, small) => h("div", {}, h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
+    const fact = (label, value, small, key) => this._fact(label, value, small, key);
     const now = this._info.cop_now ?? {};
     const c = typeof now.value === "number" ? now.value : null;
     const measured = now.source === "meter";
@@ -1018,24 +1076,24 @@ class DimplexWpmPanel extends HTMLElement {
       h(
         "dl",
         { class: "facts" },
-        fact("Sperre", this._stateName("lock")),
-        fact("Störung", this._stateName("fault")),
-        fact("Leistungszahl jetzt", c === null ? "–" : fmt(c, 1), copNote),
+        fact("Sperre", this._stateName("lock"), null, "lock"),
+        fact("Störung", this._stateName("fault"), null, "fault"),
+        fact("Leistungszahl jetzt", c === null ? "–" : fmt(c, 1), copNote, "coefficient_of_performance"),
         fact("Spreizung", fmt(spread(v), 1, "K"),
-          today?.spread_heating != null ? `Vorlauf − Rücklauf, heute im Heizbetrieb Ø ${fmt(today.spread_heating, 1)} K` : "Vorlauf − Rücklauf"),
+          today?.spread_heating != null ? `Vorlauf − Rücklauf, heute im Heizbetrieb Ø ${fmt(today.spread_heating, 1)} K` : "Vorlauf − Rücklauf", "temperature_spread"),
         fact("Starts heute", today ? String(today.starts) : "–",
           [today?.minutes_per_start != null ? `Ø ${fmt(today.minutes_per_start, 0)} min je Lauf` : null,
-            yesterday ? `gestern ${yesterday.starts}` : null].filter(Boolean).join(" · ") || null),
+            yesterday ? `gestern ${yesterday.starts}` : null].filter(Boolean).join(" · ") || null, "compressor_starts_today"),
         fact("Letzter Lauf", op.last_run ? fmt(op.last_run.minutes, 0, "min") : "–",
-          op.running_minutes != null ? `läuft gerade seit ${fmt(op.running_minutes, 0)} min` : op.last_pause != null ? `Pause davor ${fmt(op.last_pause, 0)} min` : null),
-        fact("Wärmemenge Heizen", fmt(v.heat_energy_heating, 0, "kWh")),
-        fact("Wärmemenge Warmwasser", fmt(v.heat_energy_hot_water, 0, "kWh")),
+          op.running_minutes != null ? `läuft gerade seit ${fmt(op.running_minutes, 0)} min` : op.last_pause != null ? `Pause davor ${fmt(op.last_pause, 0)} min` : null, "last_run_time"),
+        fact("Wärmemenge Heizen", fmt(v.heat_energy_heating, 0, "kWh"), null, "heat_energy_heating"),
+        fact("Wärmemenge Warmwasser", fmt(v.heat_energy_hot_water, 0, "kWh"), null, "heat_energy_hot_water"),
         fact("Stromverbrauch gesamt", fmt(v.environmental_energy, 0, "kWh"),
-          v.environmental_energy ? `Jahresarbeitszahl seit Einbau ${fmt(heatTotal / v.environmental_energy, 2)}, laut WPM (beides gerechnet)` : null),
-        fact("Verdichter", fmt(v.runtime_compressor_1, 0, "h"), "Laufzeit gesamt"),
-        fact("Parallelverschiebung", fmt(v.parallel_shift, 0, "K")),
-        fact("Warmwasser-Soll", fmt(v.hot_water_target, 0, "°C"), `Max. ${fmt(v.hot_water_maximum, 0)} · Min. ${fmt(v.hot_water_minimum, 0)} °C`),
-        fact("Softwarestand", v.software ?? this._info.software ?? "–")
+          v.environmental_energy ? `Jahresarbeitszahl seit Einbau ${fmt(heatTotal / v.environmental_energy, 2)}, laut WPM (beides gerechnet)` : null, "environmental_energy"),
+        fact("Verdichter", fmt(v.runtime_compressor_1, 0, "h"), "Laufzeit gesamt", "runtime_compressor_1"),
+        fact("Parallelverschiebung", fmt(v.parallel_shift, 0, "K"), null, "parallel_shift"),
+        fact("Warmwasser-Soll", fmt(v.hot_water_target, 0, "°C"), `Max. ${fmt(v.hot_water_maximum, 0)} · Min. ${fmt(v.hot_water_minimum, 0)} °C`, "hot_water_target"),
+        fact("Softwarestand", v.software ?? this._info.software ?? "–", null, "software")
       )
     );
   }
@@ -1106,7 +1164,7 @@ class DimplexWpmPanel extends HTMLElement {
     }
     return h("div", { class: "setting" },
       h("div", { class: "set-head" },
-        h("div", {}, h("div", { class: "set-name" }, p.name, " ", info),
+        h("div", {}, h("div", { class: "set-name" }, h("span", this._linkAttrs(p.key), p.name), " ", info),
           h("div", { class: "muted small-text" }, p.kind === "enum" ? "Auswahl" : `${fmt(p.min, p.step < 1 ? 1 : 0)} bis ${fmt(p.max, p.step < 1 ? 1 : 0)} ${unit}, Schritt ${fmt(p.step, p.step < 1 ? 1 : 0)}`)),
         h("div", { class: "set-value" }, current)),
       open && help ? h("p", { class: "help" }, help.text, help.hub ? h("span", { class: "hub" }, ` ${help.hub}`) : null) : null,
@@ -1195,16 +1253,16 @@ class DimplexWpmPanel extends HTMLElement {
       if (!this._effBusy) this._loadEfficiency();
       if (!e) { main.append(h("section", {}, h("p", { class: "detail" }, "Die Auswertung wird geladen."))); return; }
     }
-    const fact = (label, value, small) => h("div", {}, h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
+    const fact = (label, value, small, key) => this._fact(label, value, small, key);
     const useMeter = Boolean(this._info.meter?.energy);
-    const periods = [["Heute", 1], ["7 Tage", 7], ["30 Tage", 30]].map(([label, n]) => [label, periodSum(e.rows, n, Date.now(), useMeter)]);
+    const periods = [["Heute", 1], ["7 Tage", 7], ["30 Tage", 30]].map(([label, n]) => [label, periodSum(e.rows, n, Date.now(), useMeter), n]);
     const counterUnverified = !useMeter && this._byKey.environmental_energy && !this._byKey.environmental_energy.verified;
     main.append(...[
       h("section", {}, h("h2", {}, "Arbeitszahl"),
         e.rows.length
-          ? h("dl", { class: "facts" }, periods.flatMap(([label, s]) => [
+          ? h("dl", { class: "facts" }, periods.flatMap(([label, s, n]) => [
               fact(`${label}: Wärme`, fmt(s.heat + s.dhw, 0, "kWh"), `Heizen ${fmt(s.heat, 0)} · Warmwasser ${fmt(s.dhw, 0)}`),
-              fact(`${label}: Arbeitszahl`, s.ratio === null ? "–" : fmt(s.ratio, 2), `${useMeter ? "Strom gemessen" : "Zähler"} ${fmt(s.electric, 0)} kWh`),
+              fact(`${label}: Arbeitszahl`, s.ratio === null ? "–" : fmt(s.ratio, 2), `${useMeter ? "Strom gemessen" : "Zähler"} ${fmt(s.electric, 0)} kWh`, PERIOD_KEYS[n]),
             ]))
           : h("p", { class: "muted" }, "Noch keine Tageswerte. Home Assistant sammelt sie ab der Einrichtung, die ersten erscheinen morgen."),
         counterUnverified ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme durch den Zähler „Umweltenergie“ (Register 334–336). An deiner Anlage passt er zum Stromverbrauch; bestätigt ist das nicht. Mit einem eigenen Stromzähler (unter Konfigurieren) wird sie gemessen.") : null,
@@ -1214,8 +1272,8 @@ class DimplexWpmPanel extends HTMLElement {
       h("section", {}, h("h2", {}, "Wärme je Tag"), e.rows.length ? this._barChart(e.rows.slice(-30)) : h("p", { class: "muted" }, "Noch keine Tageswerte.")),
       h("section", {}, h("h2", {}, "Verdichter"),
         h("dl", { class: "facts" },
-          fact("Starts heute", String(e.run.today.starts), `gestern ${e.run.yesterday.starts}`),
-          fact("Laufzeit heute", fmt(e.run.today.hours, 1, "h"), `gestern ${fmt(e.run.yesterday.hours, 1)} h`),
+          fact("Starts heute", String(e.run.today.starts), `gestern ${e.run.yesterday.starts}`, "compressor_starts_today"),
+          fact("Laufzeit heute", fmt(e.run.today.hours, 1, "h"), `gestern ${fmt(e.run.yesterday.hours, 1)} h`, "compressor_1"),
           fact("Je Start", e.run.today.starts ? fmt((e.run.today.hours * 60) / e.run.today.starts, 0, "min") : "–", "mehr als 3 Starts je Stunde gilt als Takten"))),
       this._operationSection(),
       h("section", {}, h("h2", {}, "Temperaturen, letzte 24 Stunden"), this._lineChart(e.series, e.compressor, e.from, e.to))
@@ -1420,7 +1478,7 @@ class DimplexWpmPanel extends HTMLElement {
     const x = this._export;
     if ((!x || Date.now() - x.at > 5 * 60000) && !this._exportBusy) this._loadExport();
     const summary = x?.result?.summary;
-    const fact = (label, value, small) => h("div", {}, h("dt", {}, label), h("dd", {}, value, small ? h("small", {}, small) : null));
+    const fact = (label, value, small, key) => this._fact(label, value, small, key);
     const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
     const busy = !x?.result;
     main.append(
@@ -1797,7 +1855,7 @@ class DimplexWpmPanel extends HTMLElement {
     const edit = editable ? h("button", { class: "plain small", onclick: () => { this._editing = this._editing === p.key ? null : p.key; this._render(); } }, "Ändern") : null;
     const rows = [
       h("tr", { class: changed ? "changed" : "" },
-        h("td", {}, p.name, " ", tag, " ", info, p.enabled_default ? null : h("div", { class: "notebox" }, "Entität anfangs ausgeschaltet"), open ? h("div", { class: "notebox" }, p.note) : null),
+        h("td", {}, h("span", this._linkAttrs(p.key), p.name), " ", tag, " ", info, p.enabled_default ? null : h("div", { class: "notebox" }, "Entität anfangs ausgeschaltet"), open ? h("div", { class: "notebox" }, p.note) : null),
         h("td", { class: "num" }, String(p.address), p.kind === "number" && p.space === "holding" ? h("div", { class: "notebox" }, `× ${String(p.scale).replace(".", ",")}`) : null),
         h("td", { class: "num hide-narrow" }, raw),
         h("td", { class: "num" }, value),

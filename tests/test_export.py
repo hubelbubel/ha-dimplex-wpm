@@ -12,6 +12,8 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.dimplex_wpm.const import (
+    CONF_CIRCULATION_POWER,
+    CONF_CIRCULATION_SWITCH,
     CONF_METER_POWER,
     CONF_ROOM_SENSORS,
     CONF_SYSTEM_NOTES,
@@ -70,12 +72,16 @@ async def gefuellt(hass: HomeAssistant, loaded: MockConfigEntry) -> MockConfigEn
         {"friendly_name": "Wohnzimmer", "unit_of_measurement": "°C", "device_class": "temperature"},
     )
     hass.states.async_set("sensor.wp_leistung", "2750", {"unit_of_measurement": "W"})
+    hass.states.async_set("switch.zirkulation", "on", {"friendly_name": "Zirkulationspumpe"})
+    hass.states.async_set("sensor.zirkulation_leistung", "0.02", {"unit_of_measurement": "kW"})
     hass.config_entries.async_update_entry(
         loaded,
         options={
             CONF_SYSTEM_NOTES: "Fußbodenheizung im EG, Heizkörper im OG, 160 m², Baujahr 1998.",
             CONF_ROOM_SENSORS: ["sensor.wohnzimmer"],
             CONF_METER_POWER: "sensor.wp_leistung",
+            CONF_CIRCULATION_SWITCH: "switch.zirkulation",
+            CONF_CIRCULATION_POWER: "sensor.zirkulation_leistung",
         },
     )
     await _fill(hass, loaded)
@@ -172,3 +178,35 @@ async def test_aktion_ohne_geladene_waermepumpe(
         await hass.services.async_call(
             DOMAIN, "export_for_ai", {}, blocking=True, return_response=True
         )
+
+
+async def test_zirkulation_im_export(
+    hass: HomeAssistant, gefuellt: MockConfigEntry, hass_ws_client
+) -> None:
+    operation = gefuellt.runtime_data.operation
+    assert operation.circulation() is True
+    assert operation.circulation_w() == 20.0
+    hass.states.async_set("switch.zirkulation", "unavailable")
+    assert operation.circulation() is None
+    hass.states.async_set("switch.zirkulation", "off", {"friendly_name": "Zirkulationspumpe"})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "dimplex_wpm/export"})
+    result = (await client.receive_json())["result"]
+    md = result["markdown"]
+    assert result["summary"]["circulation"] is True
+    assert "| Zirkulationspumpe | geschaltet über „Zirkulationspumpe“ (switch.zirkulation)" in md
+    assert "| Zirkulationspumpe (Schalter in Home Assistant) | aus | Home Assistant |" in md
+    assert "## Zirkulation je Tag" in md
+    assert "| Zirkulation min |" in md
+
+
+async def test_ohne_zirkulation_kein_abschnitt(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_ws_client
+) -> None:
+    await _fill(hass, loaded)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "dimplex_wpm/export"})
+    md = (await client.receive_json())["result"]["markdown"]
+    assert "## Zirkulation je Tag" not in md
+    assert "Zirkulation min" not in md
+    assert "geschaltet über" not in md

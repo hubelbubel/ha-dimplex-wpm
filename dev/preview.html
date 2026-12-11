@@ -33,7 +33,7 @@
              ?mitschnitt=1 (zum Mitschnitt der Ein- und Ausgänge scrollen)
 -->
 <script type="module">
-  const VERSION = "0.2.0b10";
+  const VERSION = "0.2.0b11";
   const q = new URLSearchParams(location.search);
   if (q.get("theme") === "dark") document.body.className = "dark";
   const data = await (await fetch("./preview-data.json")).json();
@@ -147,6 +147,17 @@
     if (st) st.state = String(data.value ?? data.option);
   };
   customElements.define("ha-menu-button", class extends HTMLElement {});
+  // Statt des Dialogs von Home Assistant: zeigen, welche Entität geöffnet würde.
+  document.addEventListener("hass-more-info", (e) => {
+    document.body.dataset.moreInfo = e.detail.entityId;
+    let box = document.getElementById("more-info");
+    if (!box) {
+      box = Object.assign(document.createElement("div"), { id: "more-info" });
+      box.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;padding:12px 16px;border-radius:12px;background:#222;color:#fff;font:14px system-ui;z-index:9";
+      document.body.append(box);
+    }
+    box.textContent = `Home Assistant öffnet jetzt den Verlauf von ${e.detail.entityId}`;
+  });
   await import(`../custom_components/dimplex_wpm/frontend/dimplex-wpm-panel.js?v=${VERSION}`);
   history.replaceState(null, "", `?tab=${q.get("tab") || "overview"}`);
   const panel = document.createElement("dimplex-wpm-panel");

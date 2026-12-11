@@ -42,7 +42,9 @@ def abspielen(
             if not an:
                 lauf_seit = None
             extra = {
-                k: v for k, v in werte.items() if k in ("meter_w", "electric_w", "heat_w", "rooms")
+                k: v
+                for k, v in werte.items()
+                if k in ("meter_w", "electric_w", "heat_w", "rooms", "circulation", "circulation_w")
             }
             log.add(
                 Sample(
@@ -293,3 +295,57 @@ async def test_sensoren_aus_dem_protokoll(hass, loaded, wpm, freezer, hass_stora
     stored = hass_storage[f"{DOMAIN}.{loaded.entry_id}.operation"]["data"]
     assert stored["changes"][-1][1] == "heating_hysteresis"
     assert [c["partial"] for c in stored["cycles"]] == [True, False]
+
+
+def test_zirkulation_laufzeit_starts_strom_und_abkuehlung() -> None:
+    """Pause mit 20 min Zirkulation: Starts, Laufzeit, Strom, Abkühlung je Zustand."""
+    log = OperationLog()
+    now = BEGINN
+    ww = 50.0
+    # 60 min ohne Laden: 20 min aus (−0,5 K/h), 20 min an (−3 K/h), 20 min aus
+    for minute in range(0, 60 * 2):
+        t = now + minute * STEP
+        an = 40 <= minute < 80
+        log.add(
+            Sample(
+                time=t,
+                hour=stunde(t),
+                running=False,
+                situation="off",
+                values={**PAUSE, "hot_water": round(ww, 3)},
+                circulation=an,
+                circulation_w=25.0 if an else 0.0,
+            )
+        )
+        ww -= (3.0 if an else 0.5) * STEP / 3600
+    day = log.days[stunde(BEGINN)[:10]]
+    assert day.switches["circulation"] == 1
+    assert round(day.on["circulation"] / 60) == 20
+    assert round(day.energy["circulation"], 4) == round(25 * 20 / 60 / 1000, 4)
+    assert day.cooling(True) == 3.0
+    assert day.cooling(False) == 0.5
+    # Speichern und Laden behält die Starts
+    assert OperationLog.from_dict(log.as_dict()).days[stunde(BEGINN)[:10]].switches == {
+        "circulation": 1
+    }
+
+
+def test_zirkulation_zaehlt_nicht_beim_laden() -> None:
+    log, _ = abspielen(
+        [
+            (10, "off", False, {**PAUSE, "circulation": False}),
+            (10, "hot_water", True, {**WARMWASSER, "circulation": True}),
+        ]
+    )
+    day = log.days[stunde(BEGINN)[:10]]
+    assert day.cooling(True) is None
+    assert day.cooling(False) == 0.0
+    assert day.switches == {"circulation": 1}
+
+
+def test_ohne_schalter_keine_zirkulation() -> None:
+    log, _ = tag()
+    day = next(iter(log.days.values()))
+    assert day.switches == {}
+    assert "circulation" not in day.on
+    assert day.cooling(True) is None and day.cooling(False) is None

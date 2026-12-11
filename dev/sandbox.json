@@ -80,6 +80,15 @@
         390,
         844
       ]
+    },
+    {
+      "name": "ha-handy-verlauf",
+      "path": "/dimplex-wpm",
+      "size": [
+        390,
+        844
+      ],
+      "click": "svg text[data-key='flow_temperature']"
     }
   ]
 }

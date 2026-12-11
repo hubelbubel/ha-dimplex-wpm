@@ -6,13 +6,18 @@ from datetime import datetime
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature
+from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
+    STATE_OFF,
+    STATE_ON,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_ROOM_SENSORS, DOMAIN
-from .efficiency import state_number
+from .const import CONF_CIRCULATION_POWER, CONF_CIRCULATION_SWITCH, CONF_ROOM_SENSORS, DOMAIN
+from .efficiency import POWER_TO_W, state_number
 from .wpm import WpmDevice
 from .wpm.operation import SETTING_KEYS, OperationLog, sample_from
 
@@ -62,6 +67,25 @@ class OperationRecording:
             out[entity_id] = None if value is None else round(value, 2)
         return out
 
+    @property
+    def circulation_switch(self) -> str | None:
+        return self.entry.options.get(CONF_CIRCULATION_SWITCH) or None
+
+    def circulation(self) -> bool | None:
+        """Läuft die Zirkulationspumpe? ``None`` ohne Schalter oder wenn er nicht erreichbar ist."""
+        entity_id = self.circulation_switch
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None or state.state not in (STATE_ON, STATE_OFF):
+            return None
+        return state.state == STATE_ON
+
+    def circulation_w(self) -> float | None:
+        """Leistung der Zirkulationspumpe in W, wenn die Steckdose misst."""
+        entity_id = self.entry.options.get(CONF_CIRCULATION_POWER)
+        if not entity_id:
+            return None
+        return state_number(self.hass, entity_id, POWER_TO_W)
+
     async def async_load(self) -> None:
         self.log = OperationLog.from_dict(await self._store.async_load())
 
@@ -78,6 +102,8 @@ class OperationRecording:
                 hour=hour_key(now),
                 meter_w=meter_w,
                 rooms=self.rooms(),
+                circulation=self.circulation(),
+                circulation_w=self.circulation_w(),
             )
         )
         self.log.observe_settings(now.timestamp(), {k: device.value(k) for k in SETTING_KEYS})

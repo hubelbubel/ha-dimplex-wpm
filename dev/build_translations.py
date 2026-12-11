@@ -538,6 +538,14 @@ def build(lang: int) -> dict:
                         "meter_energy": ("Stromzähler der Wärmepumpe (Energie)", "Heat pump meter (energy)")[lang],
                         "meter_power": ("Stromzähler der Wärmepumpe (Leistung)", "Heat pump meter (power)")[lang],
                         "room_sensors": ("Raumtemperaturen", "Room temperatures")[lang],
+                        "circulation_switch": (
+                            "Zirkulationspumpe (Schalter)",
+                            "Circulation pump (switch)",
+                        )[lang],
+                        "circulation_power": (
+                            "Leistung der Zirkulationspumpe",
+                            "Circulation pump power",
+                        )[lang],
                         "system_notes": ("Beschreibung der Anlage", "System description")[lang],
                         "reset": ("Geänderte Adressen zurücksetzen", "Reset changed addresses")[lang],
                     },
@@ -555,6 +563,18 @@ def build(lang: int) -> dict:
                             "tiefer darf, ohne dass es zu kalt wird.",
                             "Temperature sensors in the rooms, so an AI can judge whether the "
                             "heating curve can go lower.",
+                        )[lang],
+                        "circulation_switch": (
+                            "Steckdose, Schalter oder Helfer, der die Zirkulationspumpe schaltet. "
+                            "Das Protokoll zählt dann Laufzeit und Starts und vergleicht, wie schnell "
+                            "das Warmwasser mit und ohne Zirkulation abkühlt.",
+                            "Plug, switch or helper that runs the hot water circulation pump. The log "
+                            "then counts its runtime and starts and compares how fast the hot water "
+                            "cools with and without circulation.",
+                        )[lang],
+                        "circulation_power": (
+                            "Leistung in W, falls die Steckdose misst. Leer lassen, wenn nicht.",
+                            "Power in W if the plug measures it. Leave empty otherwise.",
                         )[lang],
                         "system_notes": (
                             "Für die KI: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, "

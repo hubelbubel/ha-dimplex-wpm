@@ -9,7 +9,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_METER_ENERGY, CONF_METER_POWER, CONF_SYSTEM_NOTES, DOMAIN, VERSION
+from .const import (
+    CONF_CIRCULATION_POWER,
+    CONF_METER_ENERGY,
+    CONF_METER_POWER,
+    CONF_SYSTEM_NOTES,
+    DOMAIN,
+    VERSION,
+)
 from .coordinator import DimplexConfigEntry
 from .helpers import platform_of
 from .wpm.analysis import findings
@@ -61,6 +68,13 @@ def _panel_row(row: dict[str, Any]) -> dict[str, Any]:
     return {k: row[k] for k in keys}
 
 
+def _name(hass: HomeAssistant, entity_id: str) -> str:
+    """Anzeigename mit Entitäts-ID, damit die KI beides kennt."""
+    state = hass.states.get(entity_id)
+    name = state.attributes.get(ATTR_FRIENDLY_NAME) if state else None
+    return f"„{name}“ ({entity_id})" if name else entity_id
+
+
 async def async_build_export(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any]:
     """Markdown, dieselben Zahlen als ``data``, Dateiname und Kennzahlen für das Panel."""
     coordinator = entry.runtime_data
@@ -93,6 +107,8 @@ async def async_build_export(hass: HomeAssistant, entry: DimplexConfigEntry) -> 
         else entity_id
         for entity_id in operation.room_sensors
     }
+    circulation = operation.circulation_switch
+    circulation_power = entry.options.get(CONF_CIRCULATION_POWER)
     now = dt_util.now()
     report = ReportInput(
         created=now,
@@ -114,6 +130,9 @@ async def async_build_export(hass: HomeAssistant, entry: DimplexConfigEntry) -> 
         rooms=rooms,
         room_values=operation.rooms(),
         notes=entry.options.get(CONF_SYSTEM_NOTES),
+        circulation=_name(hass, circulation) if circulation else None,
+        circulation_on=operation.circulation(),
+        circulation_power=_name(hass, circulation_power) if circulation_power else None,
         findings=findings(
             device.points,
             values,
@@ -135,6 +154,7 @@ async def async_build_export(hass: HomeAssistant, entry: DimplexConfigEntry) -> 
             "since": log.since,
             "notes": bool(report.notes),
             "rooms": len(rooms),
+            "circulation": bool(circulation),
             "meter": bool(report.meter_energy or report.meter_power),
             "characters": len(markdown),
             "words": len(markdown.split()),

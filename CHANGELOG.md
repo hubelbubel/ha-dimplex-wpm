@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0b11 – 11.12.2026
+
+- Panel: Werte antippen öffnet den Dialog von Home Assistant mit dem Verlauf der Entität. Das geht im Anlagenbild, bei den Kennwerten, den Schildern oben, in der Effizienz und bei den Namen unter Einstellungen und Diagnose, auch für Spreizung, Starts und Arbeitszahl.
+- Zirkulationspumpe: Unter Konfigurieren lässt sich der Schalter hinterlegen, etwa eine Steckdose, und optional ihr Leistungssensor. Das Betriebsprotokoll zählt dann Laufzeit, Starts und Strom der Pumpe und vergleicht, wie schnell das Warmwasser mit und ohne Zirkulation abkühlt.
+- Export für KI: neuer Abschnitt „Zirkulation je Tag“, Spalte „Zirkulation min“ in den Stundenwerten und der Schalter unter „Anlage“ und „Jetzt“.
+
 ## 0.2.0b10 – 11.12.2026
 
 - Neue Ausgänge, zugeordnet nach dem Mitschnitt an der Anlage (noch nicht am Display bestätigt): 4-Wege-Ventil (Coil 54), Zirkulationspumpe M24 (58), Mischer Regenerativ M27 zu und auf (73, 74).

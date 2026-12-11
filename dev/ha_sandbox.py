@@ -137,6 +137,10 @@ def screenshots(cfg: dict[str, Any], tokens: dict[str, Any], out: Path) -> list[
             page.on("pageerror", lambda e, n=shot["name"]: errors.append(f"{n}: {e}"))
             page.goto(BASE + shot["path"])
             page.wait_for_timeout(shot.get("wait_ms", 6000))
+            if shot.get("click"):
+                # Playwright sucht auch im Shadow DOM des Panels.
+                page.locator(shot["click"]).first.click(force=True)
+                page.wait_for_timeout(3000)
             page.screenshot(path=str(out / f"{shot['name']}.png"))
             context.close()
         browser.close()

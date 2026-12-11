@@ -649,6 +649,8 @@
           "meter_energy": "Heat pump meter (energy)",
           "meter_power": "Heat pump meter (power)",
           "room_sensors": "Room temperatures",
+          "circulation_switch": "Circulation pump (switch)",
+          "circulation_power": "Circulation pump power",
           "system_notes": "System description",
           "reset": "Reset changed addresses"
         },
@@ -656,6 +658,8 @@
           "meter_energy": "Increasing energy in kWh. Leave empty if there is none.",
           "meter_power": "Current power in W. A clamp meter is good enough for the check.",
           "room_sensors": "Temperature sensors in the rooms, so an AI can judge whether the heating curve can go lower.",
+          "circulation_switch": "Plug, switch or helper that runs the hot water circulation pump. The log then counts its runtime and starts and compares how fast the hot water cools with and without circulation.",
+          "circulation_power": "Power in W if the plug measures it. Leave empty otherwise.",
           "system_notes": "For the AI: radiators or underfloor heating, living area, year of construction, storage tanks, wishes."
         }
       }

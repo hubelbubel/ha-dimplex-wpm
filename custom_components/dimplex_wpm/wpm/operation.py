@@ -87,6 +87,10 @@ class Sample:
     second_generator: bool | None = None
     rooms: Mapping[str, float | None] = field(default_factory=dict)
     """Raumtemperaturen aus Home Assistant: Entität → °C."""
+    circulation: bool | None = None
+    """Zirkulationspumpe an (Schalter aus Home Assistant), ``None`` ohne Schalter."""
+    circulation_w: float | None = None
+    """Leistung der Zirkulationspumpe, falls die Steckdose misst."""
 
     @property
     def day(self) -> str:
@@ -126,6 +130,8 @@ def sample_from(
     hour: str,
     meter_w: float | None = None,
     rooms: Mapping[str, float | None] | None = None,
+    circulation: bool | None = None,
+    circulation_w: float | None = None,
 ) -> Sample:
     """Die Runde aus dem zuletzt gelesenen Zustand des Geräts."""
 
@@ -150,6 +156,8 @@ def sample_from(
         flange_heater=flag("flange_heater_e9"),
         second_generator=flag("second_heat_generator"),
         rooms=dict(rooms or {}),
+        circulation=circulation,
+        circulation_w=circulation_w,
     )
 
 
@@ -175,7 +183,9 @@ class Bucket:
     defrosts: int = 0
     situations: dict[str, float] = field(default_factory=dict)
     on: dict[str, float] = field(default_factory=dict)
-    """Sekunden an: Flanschheizung, 2. Wärmeerzeuger."""
+    """Sekunden an: Flanschheizung, 2. Wärmeerzeuger, Zirkulationspumpe (``circulation``)."""
+    switches: dict[str, int] = field(default_factory=dict)
+    """Einschaltvorgänge: ``circulation``."""
     sums: dict[str, float] = field(default_factory=dict)
     weights: dict[str, float] = field(default_factory=dict)
     low: dict[str, float] = field(default_factory=dict)
@@ -194,6 +204,7 @@ class Bucket:
         for name, flag in (
             ("flange_heater", sample.flange_heater),
             ("second_generator", sample.second_generator),
+            ("circulation", sample.circulation),
         ):
             if flag:
                 self.on[name] = self.on.get(name, 0.0) + dt
@@ -207,6 +218,7 @@ class Bucket:
             ("heat", sample.heat_w),
             ("electric_wpm", sample.electric_w),
             ("electric_meter", sample.meter_w),
+            ("circulation", sample.circulation_w),
         ):
             if watts is None:
                 continue
@@ -233,6 +245,10 @@ class Bucket:
     def cop(self) -> float | None:
         return ratio(self.heat(), self.electric()[0])
 
+    def cooling(self, circulation: bool) -> float | None:
+        """Abkühlung des Warmwassers in K/h ohne Laden, mit oder ohne laufende Zirkulation."""
+        return _round(self.mean(COOLING_KEYS[circulation]), 2)
+
     def minutes_per_start(self) -> float | None:
         return round(self.run / 60 / self.starts, 1) if self.starts else None
 
@@ -244,6 +260,7 @@ class Bucket:
             "defrosts": self.defrosts,
             "situations": _rounded(self.situations),
             "on": _rounded(self.on),
+            "switches": dict(self.switches),
             "sums": _rounded(self.sums),
             "weights": _rounded(self.weights),
             "low": dict(self.low),
@@ -265,6 +282,7 @@ class Bucket:
             defrosts=int(data.get("defrosts", 0)),
             situations=f("situations"),
             on=f("on"),
+            switches={str(k): int(v) for k, v in (data.get("switches") or {}).items()},
             sums=f("sums"),
             weights=f("weights"),
             low=f("low"),
@@ -275,6 +293,9 @@ class Bucket:
 
 
 CYCLE_VALUES = ("return", "flow", "hot_water", "outdoor")
+COOLING_KEYS = {True: "hot_water_cooling_circulation", False: "hot_water_cooling_idle"}
+MIN_COOLING_STEP = 15.0
+"""Kürzere Abstände zweier Runden zählen nicht für die Abkühlung (Doppellesung nach Schreiben)."""
 
 
 @dataclass
@@ -388,6 +409,7 @@ class OperationLog:
                 self._bucket(self.bins, bin_key(outdoor)).add(prev, plain, dt)
             if prev.running and self.cycle is not None:
                 self.cycle.add(prev, measures, dt)
+            self._cooling(prev, sample, dt)
 
         if gap:
             # Was in der Lücke geschah, ist unbekannt: offenen Lauf abschließen, Pause vergessen.
@@ -405,6 +427,9 @@ class OperationLog:
             elif sample.running is False and prev.running is True and self.cycle is not None:
                 self._finish(sample.time)
                 self.last_stop = sample.time
+            if sample.circulation is True and prev.circulation is False:
+                for bucket in self._buckets_of(sample):
+                    bucket.switches["circulation"] = bucket.switches.get("circulation", 0) + 1
             if sample.situation == "defrost" and prev.situation != "defrost":
                 for bucket in self._buckets_of(sample):
                     bucket.defrosts += 1
@@ -413,6 +438,25 @@ class OperationLog:
         self.last = sample
         self.last_time = sample.time
         self._prune()
+
+    def _cooling(self, prev: Sample, sample: Sample, dt: float) -> None:
+        """Wie schnell das Warmwasser fällt, solange nichts lädt: getrennt nach Zirkulation.
+
+        Gezapftes Wasser fällt mit hinein; Zapfen und Zirkulation hängen oft zusammen
+        (Bewegungsmelder), das sagt der Export der KI.
+        """
+        if prev.circulation is None or dt < MIN_COOLING_STEP:
+            return
+        if "hot_water" in (prev.situation, sample.situation) or prev.flange_heater:
+            return
+        before, after = prev.values.get("hot_water"), sample.values.get("hot_water")
+        if before is None or after is None:
+            return
+        rate = (before - after) * 3600 / dt
+        key = COOLING_KEYS[bool(prev.circulation)]
+        for bucket in self._buckets_of(prev):
+            bucket.sums[key] = bucket.sums.get(key, 0.0) + rate * dt
+            bucket.weights[key] = bucket.weights.get(key, 0.0) + dt
 
     def _bucket(self, store: dict[str, Bucket], key: str) -> Bucket:
         bucket = store.get(key)

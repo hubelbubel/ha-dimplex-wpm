@@ -198,6 +198,7 @@ async def test_beispieldaten_fuer_die_vorschau(
     data["coil_changes"] = compared["coil_changes"]
     data["export"] = await ask(type="dimplex_wpm/export")
     assert data["info"]["operation"]["days"]
+    assert data["info"]["calculated"]["temperature_spread"] == "sensor.warmepumpe_spreizung"
     assert data["info"]["points"][0]["name"] == "Außentemperatur"
     if os.environ.get("DIMPLEX_PREVIEW"):
         out = Path(__file__).parents[1] / "dev" / "preview-data.json"

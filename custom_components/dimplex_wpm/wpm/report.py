@@ -17,7 +17,7 @@ from typing import Any
 
 from .analysis import Finding
 from .efficiency import EnergyLedger, Period, ratio as energy_ratio
-from .operation import Bucket, OperationLog
+from .operation import COOLING_KEYS, Bucket, OperationLog
 from .points import Point
 
 WEEKDAYS = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
@@ -145,6 +145,11 @@ class ReportInput:
     """Entität → Name der hinterlegten Raumfühler."""
     room_values: Mapping[str, float | None] = field(default_factory=dict)
     notes: str | None = None
+    circulation: str | None = None
+    """Name des Schalters der Zirkulationspumpe, ``None`` ohne."""
+    circulation_on: bool | None = None
+    circulation_power: str | None = None
+    """Name des Leistungssensors der Zirkulationspumpe."""
     findings: Sequence[Finding] = ()
     write_block: str | None = None
 
@@ -244,6 +249,19 @@ def _mean(bucket: Bucket, key: str, digits: int = 1) -> float | None:
     return None if value is None else round(value, digits)
 
 
+def _energy(bucket: Bucket, key: str) -> float | None:
+    value = bucket.energy.get(key)
+    return None if value is None else round(value, 3)
+
+
+def _hours(bucket: Bucket, key: str) -> float:
+    return round(bucket.weights.get(key, 0.0) / 3600, 2)
+
+
+def _cooling_text(rate: float | None, hours: float) -> str:
+    return f"{num(rate, 2)} ({num(hours, 1)} h)"
+
+
 def bucket_row(bucket: Bucket) -> dict[str, Any]:
     """Die Zahlen eines Abschnitts für ``data`` und die Tabellen."""
     electric, source = bucket.electric()
@@ -259,6 +277,15 @@ def bucket_row(bucket: Bucket) -> dict[str, Any]:
         "situation_hours": {k: round(v / 3600, 2) for k, v in bucket.situations.items()},
         "flange_heater_hours": round(bucket.on.get("flange_heater", 0.0) / 3600, 2),
         "second_generator_hours": round(bucket.on.get("second_generator", 0.0) / 3600, 2),
+        "circulation_hours": round(bucket.on.get("circulation", 0.0) / 3600, 2),
+        "circulation_starts": bucket.switches.get("circulation", 0),
+        "circulation_kwh": _energy(bucket, "circulation"),
+        "hot_water_cooling_circulation": bucket.cooling(True),
+        "hot_water_cooling_idle": bucket.cooling(False),
+        "hot_water_cooling_hours": {
+            "circulation": _hours(bucket, COOLING_KEYS[True]),
+            "idle": _hours(bucket, COOLING_KEYS[False]),
+        },
         "outdoor": _mean(bucket, "outdoor"),
         "outdoor_min": bucket.low.get("outdoor"),
         "outdoor_max": bucket.high.get("outdoor"),
@@ -466,6 +493,15 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
             or "keine hinterlegt; ob die Räume warm genug sind, ist unbekannt",
         ],
     ]
+    if data.circulation:
+        rows.append(
+            [
+                "Zirkulationspumpe",
+                f"geschaltet über {data.circulation}"
+                + (f", Leistung {data.circulation_power}" if data.circulation_power else "")
+                + " (aus Home Assistant, nicht vom WPM)",
+            ]
+        )
     if value("regenerative_temperature"):
         rows.append(
             [
@@ -549,6 +585,13 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
         nrows.append(["Verdichter läuft seit", num(data.run_minutes, 0, "min"), "gerechnet", ""])
     if data.meter_w is not None:
         nrows.append(["Stromklemme", num(data.meter_w, 0, "W"), "gemessen", ""])
+    if data.circulation:
+        state = (
+            "unbekannt" if data.circulation_on is None else ("an" if data.circulation_on else "aus")
+        )
+        nrows.append(
+            ["Zirkulationspumpe (Schalter in Home Assistant)", state, "Home Assistant", ""]
+        )
     nrows.append(
         [
             "Leistungszahl jetzt",
@@ -696,6 +739,54 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
             )
             add("")
 
+    # Zirkulation
+    if data.circulation and day_rows:
+        add("## Zirkulation je Tag")
+        add("")
+        add(
+            "Die Zirkulationspumpe hält warmes Wasser in der Leitung bis zu den Zapfstellen und "
+            "kühlt dabei den Speicher aus. Abkühlung = wie schnell das Warmwasser im Speicher "
+            "fällt, solange weder die Wärmepumpe noch der Heizstab lädt, getrennt nach "
+            "„Zirkulation an“ und „aus“ (K je Stunde, Stunden in Klammern). In „an“ steckt oft "
+            "auch gezapftes Wasser, wenn die Pumpe etwa über einen Bewegungsmelder mit dem "
+            "Zapfen zusammen läuft. WW laden = Stunden in der Lage Warmwasser."
+        )
+        add("")
+        crows = []
+        for r in day_rows:
+            hours = r["hot_water_cooling_hours"]
+            crows.append(
+                [
+                    _day_label(r["day"]),
+                    num(r["circulation_hours"], 2),
+                    str(r["circulation_starts"]),
+                    num(
+                        r["circulation_hours"] * 60 / r["circulation_starts"]
+                        if r["circulation_starts"]
+                        else None,
+                        1,
+                    ),
+                    num(r["circulation_kwh"], 2),
+                    _cooling_text(r["hot_water_cooling_circulation"], hours["circulation"]),
+                    _cooling_text(r["hot_water_cooling_idle"], hours["idle"]),
+                    num(r["situation_hours"].get("hot_water"), 1),
+                ]
+            )
+        md += _table(
+            [
+                "Tag",
+                "an h",
+                "Starts",
+                "min je Start",
+                "Strom kWh",
+                "Abkühlung an K/h",
+                "Abkühlung aus K/h",
+                "WW laden h",
+            ],
+            crows,
+        )
+        add("")
+
     # Außentemperatur
     if bin_rows:
         add("## Betrieb nach Außentemperatur (seit Beginn des Protokolls)")
@@ -762,6 +853,7 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
                 num(r["room_mean"]),
                 num(r["run_hours"] * 60, 0),
                 str(r["starts"]),
+                *([num(r["circulation_hours"] * 60, 0)] if data.circulation else []),
                 _situations_short(log.hours[r["hour"]]),
                 num(r["heat_kwh"], 2),
                 num(r["electric_kwh"], 2),
@@ -781,6 +873,7 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
                 "Raum",
                 "Lauf min",
                 "Starts",
+                *(["Zirkulation min"] if data.circulation else []),
                 "Lagen min",
                 "Wärme kWh",
                 "Strom kWh",
@@ -906,6 +999,11 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
         "- Wärmemengen und Stromverbrauch des WPM zählen ganze kWh; Tageswerte unter etwa "
         "5 kWh sind grob."
     )
+    if data.circulation:
+        add(
+            "- Die Zirkulationspumpe sieht die Integration nur alle 30 Sekunden: Läufe unter "
+            "30 Sekunden können fehlen, die Laufzeit ist auf etwa 30 Sekunden je Start genau."
+        )
     if data.meter_power or data.meter_energy:
         add(
             "- Die Stromklemme misst den ganzen Anschluss, also auch Steuerung, Pumpen im WPM "

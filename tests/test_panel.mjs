@@ -222,3 +222,19 @@ test("Tage kurz für Tabellen", () => {
   assert.equal(dayLabel("2026-11-30"), "Mo 30.11.");
   assert.equal(dayLabel("kaputt"), "kaputt");
 });
+
+test("Entität zu einem Schlüssel für den Verlauf", () => {
+  const { entityFor } = panel;
+  const info = {
+    points: [{ key: "flow_temperature", entity_id: "sensor.wp_vorlauf" }, { key: "fan", entity_id: null }],
+    calculated: { temperature_spread: "sensor.warmepumpe_spreizung" },
+    meter: { power: "sensor.klemme" },
+  };
+  assert.equal(entityFor(info, "flow_temperature"), "sensor.wp_vorlauf");
+  assert.equal(entityFor(info, "temperature_spread"), "sensor.warmepumpe_spreizung");
+  assert.equal(entityFor(info, "meter_power"), "sensor.klemme");
+  assert.equal(entityFor(info, "fan"), null);
+  assert.equal(entityFor(info, "gibt_es_nicht"), null);
+  assert.equal(entityFor({ points: [] }, "meter_power"), null);
+  assert.equal(entityFor(null, "x"), null);
+});

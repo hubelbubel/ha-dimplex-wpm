@@ -33,6 +33,8 @@ import probatio
 
 from .const import (
     CONF_BAUDRATE,
+    CONF_CIRCULATION_POWER,
+    CONF_CIRCULATION_SWITCH,
     CONF_METER_ENERGY,
     CONF_METER_POWER,
     CONF_OVERRIDES,
@@ -229,7 +231,16 @@ def _match(data: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-OPTION_KEYS = (CONF_METER_ENERGY, CONF_METER_POWER, CONF_ROOM_SENSORS, CONF_SYSTEM_NOTES)
+OPTION_KEYS = (
+    CONF_METER_ENERGY,
+    CONF_METER_POWER,
+    CONF_ROOM_SENSORS,
+    CONF_CIRCULATION_SWITCH,
+    CONF_CIRCULATION_POWER,
+    CONF_SYSTEM_NOTES,
+)
+# Was eine Zirkulationspumpe schalten kann: Steckdose, Helfer, Relais oder Rückmeldekontakt.
+CIRCULATION_DOMAINS = ["switch", "input_boolean", "binary_sensor", "fan", "light"]
 
 
 class DimplexOptionsFlow(OptionsFlow):
@@ -270,6 +281,12 @@ class DimplexOptionsFlow(OptionsFlow):
                 EntitySelectorConfig(
                     domain="sensor", device_class=SensorDeviceClass.TEMPERATURE, multiple=True
                 )
+            ),
+            probatio.Optional(CONF_CIRCULATION_SWITCH): EntitySelector(
+                EntitySelectorConfig(domain=CIRCULATION_DOMAINS)
+            ),
+            probatio.Optional(CONF_CIRCULATION_POWER): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER)
             ),
             probatio.Optional(CONF_SYSTEM_NOTES): TextSelector(TextSelectorConfig(multiline=True)),
         }

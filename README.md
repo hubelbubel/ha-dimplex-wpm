@@ -15,7 +15,7 @@ Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modb
 - **Betriebsprotokoll:** Die Integration merkt sich je Stunde, Tag und Verdichterlauf, wie die Wärmepumpe gelaufen ist, und jede Änderung an den Einstellungen.
 - **Export für KI:** ein Text mit allem, was eine KI für Vorschläge zu Heizkurve, Hysterese, Warmwasser und Takten braucht. Im Panel zum Kopieren, Teilen und Herunterladen, für Automationen als Aktion `dimplex_wpm.export_for_ai`.
 - **Panel „Wärmepumpe“** mit fünf Reitern:
-  - **Übersicht:** Anlagenbild (Außenluft → Wärmepumpe → Heizung mit Spreizung, Warmwasser, Kamin-Speicher), Kennwerte mit Starts heute und letztem Lauf, Erklärung der aktuellen Sperre.
+  - **Übersicht:** Anlagenbild (Außenluft → Wärmepumpe → Heizung mit Spreizung, Warmwasser, Kamin-Speicher), Kennwerte mit Starts heute und letztem Lauf, Erklärung der aktuellen Sperre. Jeder Wert lässt sich antippen und öffnet den Dialog von Home Assistant mit dem Verlauf der Entität, ebenso die Namen unter Einstellungen und Diagnose.
   - **Einstellungen:** alle einstellbaren Werte mit Bereich und Erklärung, Änderung erst nach Rückfrage, die letzten Änderungen aus dem Logbuch.
   - **Effizienz:** Wärme und Arbeitszahl (heute, 7, 30 Tage), Wärme je Tag, Starts und Laufzeit des Verdichters, Betrieb je Tag aus dem Protokoll, Temperaturen der letzten 24 Stunden.
   - **Diagnose:** Auffälligkeiten, Fühlersuche, Vorher/Nachher und alle Datenpunkte.
@@ -143,6 +143,7 @@ Bei jeder Abfrage (alle 30 s) schreibt die Integration mit, wie die Wärmepumpe 
 | Verdichterläufe | Beginn, Dauer, Pause davor, Lagen in Minuten, Abtauungen, Außen, Rücklauf-Soll, Rücklauf am Anfang und Ende, Vorlauf max., Spreizung, Warmwasser vorher/nachher, Wärme, Strom, Leistungszahl | die letzten 250 |
 | Änderungen | Einstellung, alter und neuer Wert, Quelle: Home Assistant oder am WPM bzw. unbekannt | die letzten 300 |
 | Räume (optional) | Mittel und Minimum der hinterlegten Raumfühler | wie Stunden und Tage |
+| Zirkulation (optional) | Laufzeit, Einschaltvorgänge und Strom der Zirkulationspumpe; Abkühlung des Warmwassers in K/h, solange nichts lädt, getrennt nach Zirkulation an und aus | wie Stunden und Tage |
 
 Fehlt eine Lesung länger als 2 min (Neustart, Verbindung weg), gilt ein laufender Verdichterlauf als unvollständig und zählt nicht als Start. Wärme und Strom integriert die Integration aus Heizleistung (375) und Strom; mit hinterlegter Stromklemme nimmt sie deren Leistung, wenn sie für mindestens 90 % der Stunde bzw. des Tages Werte hatte. Für ganze Tage gelten im Export die Zählerstände aus „Effizienz“ (Wärmemengen und Stromklemme bzw. Register 334–336).
 
@@ -182,6 +183,8 @@ Bessere Vorschläge gibt es mit zwei Angaben unter Einstellungen → Geräte & D
 | Option | Wofür |
 |---|---|
 | Raumtemperaturen | Temperatursensoren aus den Räumen. Erst damit sieht die KI, ob die Heizkurve tiefer darf, ohne dass es zu kalt wird |
+| Zirkulationspumpe (Schalter) | Steckdose, Schalter, Helfer oder Rückmeldekontakt (`switch`, `input_boolean`, `binary_sensor`, `fan`, `light`), der die Zirkulationspumpe schaltet. Der Export bekommt dann den Abschnitt „Zirkulation je Tag“ und eine Spalte in den Stundenwerten |
+| Leistung der Zirkulationspumpe | Leistungssensor der Steckdose in W, falls sie misst; daraus Strom je Tag |
 | Beschreibung der Anlage | Freitext: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, Speicher, Kamin, Wünsche |
 
 Die KI sieht nur diese Daten und ändert nichts selbst. Jeden Vorschlag prüfen, eine Sache nach der anderen ändern und nach 3–7 Tagen einen neuen Export schicken.
@@ -253,6 +256,7 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 
 ## Bekannte Grenzen
 
+- Die Zirkulationspumpe sieht das Protokoll nur alle 30 s: Läufe unter 30 s können fehlen. In der Abkühlung „Zirkulation an“ steckt auch gezapftes Wasser, wenn die Pumpe über einen Bewegungsmelder mit dem Zapfen zusammen läuft.
 - Die Integration ist noch nicht an der echten Anlage gelaufen; Tests und Sandkasten nutzen einen simulierten WPM mit den Werten der Anlage.
 - Die Eindeutige ID hängt am Konfigurationseintrag, weil der WPM über Modbus keine Seriennummer liefert.
 - Die Leistungszahl hängt an der Heizleistung (Register 375, Faktor ungeprüft). Wärmemengen und Heizleistung sind immer Rechenwerte des WPM; ohne Wärmemengenzähler gibt es keine gemessene Wärme.
@@ -294,4 +298,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0b10, 95 pytest- und 22 node-Tests, mypy strict.
+Version 0.2.0b11, 100 pytest- und 23 node-Tests, mypy strict.

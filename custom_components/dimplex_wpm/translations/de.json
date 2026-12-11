@@ -649,6 +649,8 @@
           "meter_energy": "Stromzähler der Wärmepumpe (Energie)",
           "meter_power": "Stromzähler der Wärmepumpe (Leistung)",
           "room_sensors": "Raumtemperaturen",
+          "circulation_switch": "Zirkulationspumpe (Schalter)",
+          "circulation_power": "Leistung der Zirkulationspumpe",
           "system_notes": "Beschreibung der Anlage",
           "reset": "Geänderte Adressen zurücksetzen"
         },
@@ -656,6 +658,8 @@
           "meter_energy": "Zählerstand in kWh, der nur steigt. Leer lassen, wenn es keinen gibt.",
           "meter_power": "Aktuelle Leistung in W. Eine Stromklemme reicht für den Abgleich.",
           "room_sensors": "Temperaturfühler in den Räumen. Damit sieht eine KI, ob die Heizkurve tiefer darf, ohne dass es zu kalt wird.",
+          "circulation_switch": "Steckdose, Schalter oder Helfer, der die Zirkulationspumpe schaltet. Das Protokoll zählt dann Laufzeit und Starts und vergleicht, wie schnell das Warmwasser mit und ohne Zirkulation abkühlt.",
+          "circulation_power": "Leistung in W, falls die Steckdose misst. Leer lassen, wenn nicht.",
           "system_notes": "Für die KI: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, Speicher, Kamin, Wünsche (etwa „Bad soll 23 °C haben“)."
         }
       }

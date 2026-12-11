@@ -29,6 +29,7 @@ from .entity import unique_id
 from .export import async_build_export, operation_summary
 from .helpers import platform_of
 from .migration import legacy_entries, yaml_active
+from .sensor import CALCULATED_KEYS
 from .wpm import POINTS_BY_KEY, Override
 from .wpm.analysis import (
     Candidate,
@@ -168,6 +169,16 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
         "legacy_count": len(legacy_entries(hass)),
         "bits": coordinator.recording.panel(device),
         "operation": operation_summary(coordinator.operation.log),
+        "calculated": {
+            key: entity_id
+            for key in CALCULATED_KEYS
+            if (
+                entity_id := registry.async_get_entity_id(
+                    "sensor", DOMAIN, unique_id(coordinator, key)
+                )
+            )
+        },
+        "circulation": coordinator.operation.circulation_switch,
         "notes": bool(entry.options.get(CONF_SYSTEM_NOTES)),
         "rooms": len(entry.options.get(CONF_ROOM_SENSORS) or []),
     }

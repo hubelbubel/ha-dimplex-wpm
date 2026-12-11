@@ -71,6 +71,18 @@ PERIODS = {
     "performance_factor_7_days": 7,
     "performance_factor_30_days": 30,
 }
+CALCULATED_KEYS = (
+    "coefficient_of_performance",
+    *PERIODS,
+    "performance_factor_total",
+    "temperature_spread",
+    "return_deviation",
+    "compressor_starts_today",
+    "defrosts_today",
+    "last_run_time",
+    "last_pause_time",
+)
+"""Gerechnete Sensoren ohne Register; das Panel braucht ihre Entitäts-IDs für den Verlauf."""
 
 
 class DimplexSensor(DimplexEntity, SensorEntity):
