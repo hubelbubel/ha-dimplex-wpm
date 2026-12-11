@@ -6,11 +6,15 @@ from modbus_connection import ModbusExceptionError
 from modbus_connection.mock import MockModbusConnection
 
 from custom_components.dimplex_wpm.wpm import WpmDevice
+from custom_components.dimplex_wpm.wpm.analysis import used_coils
 from custom_components.dimplex_wpm.wpm.device import plan_blocks
+from custom_components.dimplex_wpm.wpm.points import POINTS
 from custom_components.dimplex_wpm.wpm.recorder import (
+    CONTEXT,
     MAX_EVENTS,
     RECORDED_BITS,
     BitRecorder,
+    context_of,
     ranges,
     situation,
     situation_of,
@@ -89,6 +93,69 @@ def test_zeitleiste_mit_lage_und_schaltvorgaengen() -> None:
     schalten = [(e[1], e[2]) for e in rec.events if len(e) == 3]
     assert (UNBEKANNT, 1) in schalten and (UNBEKANNT, 0) in schalten
     assert schalten.count((M18, 1)) == 1
+
+
+def test_zuordnung_nach_dem_mitschnitt_vom_11_dezember() -> None:
+    rec = abspielen(sample.DAY_11_DECEMBER)
+    bits = {s.address: s for s in rec.summary()}
+    used = used_coils(POINTS)
+    # 4-Wege-Ventil: bei jeder Abtauung, sonst nur kurz davor und danach
+    assert used[54] == "four_way_valve"
+    assert bits[54].shares["defrost"] == 1
+    assert bits[54].shares["off"] == 0
+    # 55 nur bei der langen Abtauung
+    assert used[55] == "output_55"
+    assert round(bits[55].shares["defrost"], 2) == 0.75
+    assert set(bits[55].shares.values()) == {0, bits[55].shares["defrost"]}
+    # Zirkulationspumpe nur in der Pause, eine halbe Stunde
+    assert used[58] == "circulation_pump_m24"
+    assert bits[58].on_seconds == 30 * 60
+    assert bits[58].switches == 2
+    # Mischer Regenerativ: zu außer bei Sperre Regenerativ, auf zu deren Beginn
+    assert used[73] == "mixer_m27_close"
+    assert used[74] == "mixer_m27_open"
+    assert bits[73].shares["locked_regenerative"] == 0
+    assert bits[73].shares["hot_water"] == 1
+    assert bits[74].on_seconds == 60
+    # Heizungspumpen: alle drei gleich, bei Warmwasser aus
+    shares = {a: bits[a].shares for a in (45, 51, 59)}
+    assert shares[45] == shares[51] == shares[59]
+    assert shares[45]["hot_water"] == 0.02
+    assert shares[45]["off"] == 1
+
+
+def test_werte_zu_jedem_wechsel() -> None:
+    rec = BitRecorder()
+    werte = [5.2, 33.1, 27.2, 28.1, 47.9, 29.7, 2140]
+    rec.add(1000.0, {41: False}, "off", werte)
+    rec.add(1030.0, {41: False}, "off", werte)
+    rec.add(1060.0, {41: True}, "heating", werte)
+    # Nur Runden mit einem Wechsel: die erste (Lage) und die dritte (Lage und Bit)
+    assert rec.context == [[1000, *werte], [1060, *werte]]
+    again = BitRecorder.from_dict(rec.as_dict())
+    assert again.context == rec.context
+    rec.reset()
+    assert rec.context == []
+
+
+def test_alte_werte_fallen_mit_den_schaltvorgaengen_weg() -> None:
+    rec = BitRecorder()
+    for i in range(MAX_EVENTS + 50):
+        rec.add(float(i * 30), {41: i % 2 == 0}, "heating", [float(i)])
+    assert len(rec.events) == MAX_EVENTS
+    assert rec.context[0][0] == rec.events[0][0]
+
+
+async def test_werte_aus_dem_geraet() -> None:
+    unit = MockModbusConnection().for_unit(1)
+    sample.load(unit)
+    device = WpmDevice(unit)
+    await device.async_update(slow=True)
+    werte = context_of(device, 2140.4)
+    assert len(werte) == len(CONTEXT) + 1
+    assert werte[0] == device.value("outdoor_temperature")
+    assert werte[-1] == 2140
+    assert context_of(device)[-1] is None
 
 
 def test_luecke_zaehlt_nicht() -> None:

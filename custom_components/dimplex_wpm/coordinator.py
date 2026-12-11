@@ -82,8 +82,9 @@ class DimplexCoordinator(DataUpdateCoordinator[WpmSnapshot]):
         if slow:
             self._slow_pending = False
         self.efficiency.update(self.device)
-        self.recording.update(self.device)
-        self.operation.update(self.device, self.efficiency.meter_w())
+        meter_w = self.efficiency.meter_w()
+        self.recording.update(self.device, meter_w)
+        self.operation.update(self.device, meter_w)
         values = {key: self.device.value(key) for key in ("outdoor_temperature",)}
         return WpmSnapshot(
             slow_read=slow,

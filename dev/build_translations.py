@@ -293,11 +293,17 @@ BINARY = {
     "aux_pump_m16": ("Erzeugerkreispumpe M16", "Generator circuit pump M16"),
     "flange_heater_e9": ("Flanschheizung E9", "Flange heater E9"),
     "heating_pump_m15": ("Heizkreispumpe 2 M15", "Heating circuit pump 2 M15"),
+    "output_53": ("Ausgang 53", "Output 53"),
+    "four_way_valve": ("4-Wege-Ventil", "Four-way valve"),
+    "output_55": ("Ausgang 55 (Abtauen)", "Output 55 (defrost)"),
     "collective_fault_h5": ("Sammelstörmeldung H5", "Collective fault H5"),
+    "circulation_pump_m24": ("Zirkulationspumpe M24", "Circulation pump M24"),
     "heating_pump_m14": ("Heizungspumpe M14", "Heating pump M14"),
     "cooling_pump_m17": ("Kühlpumpe M17", "Cooling pump M17"),
     "heating_pump_m20": ("Heizungspumpe M20", "Heating pump M20"),
     "thermostat_switch_n9": ("Umschaltung Raumthermostate N9", "Room thermostat switch N9"),
+    "mixer_m27_close": ("Mischer Regenerativ M27 zu", "Regenerative mixer M27 close"),
+    "mixer_m27_open": ("Mischer Regenerativ M27 auf", "Regenerative mixer M27 open"),
 }
 
 LINK_DATA = {

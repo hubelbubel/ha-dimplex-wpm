@@ -539,8 +539,20 @@
       "heating_pump_m15": {
         "name": "Heating circuit pump 2 M15"
       },
+      "output_53": {
+        "name": "Output 53"
+      },
+      "four_way_valve": {
+        "name": "Four-way valve"
+      },
+      "output_55": {
+        "name": "Output 55 (defrost)"
+      },
       "collective_fault_h5": {
         "name": "Collective fault H5"
+      },
+      "circulation_pump_m24": {
+        "name": "Circulation pump M24"
       },
       "heating_pump_m14": {
         "name": "Heating pump M14"
@@ -553,6 +565,12 @@
       },
       "thermostat_switch_n9": {
         "name": "Room thermostat switch N9"
+      },
+      "mixer_m27_close": {
+        "name": "Regenerative mixer M27 close"
+      },
+      "mixer_m27_open": {
+        "name": "Regenerative mixer M27 open"
       }
     },
     "number": {

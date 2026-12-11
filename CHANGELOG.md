@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.2.0b10 – 11.12.2026
+
+- Neue Ausgänge, zugeordnet nach dem Mitschnitt an der Anlage (noch nicht am Display bestätigt): 4-Wege-Ventil (Coil 54), Zirkulationspumpe M24 (58), Mischer Regenerativ M27 zu und auf (73, 74).
+- Noch unbekannt, aber als Entität da: Ausgang 53 (kurze Impulse, vermutlich ein Mischer, standardmäßig aus) und Ausgang 55 (nur bei langer Abtauung an).
+- Hinweise zu M13, M14, M15, M17 und M21 nach dem Mitschnitt ergänzt: M13, M14 und M15 schalten genau gleich, M17 und M21 zu sind dauernd an.
+- Mitschnitt: Zu jeder Runde mit einem Wechsel merkt er sich Außen, Vorlauf, Rücklauf, Rücklauf-Soll, Warmwasser, Kamin-Speicher und die Leistung der Stromklemme. Die Zeitleiste im Diagnose-Download zeigt sie.
+
 ## 0.2.0b9 – 09.12.2026
 
 - Neue Sensoren: Spreizung (Vorlauf − Rücklauf, dazu das Mittel heute im Heizbetrieb und bei Warmwasser), Rücklaufabweichung (Rücklauf − Rücklauf-Soll), Verdichterstarts heute (mit Minuten je Start), Abtauungen heute, letzte Laufzeit und letzte Pause.

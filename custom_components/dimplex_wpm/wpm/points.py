@@ -198,6 +198,14 @@ OUTPUT_NOTE = (
 NO_DISPLAY = (
     " Im Heizbetrieb an, das Display (M3.11) zeigt dazu aber keinen eingeschalteten Ausgang."
 )
+RECORDING_NOTE = (
+    "Nicht von Dimplex dokumentiert, zugeordnet nach dem Mitschnitt der Ein- und Ausgänge "
+    "an einer HPL 12S-TUW mit Software M3.11."
+)
+SAME_AS_HEATING_PUMPS = (
+    " Im Mitschnitt schalten Bit 45, 51 und 59 immer gleich: an in Heizen, Pause und Sperre, "
+    "aus bei Warmwasser."
+)
 NO_SENSOR_NOTE = "Lieferte an der Anlage dauerhaft 0,0: vermutlich kein Fühler angeschlossen."
 
 
@@ -226,14 +234,14 @@ def _runtime(key: str, address: int, legacy: str, **kw: object) -> Point:
     )
 
 
-def _coil(key: str, address: int, legacy: str, **kw: object) -> Point:
+def _coil(key: str, address: int, legacy: str = "", **kw: object) -> Point:
     return Point(
         key=key,
         space="coil",
         address=address,
         kind="bool",
         quantity="state",
-        legacy=(legacy,),
+        legacy=(legacy,) if legacy else (),
         **kw,  # type: ignore[arg-type]
     )
 
@@ -512,7 +520,7 @@ POINTS: tuple[Point, ...] = (
         45,
         "binary_sensor.wp_heizungspumpe_m13",
         verified=False,
-        note=OUTPUT_NOTE + NO_DISPLAY,
+        note=OUTPUT_NOTE + NO_DISPLAY + SAME_AS_HEATING_PUMPS,
     ),
     _coil("hot_water_pump_m18", 46, "binary_sensor.wp_warmwasserpumpe_m18"),
     _coil(
@@ -528,7 +536,8 @@ POINTS: tuple[Point, ...] = (
         48,
         "binary_sensor.wp_mischer_m21_zu",
         verified=False,
-        note=OUTPUT_NOTE + " Im Heizbetrieb an; das Display zeigt „Mischer 2. Heizkreis M22 Zu“.",
+        note=OUTPUT_NOTE + " Das Display zeigte „Mischer 2. Heizkreis M22 Zu“, als das Bit an war. "
+        "Im Mitschnitt 18 h dauernd an, in jeder Lage.",
         enabled_default=False,
     ),
     _coil(
@@ -543,16 +552,46 @@ POINTS: tuple[Point, ...] = (
         51,
         "binary_sensor.wp_heizungspumpe_m15",
         verified=False,
-        note=OUTPUT_NOTE + " Passte im Heizbetrieb zum Display („Heizkreispumpe 2 M15 An“), "
-        "bei Warmwasser noch prüfen.",
+        note=OUTPUT_NOTE
+        + " Passte im Heizbetrieb zum Display („Heizkreispumpe 2 M15 An“)."
+        + SAME_AS_HEATING_PUMPS,
+    ),
+    _coil(
+        "output_53",
+        53,
+        verified=False,
+        note=RECORDING_NOTE + " Kurze Impulse unter 30 s, etwa einmal pro Minute, in Serien von "
+        "1 bis 16, in jeder Lage. Sieht nach einem Mischer aus; welcher, ist offen.",
+        enabled_default=False,
+    ),
+    _coil(
+        "four_way_valve",
+        54,
+        verified=False,
+        note=RECORDING_NOTE + " Bei beiden Abtauungen an, 30 s nachdem der Ventilator ausging, "
+        "mit dem Ende der Abtauung aus, sonst nie.",
+    ),
+    _coil(
+        "output_55",
+        55,
+        verified=False,
+        note=RECORDING_NOTE + " Nur bei der längeren von zwei Abtauungen an (4,8 min bei 4 °C "
+        "außen, nicht bei 1,5 min und 7 °C). Vielleicht die Düsenringheizung.",
     ),
     _coil("collective_fault_h5", 57, "binary_sensor.wp_sammelstormeldung_h5"),
+    _coil(
+        "circulation_pump_m24",
+        58,
+        verified=False,
+        note=RECORDING_NOTE + " 30 min an, wie das Zeitfenster 06:00–06:30 der Zirkulation; "
+        "die Uhr des WPM ging dabei rund 15 min vor.",
+    ),
     _coil(
         "heating_pump_m14",
         59,
         "binary_sensor.wp_heizungspumpe_m14",
         verified=False,
-        note=OUTPUT_NOTE + NO_DISPLAY,
+        note=OUTPUT_NOTE + NO_DISPLAY + SAME_AS_HEATING_PUMPS,
         enabled_default=False,
     ),
     _coil(
@@ -560,7 +599,8 @@ POINTS: tuple[Point, ...] = (
         60,
         "binary_sensor.wp_kuhlpumpe_m17",
         verified=False,
-        note=OUTPUT_NOTE + NO_DISPLAY,
+        note=OUTPUT_NOTE + NO_DISPLAY + " Im Mitschnitt 18 h dauernd an, auch ohne Kühlbetrieb: "
+        "wohl kein Pumpenausgang.",
         enabled_default=False,
     ),
     _coil(
@@ -578,6 +618,19 @@ POINTS: tuple[Point, ...] = (
         verified=False,
         note=OUTPUT_NOTE,
         enabled_default=False,
+    ),
+    _coil(
+        "mixer_m27_close",
+        73,
+        verified=False,
+        note=RECORDING_NOTE + " Dauernd an, nur während „Sperre Regenerativ“ (Kamin-Speicher "
+        "warm genug) aus.",
+    ),
+    _coil(
+        "mixer_m27_open",
+        74,
+        verified=False,
+        note=RECORDING_NOTE + " Zu Beginn jeder „Sperre Regenerativ“ kurz an.",
     ),
 )
 

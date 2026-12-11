@@ -110,6 +110,49 @@ DAY_9_DECEMBER: list[tuple[float, str, frozenset[int]]] = [
 ]
 
 
+HEIZKREIS = frozenset({45, 51, 59, 73})
+"""Am 11.12. außer bei Warmwasser dauernd an: Heizungspumpen 45/51/59 und Bit 73 (M27 zu)."""
+
+DAY_11_DECEMBER: list[tuple[float, str, frozenset[int]]] = [
+    # Aus dem Mitschnitt der Anlage am 11.12.2026 (Diagnose, 03:29–09:36), auf 30 s gerundet.
+    # Bit 53 (Impulse) fehlt hier.
+    (1, "off", HEIZKREIS | {49}),
+    (1, "locked_pump_prerun", HEIZKREIS | {49}),
+    (8, "heating", HEIZKREIS | {41, 43, 49}),
+    (4, "flow_monitoring", HEIZKREIS | {41, 43, 49}),
+    # kurze Abtauung bei 7 °C außen: 4-Wege-Ventil 54, ohne 55
+    (1.5, "defrost", HEIZKREIS | {41, 49, 54}),
+    (0.5, "heating", HEIZKREIS - {73} | {41, 49, 54, 74}),
+    (0.5, "heating", HEIZKREIS - {73} | {41, 43, 49}),
+    (6, "heating", HEIZKREIS | {41, 43, 49}),
+    (0.5, "off", HEIZKREIS | {49}),
+    (100, "off", HEIZKREIS),
+    # Zirkulationspumpe M24 im Zeitfenster 06:00–06:30 (Uhr des WPM 15 min vor)
+    (30, "off", HEIZKREIS | {58}),
+    (4.5, "off", HEIZKREIS),
+    (1, "off", HEIZKREIS | {49}),
+    (1, "locked_pump_prerun", HEIZKREIS | {49}),
+    (10.5, "heating", HEIZKREIS | {41, 43, 49}),
+    # Warmwasser: Heizungspumpen und M16 gehen 30 s nach Beginn aus
+    (0.5, "hot_water", HEIZKREIS | {41, 43, 46, 49}),
+    (24.5, "hot_water", HEIZKREIS - {45, 51, 59} | {41, 43, 46}),
+    (3, "flow_monitoring", HEIZKREIS | {41, 43, 49}),
+    (0.5, "flow_monitoring", HEIZKREIS | {41, 49}),
+    (0.5, "flow_monitoring", HEIZKREIS | {41, 49, 54}),
+    # lange Abtauung bei 4 °C außen: 54 und 55
+    (4.5, "defrost", HEIZKREIS | {41, 49, 54, 55}),
+    (7, "heating", HEIZKREIS | {41, 43, 49}),
+    (0.5, "off", HEIZKREIS | {49}),
+    (56, "off", HEIZKREIS),
+    (1, "off", HEIZKREIS | {49}),
+    # Kamin-Speicher warm: Sperre Regenerativ, M27 zu (73) aus, M27 auf (74) kurz an
+    (0.5, "locked_regenerative", HEIZKREIS - {73} | {49, 74}),
+    (11.5, "locked_regenerative", HEIZKREIS - {73} | {49}),
+    (0.5, "off", HEIZKREIS | {49}),
+    (2, "off", HEIZKREIS),
+]
+
+
 def load(unit: object) -> None:
     """Füllt eine ``MockModbusUnit`` mit den Beispielwerten."""
     unit.load_raw({"holding": HOLDING, "coil": COILS})  # type: ignore[attr-defined]

@@ -23,6 +23,16 @@ MAX_STEP = 120.0
 """Mehr Sekunden zwischen zwei Runden zählen nicht (Neustart, Verbindung weg)."""
 MAX_EVENTS = 10_000
 """So viele Schaltvorgänge bleiben gespeichert, die ältesten fallen weg."""
+CONTEXT = (
+    "outdoor_temperature",
+    "flow_temperature",
+    "return_temperature",
+    "return_target_temperature",
+    "hot_water_temperature",
+    "regenerative_temperature",
+)
+"""Diese Werte merkt sich der Mitschnitt zu jeder Runde mit einem Wechsel, dazu die Leistung
+der Stromklemme. Daran lässt sich ablesen, worauf ein unbekanntes Bit reagiert."""
 
 
 def situation(status: str | int | None, lock: str | int | None) -> str | None:
@@ -49,6 +59,16 @@ def situation_of(device: WpmDevice) -> str | None:
         return raw[0] if isinstance(raw, list) and raw and raw[0] is not None else None
 
     return situation(code("status"), code("lock"))
+
+
+def context_of(device: WpmDevice, meter_w: float | None = None) -> list[float | None]:
+    """Werte aus ``CONTEXT`` und die Leistung der Stromklemme, gerundet."""
+    values: list[float | None] = []
+    for key in CONTEXT:
+        value = device.value(key)
+        values.append(round(float(value), 1) if isinstance(value, int | float) else None)
+    values.append(round(meter_w) if meter_w is not None else None)
+    return values
 
 
 def ranges(addresses: Iterable[int]) -> str:
@@ -115,8 +135,16 @@ class BitRecorder:
     time: float | None = None
     events: list[list[Any]] = field(default_factory=list)
     """``[Zeit, Bit, 0/1]`` für einen Schaltvorgang, ``[Zeit, Lage]`` für einen Lagewechsel."""
+    context: list[list[Any]] = field(default_factory=list)
+    """``[Zeit, *Werte]`` je Runde mit einem Wechsel, Werte wie ``CONTEXT`` und Klemme in W."""
 
-    def add(self, now: float, bits: Mapping[int, bool], current: str | None) -> None:
+    def add(
+        self,
+        now: float,
+        bits: Mapping[int, bool],
+        current: str | None,
+        context: list[float | None] | None = None,
+    ) -> None:
         """Eine Leserunde: Zeit seit der letzten Runde verbuchen, Wechsel merken."""
         if self.since is None:
             self.since = now
@@ -129,6 +157,7 @@ class BitRecorder:
                         per = self.on_seconds.setdefault(address, {})
                         per[self.situation] = per.get(self.situation, 0.0) + step
         stamp = round(now)
+        count = len(self.events)
         if current is not None and current != self.situation:
             self.events.append([stamp, current])
         for address in sorted(bits):
@@ -139,8 +168,12 @@ class BitRecorder:
                 self.last_change[address] = now
                 self.events.append([stamp, address, int(on)])
             self.bits[address] = on
+        if context is not None and len(self.events) > count:
+            self.context.append([stamp, *context])
         if len(self.events) > MAX_EVENTS:
             del self.events[: len(self.events) - MAX_EVENTS]
+            oldest = self.events[0][0]
+            self.context = [c for c in self.context if c[0] >= oldest]
         self.situation = current
         self.time = now
 
@@ -152,6 +185,7 @@ class BitRecorder:
         self.switches = {}
         self.last_change = {}
         self.events = []
+        self.context = []
 
     def summary(self) -> list[BitSummary]:
         """Je Bit, das schon einmal an war oder geschaltet hat, die Anteile je Lage."""
@@ -198,6 +232,7 @@ class BitRecorder:
             "situation": self.situation,
             "time": self.time,
             "events": self.events,
+            "context": self.context,
         }
 
     @classmethod
@@ -219,6 +254,9 @@ class BitRecorder:
                 situation=data.get("situation"),
                 time=_number(data.get("time")),
                 events=[list(e) for e in (data.get("events") or []) if isinstance(e, list)][
+                    -MAX_EVENTS:
+                ],
+                context=[list(c) for c in (data.get("context") or []) if isinstance(c, list)][
                     -MAX_EVENTS:
                 ],
             )

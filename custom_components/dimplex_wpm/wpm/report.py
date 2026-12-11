@@ -915,7 +915,7 @@ def build(data: ReportInput) -> tuple[str, dict[str, Any]]:
     if unverified:
         add(
             "- Ungeprüfte Datenpunkte: "
-            + "; ".join(f"{i.name} ({i.point.note.split('.')[0]})" for i in unverified)
+            + "; ".join(f"{i.name} ({i.point.note.split('. ')[0].rstrip('.')})" for i in unverified)
             + "."
         )
     add(

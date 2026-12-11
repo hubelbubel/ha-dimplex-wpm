@@ -539,8 +539,20 @@
       "heating_pump_m15": {
         "name": "Heizkreispumpe 2 M15"
       },
+      "output_53": {
+        "name": "Ausgang 53"
+      },
+      "four_way_valve": {
+        "name": "4-Wege-Ventil"
+      },
+      "output_55": {
+        "name": "Ausgang 55 (Abtauen)"
+      },
       "collective_fault_h5": {
         "name": "Sammelstörmeldung H5"
+      },
+      "circulation_pump_m24": {
+        "name": "Zirkulationspumpe M24"
       },
       "heating_pump_m14": {
         "name": "Heizungspumpe M14"
@@ -553,6 +565,12 @@
       },
       "thermostat_switch_n9": {
         "name": "Umschaltung Raumthermostate N9"
+      },
+      "mixer_m27_close": {
+        "name": "Mischer Regenerativ M27 zu"
+      },
+      "mixer_m27_open": {
+        "name": "Mischer Regenerativ M27 auf"
       }
     },
     "number": {

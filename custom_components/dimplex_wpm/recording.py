@@ -13,10 +13,11 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .wpm import WpmDevice
 from .wpm.analysis import used_coils
-from .wpm.recorder import RECORDED_BITS, BitRecorder, ranges, situation_of
+from .wpm.recorder import RECORDED_BITS, BitRecorder, context_of, ranges, situation_of
 
 STORAGE_VERSION = 1
 SAVE_DELAY = 300
+CONTEXT_LABELS = ("Außen", "Vorlauf", "Rücklauf", "Rücklauf-Soll", "Warmwasser", "Kamin")
 
 
 def storage_key(entry_id: str) -> str:
@@ -29,6 +30,18 @@ def _local(timestamp: float | None) -> str | None:
     return dt_util.as_local(datetime.fromtimestamp(timestamp, dt_util.UTC)).strftime(
         "%Y-%m-%d %H:%M:%S"
     )
+
+
+def _values(values: list[Any]) -> str:
+    """Werte einer Runde lesbar: ``Außen 4.2, Vorlauf 33.1, …, Klemme 2140 W``."""
+    parts = [
+        f"{label} {value}"
+        for label, value in zip(CONTEXT_LABELS, values, strict=False)
+        if value is not None
+    ]
+    if len(values) > len(CONTEXT_LABELS) and values[len(CONTEXT_LABELS)] is not None:
+        parts.append(f"Klemme {values[len(CONTEXT_LABELS)]} W")
+    return ", ".join(parts) or "–"
 
 
 class BitRecording:
@@ -47,10 +60,15 @@ class BitRecording:
     async def async_save(self) -> None:
         await self._store.async_save(self.recorder.as_dict())
 
-    def update(self, device: WpmDevice) -> None:
-        """Nach jeder erfolgreichen Leserunde."""
+    def update(self, device: WpmDevice, meter_w: float | None = None) -> None:
+        """Nach jeder erfolgreichen Leserunde; ``meter_w`` ist die Leistung der Stromklemme."""
         bits = {a: device.coils[a] for a in RECORDED_BITS if a in device.coils}
-        self.recorder.add(dt_util.utcnow().timestamp(), bits, situation_of(device))
+        self.recorder.add(
+            dt_util.utcnow().timestamp(),
+            bits,
+            situation_of(device),
+            context_of(device, meter_w),
+        )
         self._store.async_delay_save(self.recorder.as_dict, SAVE_DELAY)
 
     async def async_reset(self) -> None:
@@ -73,15 +91,20 @@ class BitRecording:
         """Für den Diagnose-Download: Zusammenfassung und lesbare Zeitleiste (Ortszeit)."""
         rec = self.recorder
         used = used_coils(device.points)
+        context = {c[0]: c[1:] for c in rec.context if c}
         timeline: list[str] = []
-        for event in rec.events:
-            when = _local(float(event[0])) if event and isinstance(event[0], int | float) else "?"
+        for index, event in enumerate(rec.events):
+            stamp = event[0] if event and isinstance(event[0], int | float) else None
+            when = _local(float(stamp)) if stamp is not None else "?"
             if len(event) == 2:
                 timeline.append(f"{when} Lage {event[1]}")
             elif len(event) == 3:
                 name = used.get(int(event[1]))
                 label = f" ({name})" if name else ""
                 timeline.append(f"{when} Bit {event[1]} {'an' if event[2] else 'aus'}{label}")
+            following = rec.events[index + 1][0] if index + 1 < len(rec.events) else None
+            if stamp in context and following != stamp:
+                timeline.append(f"{when} Werte: {_values(context[stamp])}")
         return {
             "since": _local(rec.since),
             "hours": {k: round(v / 3600, 2) for k, v in rec.seconds.items()},

@@ -165,10 +165,9 @@ async def test_beispieldaten_fuer_die_vorschau(
     from .test_export import _fill
     from .test_recorder import abspielen
 
-    # Zwei Tage wie am 09.12. im Mitschnitt; Bit 70 nur als Beispiel für ein Bit ohne
-    # Datenpunkt, das beim Abtauen schaltet.
+    # Zweimal der Vormittag vom 11.12. im Mitschnitt, wie an der Anlage aufgenommen.
     recorder = loaded.runtime_data.recording.recorder
-    abspielen(sample.DAY_9_DECEMBER * 2, recorder, recorder.time + 30, extra={"defrost": {70}})
+    abspielen(sample.DAY_11_DECEMBER * 2, recorder, recorder.time + 30)
     # Zwei Tage Betriebsprotokoll und eine Beschreibung der Anlage für den Reiter KI.
     hass.config_entries.async_update_entry(
         loaded, options={CONF_SYSTEM_NOTES: "Fußbodenheizung, 160 m², Baujahr 1998."}
@@ -183,7 +182,7 @@ async def test_beispieldaten_fuer_die_vorschau(
         return reply["result"]
 
     data = {"info": await ask(type="dimplex_wpm/info")}
-    assert {b["address"] for b in data["info"]["bits"]["bits"]} >= {41, 43, 45, 46, 49, 70}
+    assert {b["address"] for b in data["info"]["bits"]["bits"]} >= {41, 43, 46, 49, 54, 58, 73}
     first = await ask(type="dimplex_wpm/search", target=58.5)
     data["search"] = first
     snap = await ask(type="dimplex_wpm/snapshot")

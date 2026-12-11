@@ -41,13 +41,18 @@ Abgelesen werden die Betriebsdaten alle 30 s, Einstellungen, Zähler und Softwar
 | Stromverbrauch (Dimplex: „Umweltenergie“) | 334–336 | kWh | geprüft: gesamter Stromverbrauch |
 | Betriebsmodus, Smart Grid, Sperre extern | 222, 374, 337 | Code | – |
 | Einstellungen Heizkreis und Warmwasser | 46, 47, 223, 224, 243–245, 252, 254, 255, 352 | – | – |
-| Verdichter 1, Ventilator, Warmwasserpumpe M18, Erzeugerkreispumpe M16 | Coils 41, 43, 46, 49 | – | passt zum Display (Heizbetrieb) und im Logbuch eines Tages zu Status und Sperre: Heizen, Warmwasser, Abtauen (Ventilator aus, Verdichter an), Sperre Regenerativ (M16 an, Verdichter aus) |
-| Eingänge, Störmeldung H5 | Coils 3–6, 57 | – | passt zum Display; den ganzen Tag aus, ohne Gegenprobe |
+| Verdichter 1, Ventilator, Warmwasserpumpe M18, Erzeugerkreispumpe M16 | Coils 41, 43, 46, 49 | – | passt zum Display (Heizbetrieb), im Logbuch und im Mitschnitt zu Status und Sperre: Heizen, Warmwasser, Abtauen (Ventilator aus, Verdichter an), Sperre Regenerativ (M16 an, Verdichter aus) |
+| Eingänge, Störmeldung H5 | Coils 3–6, 57 | – | passt zum Display; im Mitschnitt immer aus, ohne Gegenprobe |
 | 2. Wärmeerzeuger, Flanschheizung E9 | Coils 44, 50 | – | aus, auch bei Warmwasser, ohne Gegenprobe |
-| Heizkreispumpe 2 M15 | Coil 51 | – | **ungeprüft**, passte im Heizbetrieb |
-| Heizungspumpe M13 | Coil 45 | – | **ungeprüft**: verhält sich wie eine Heizungspumpe (im Heizbetrieb dauernd an, auch in Pausen und bei Sperre Regenerativ, bei Warmwasser aus), das Display zeigt dazu aber nichts |
-| M14, M17 | Coils 59, 60 | – | **ungeprüft**: im Heizbetrieb an, das Display zeigt dazu nichts |
-| Mischer M21 auf/zu | Coils 47, 48 | – | **ungeprüft**; 48 war an, als das Display „M22 Zu“ zeigte |
+| Heizkreispumpe 2 M15 | Coil 51 | – | **ungeprüft**: passte im Heizbetrieb zum Display; im Mitschnitt an in Heizen, Pause und Sperre, 30 s nach Beginn von Warmwasser aus |
+| Heizungspumpen M13, M14 | Coils 45, 59 | – | **ungeprüft**: schalten im Mitschnitt genau wie 51; das Display zeigt dazu nichts |
+| Kühlpumpe M17 | Coil 60 | – | **ungeprüft**: im Mitschnitt 18 h dauernd an, auch ohne Kühlen, also wohl kein Pumpenausgang |
+| Mischer M21 auf/zu | Coils 47, 48 | – | **ungeprüft**; 48 war an, als das Display „M22 Zu“ zeigte, und war im Mitschnitt 18 h dauernd an |
+| 4-Wege-Ventil | Coil 54 | – | **ungeprüft**, nach dem Mitschnitt: bei beiden Abtauungen an, 30 s nachdem der Ventilator ausging, sonst nie |
+| Zirkulationspumpe M24 | Coil 58 | – | **ungeprüft**, nach dem Mitschnitt: 30 min an wie das Zeitfenster 06:00–06:30, aber schon um 05:45 (die Uhr des WPM ging 15 min vor) |
+| Mischer Regenerativ M27 zu/auf | Coils 73, 74 | – | **ungeprüft**, nach dem Mitschnitt: 73 dauernd an, nur bei Sperre Regenerativ (Kamin-Speicher warm) aus; 74 zu Beginn jeder Sperre Regenerativ kurz an |
+| Ausgang 53 | Coil 53 | – | **unbekannt**: Impulse unter 30 s etwa einmal pro Minute, in Serien von 1 bis 16, in jeder Lage; vermutlich ein Mischer |
+| Ausgang 55 (Abtauen) | Coil 55 | – | **unbekannt**: nur bei der langen von zwei Abtauungen (4,8 min bei 4 °C außen), nicht bei der kurzen (1,5 min bei 7 °C); vielleicht die Düsenringheizung |
 | M20, N9 | Coils 61, 66 | – | **ungeprüft**, anfangs aus |
 
 Unterstützt ist die WPM-Software J, L und M. Software H hat andere Adressen; die Integration meldet das als Reparaturhinweis und sperrt das Schreiben.
@@ -212,7 +217,7 @@ automation:
 Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
 
 - **Fühlersuche:** Wert vom Display eintragen. Die Integration liest die Register 1 bis 400 und zeigt alle, deren Wert mit Faktor 0,1 oder 1 auf ±0,5 passt. Ein paar Minuten später ein zweites Mal suchen: Dann bleiben nur die Register übrig, die beide Male passten. „Zuordnen“ speichert die Adresse für den Datenpunkt.
-- **Mitschnitt der Ein- und Ausgänge:** Bei jeder Abfrage (alle 30 s) liest die Integration alle Bits 1–128 und zählt je Bit, wie lange es in welcher Lage an war. Die Lage ist der Status, bei „Gesperrt“ mit Grund: Heizen, Pause, Warmwasser, Abtauen, Durchflussüberwachung, Sperre Regenerativ, Sperre Pumpenvorlauf und so weiter. Die Tabelle zeigt je Bit und Lage, wie viel Prozent der Zeit es an war. Ein Bit, das nur beim Abtauen an ist, gehört zum Abtauen; eines, das bei Warmwasser ausgeht, ist eine Heizungspumpe. Der Diagnose-Download enthält dazu eine Zeitleiste in Ortszeit mit den letzten 10.000 Lagewechseln und Schaltvorgängen. Der Mitschnitt liegt im `.storage` von Home Assistant und übersteht Neustarts; „Neu beginnen“ (nur Administratoren) löscht ihn. Er kostet zwei Modbus-Anfragen mehr je Abfrage.
+- **Mitschnitt der Ein- und Ausgänge:** Bei jeder Abfrage (alle 30 s) liest die Integration alle Bits 1–128 und zählt je Bit, wie lange es in welcher Lage an war. Die Lage ist der Status, bei „Gesperrt“ mit Grund: Heizen, Pause, Warmwasser, Abtauen, Durchflussüberwachung, Sperre Regenerativ, Sperre Pumpenvorlauf und so weiter. Die Tabelle zeigt je Bit und Lage, wie viel Prozent der Zeit es an war. Ein Bit, das nur beim Abtauen an ist, gehört zum Abtauen; eines, das bei Warmwasser ausgeht, ist eine Heizungspumpe. Der Diagnose-Download enthält dazu eine Zeitleiste in Ortszeit mit den letzten 10.000 Lagewechseln und Schaltvorgängen. Zu jeder Runde mit einem Wechsel stehen dort Außen, Vorlauf, Rücklauf, Rücklauf-Soll, Warmwasser, Kamin-Speicher und die Leistung der Stromklemme; daran lässt sich ablesen, worauf ein unbekanntes Bit reagiert. Der Mitschnitt liegt im `.storage` von Home Assistant und übersteht Neustarts; „Neu beginnen“ (nur Administratoren) löscht ihn. Er kostet zwei Modbus-Anfragen mehr je Abfrage.
 - **Vorher/Nachher:** Register und Bits 1–128 merken, am Display einen Wert verstellen oder einen Betriebswechsel abwarten, vergleichen. So findet man Einstellregister und ordnet die Ausgänge zu: beim Heizen merken, vergleichen bei Warmwasser, Abtauen oder wenn der Kamin-Mischer fährt.
 - **Datenpunkte:** Register, Rohwert und Wert jedes Datenpunkts. Adresse und Faktor lassen sich ändern. Änderungen gelten sofort, stehen in den Optionen des Eintrags und bleiben bei Updates erhalten. Ansehen und zurücksetzen lassen sie sich auch ohne Panel: Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren.
 - **Auffälligkeiten:** dauerhaft 0,0, −99,9, unbekannte Codes, eine Leistungszahl außerhalb von 1 bis 7, Heizleistung bei stehendem Verdichter, das Verhältnis Wärmemenge zu Register 334–336 (solange nicht bestätigt) und die Kühlpumpe M17 im Heizbetrieb.
@@ -251,7 +256,8 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 - Die Integration ist noch nicht an der echten Anlage gelaufen; Tests und Sandkasten nutzen einen simulierten WPM mit den Werten der Anlage.
 - Die Eindeutige ID hängt am Konfigurationseintrag, weil der WPM über Modbus keine Seriennummer liefert.
 - Die Leistungszahl hängt an der Heizleistung (Register 375, Faktor ungeprüft). Wärmemengen und Heizleistung sind immer Rechenwerte des WPM; ohne Wärmemengenzähler gibt es keine gemessene Wärme.
-- Heizleistung und die Ausgänge M13/M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle). Bei Software M3.11 zeigt das Display Ausgänge, für die es kein dokumentiertes Bit gibt: 4-Wege-Ventil, Düsenringheizung, Mischer Regenerativ M27, Mischer M22, Zirkulationspumpe M24, Tauchheizkörper E10.1. Zuordnen soll sie der Mitschnitt der Ein- und Ausgänge.
+- Heizleistung und die Ausgänge M13/M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle). Bei Software M3.11 zeigt das Display Ausgänge, für die es kein dokumentiertes Bit gibt. Nach dem Mitschnitt zugeordnet, aber nicht am Display bestätigt: 4-Wege-Ventil (54), Zirkulationspumpe M24 (58), Mischer Regenerativ M27 (73, 74). Noch offen: Düsenringheizung, Mischer M22, Tauchheizkörper E10.1 und die Bits 53 und 55.
+- Die Uhr des WPM ist über Modbus nicht lesbar. Wie weit sie falsch geht, verrät nur ein Zeitprogramm im Mitschnitt (etwa die Zirkulationspumpe).
 - Der Mitschnitt fragt alle 30 s ab. Mischer fahren in kurzen Impulsen; die erscheinen nur als kleiner Anteil, nicht als einzelne Fahrt.
 - Das Betriebsprotokoll sieht ebenfalls nur alle 30 s hin: Läufe unter einer Minute zählen, ihre Dauer ist auf 30 s genau. Wärme und Strom je Lauf sind aus Rechenwerten des WPM integriert, ohne Stromklemme also Schätzungen.
 - Heizgrenze, Absenkzeiten, Sperrzeiten und die Einstellungen von Pumpen, Mischern und Flanschheizung sind über Modbus nicht bekannt; die KI kann sie nur als Frage an dich zurückgeben.
@@ -288,4 +294,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.2.0b9, 91 pytest- und 22 node-Tests, mypy strict.
+Version 0.2.0b10, 95 pytest- und 22 node-Tests, mypy strict.

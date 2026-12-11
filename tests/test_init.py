@@ -169,6 +169,10 @@ async def test_mitschnitt_in_der_diagnose_und_gespeichert(
     assert bits[90]["switches"] == 1
     assert any(line.endswith("Lage hot_water") for line in result["timeline"])
     assert any(line.endswith("Bit 46 an (hot_water_pump_m18)") for line in result["timeline"])
+    # Nach den Wechseln einer Runde die Werte dazu, ohne Stromklemme ohne Leistung
+    werte = [line for line in result["timeline"] if " Werte: " in line]
+    assert werte
+    assert "Außen" in werte[-1] and "Kamin" in werte[-1] and "Klemme" not in werte[-1]
     assert result["always_off"] == "1–40, 42, 44, 47, 50, 52–58, 61–89, 91–128"
     assert await hass.config_entries.async_unload(loaded.entry_id)
     stored = hass_storage[f"{DOMAIN}.{loaded.entry_id}.bits"]["data"]
