@@ -63,4 +63,4 @@ Die Integration lief noch nie an der echten Anlage. Grüne Tests heißen nicht �
 
 ## Anlage des Nutzers
 
-Dimplex HPL 12S-TUW, WPM pCO5 mit Software M3.11, LWPM 410, Waveshare RS485 TO ETH (B) im Modus „Modbus TCP to RTU“, 9600 8N1, Adresse 1. Wasserführender Kamin mit Speicher (Bivalent-Regenerativ, Fühler R13). Der Energy Hub (`hubelbubel/ha-energy-hub`) nutzt die Entitäten dieser Integration.
+Dimplex HPL 12S-TUW, WPM pCO5 mit Software M3.11, LWPM 410, Waveshare RS485 TO ETH (B) im Modus „Modbus TCP to RTU“, 9600 8N1, Adresse 1. Wasserführender Kamin mit Speicher (Bivalent-Regenerativ, Fühler R13). Nur ein Heizkreis, obwohl das Display „Heizkreispumpe 2 M15“ und „Mischer 2. Heizkreis M22“ zeigt. Die Zirkulationspumpe M24 ist vom WPM abgeklemmt und läuft über eine smarte Steckdose; die Zeitfenster der Zirkulation im WPM (06:00–06:30, 16:00–16:30) schalten Bit 58 trotzdem. Der Energy Hub (`hubelbubel/ha-energy-hub`) nutzt die Entitäten dieser Integration.
