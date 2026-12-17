@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.1 – 17.12.2026
+
+- Panel: Die Reiter stehen jetzt unten als schwebende Leiste wie in MOVA Cockpit und Portier. Jeder Reiter hat ein Symbol, der gewählte zeigt dazu seinen Namen in Gold.
+
 ## 0.3.0 – 17.12.2026
 
 - Panel im neuen Design „Anthrazit & Gold“ wie MOVA Cockpit, Portier und Raumklima: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.

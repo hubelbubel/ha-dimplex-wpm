@@ -14,7 +14,7 @@ Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modb
 - **Entitäten:** Temperaturen, Leistung, Wärmemengen, Laufzeiten, Status, Sperre, Störung, Ein- und Ausgänge, Leistungszahl und Arbeitszahlen, Spreizung, Rücklaufabweichung, Verdichterstarts, Abtauungen, letzte Laufzeit und Pause. Einstellungen als `number` und `select`.
 - **Betriebsprotokoll:** Die Integration merkt sich je Stunde, Tag und Verdichterlauf, wie die Wärmepumpe gelaufen ist, und jede Änderung an den Einstellungen.
 - **Export für KI:** ein Text mit allem, was eine KI für Vorschläge zu Heizkurve, Hysterese, Warmwasser und Takten braucht. Im Panel zum Kopieren, Teilen und Herunterladen, für Automationen als Aktion `dimplex_wpm.export_for_ai`.
-- **Panel „Wärmepumpe“** im Design „Anthrazit & Gold“ (dunkel, hell nach dem Design von Home Assistant) mit fünf Reitern:
+- **Panel „Wärmepumpe“** im Design „Anthrazit & Gold“ (dunkel, hell nach dem Design von Home Assistant) mit fünf Reitern in einer schwebenden Leiste unten:
   - **Übersicht:** Bild des Außengeräts je Zustand (Lüfter dreht im Lauf, Reif beim Abtauen, rote Lampe bei Störung), Anlagenbild (Außenluft → Wärmepumpe → Heizung mit Spreizung, Warmwasser, Kamin-Speicher), Kennwerte mit Starts heute und letztem Lauf, Erklärung der aktuellen Sperre. Jeder Wert lässt sich antippen und öffnet den Dialog von Home Assistant mit dem Verlauf der Entität, ebenso die Namen unter Einstellungen und Diagnose.
   - **Einstellungen:** alle einstellbaren Werte mit Bereich und Erklärung, Änderung erst nach Rückfrage, die letzten Änderungen aus dem Logbuch.
   - **Effizienz:** Wärme und Arbeitszahl (heute, 7, 30 Tage), Wärme je Tag, Starts und Laufzeit des Verdichters, Betrieb je Tag aus dem Protokoll, Temperaturen der letzten 24 Stunden.
@@ -299,4 +299,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.3.0, 101 pytest- und 25 node-Tests, mypy strict.
+Version 0.3.1, 101 pytest- und 26 node-Tests, mypy strict.

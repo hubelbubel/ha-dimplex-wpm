@@ -634,6 +634,22 @@ export function waermepumpeBild(art = "steht", p = "wp") {
 </svg>`;
 }
 
+/** Reiter der Navigation: Schlüssel und Name. */
+export const TABS = [["overview", "Übersicht"], ["settings", "Einstellungen"], ["efficiency", "Effizienz"], ["diagnose", "Diagnose"], ["ai", "KI"]];
+
+const NAV_ICON = {
+  overview: '<path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M9.5 20v-5.5h5V20"/>',
+  settings: '<path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  efficiency: '<path d="M4 19h16"/><path d="M7 15v-3M12 15V8M17 15v-5"/>',
+  diagnose: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
+  ai: '<path d="M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+};
+
+/** Linien-Icon eines Reiters (24×24, Strichstärke wie in Portier). */
+export function navIcon(id) {
+  return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON[id] ?? ""}</svg>`;
+}
+
 /* ------------------------------------------------------------ Stile */
 
 const STYLE = `
@@ -658,18 +674,24 @@ button, input, select { font: inherit; color: inherit; -webkit-tap-highlight-col
 a { color: var(--ds-gold-text); }
 
 .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-  min-height: var(--header-height, 56px); padding: 0 12px 8px;
+  min-height: var(--header-height, 56px); padding: 0 12px;
   background: var(--ds-glass); -webkit-backdrop-filter: var(--ds-blur); backdrop-filter: var(--ds-blur); color: var(--ink); }
-.bar ha-menu-button { margin-top: 4px; }
-.bar h1 { flex: 1; margin: 4px 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
-.bar .tabs { flex-basis: 100%; display: flex; gap: 2px; width: max-content; max-width: 100%; margin: 2px 0 0; padding: 3px;
-  border-radius: var(--ds-pill); background: var(--surface-2); overflow-x: auto; scrollbar-width: none; }
-.bar .tabs::-webkit-scrollbar { display: none; }
-.bar .tabs button { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--ds-pill); background: none; color: var(--ink-2);
-  cursor: pointer; font-size: 14px; font-weight: 600; transition: background .25s var(--ds-ease), color .2s; }
-.bar .tabs button[aria-selected="true"] { background: var(--ds-gold); color: var(--ds-on-gold); }
 
-main { width: 100%; max-width: 1140px; margin: 0 auto; padding: 16px 24px 64px; }
+.bar h1 { flex: 1; margin: 0 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+/* Reiterleiste: schwebende Glasleiste unten wie in MOVA Cockpit und Portier, der gewählte Reiter
+   als goldene Pille mit Namen. Unten 12px ohne Sicherheitsabstand, den hält die App schon frei. */
+.nav { position: sticky; bottom: 12px; z-index: 5; display: flex; gap: 4px; width: calc(100% - 24px); max-width: 560px; margin: 0 auto 12px; padding: 6px;
+  border: 1px solid var(--ds-line); border-radius: var(--ds-pill); background: var(--ds-glass);
+  -webkit-backdrop-filter: var(--ds-blur); backdrop-filter: var(--ds-blur); box-shadow: var(--ds-shadow); }
+.nav button { flex: 1 1 0; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px;
+  border: 0; border-radius: var(--ds-pill); background: none; color: var(--ink-2); cursor: pointer; font-size: 14px; font-weight: 600; white-space: nowrap;
+  transition: background .25s var(--ds-ease), color .2s, flex-grow .25s var(--ds-ease); }
+.nav button svg { flex: none; }
+.nav button span { overflow: hidden; text-overflow: ellipsis; }
+.nav button:not([aria-selected="true"]) span { display: none; }
+.nav button[aria-selected="true"] { flex-grow: 4.6; background: var(--ds-gold); color: var(--ds-on-gold); }
+
+main { flex: 1; width: 100%; max-width: 1140px; margin: 0 auto; padding: 16px 24px 24px; }
 section { background: var(--surface); border-radius: var(--radius); padding: 20px 22px; }
 section + section { margin-top: 16px; }
 h2 { margin: 0 0 14px; font-size: 17px; font-weight: 600; letter-spacing: -0.005em; display: flex; align-items: center; gap: 8px; }
@@ -818,7 +840,7 @@ ul.questions { margin: 0 0 8px; padding-left: 20px; font-size: 14px; }
 ul.questions li { margin: 4px 0; }
 
 @media (max-width: 600px) {
-  main { padding: 12px 12px 48px; }
+  main { padding: 12px 12px 20px; }
   section { padding: 16px 14px; }
   .hero { grid-template-columns: minmax(0, 1fr) 112px; gap: 4px 12px; }
   .headline { font-size: 24px; }
@@ -826,7 +848,6 @@ ul.questions li { margin: 4px 0; }
   .facts > div { padding: 12px 14px; }
   .facts dd { font-size: 19px; }
   .hide-narrow { display: none; }
-  .bar .tabs button { padding: 0 11px; font-size: 13px; }
   .set-value { font-size: 18px; }
   .only-narrow { display: block; }
   table.bits .bit { width: 7em; min-width: 7em; }
@@ -948,14 +969,15 @@ class DimplexWpmPanel extends HTMLElement {
     const style = h("style", {}, TOKENS + HA_BRIDGE + STYLE);
     this._menu = document.createElement("ha-menu-button");
     this._tabs = {};
-    const tabs = h("div", { class: "tabs", role: "tablist" });
-    for (const [id, label] of [["overview", "Übersicht"], ["settings", "Einstellungen"], ["efficiency", "Effizienz"], ["diagnose", "Diagnose"], ["ai", "KI"]]) {
-      const b = h("button", { role: "tab", onclick: () => this._setTab(id) }, label);
+    const nav = h("nav", { class: "nav", role: "tablist", "aria-label": "Bereiche" });
+    for (const [id, label] of TABS) {
+      const b = h("button", { role: "tab", "aria-label": label, title: label, onclick: () => this._setTab(id) });
+      b.innerHTML = `${navIcon(id)}<span>${label}</span>`;
       this._tabs[id] = b;
-      tabs.append(b);
+      nav.append(b);
     }
     this._main = h("main");
-    this.shadowRoot.append(style, h("div", { class: "bar" }, this._menu, h("h1", {}, "Wärmepumpe"), tabs), this._main);
+    this.shadowRoot.append(style, h("div", { class: "bar" }, this._menu, h("h1", {}, "Wärmepumpe")), this._main, nav);
   }
 
   _setTab(id) {

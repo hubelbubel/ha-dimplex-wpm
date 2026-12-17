@@ -261,3 +261,8 @@ test("Bild der Wärmepumpe folgt dem Zustand", () => {
   assert.match(waermepumpeBild("abtauen"), /#e9f3fa/);
   assert.match(waermepumpeBild("stoerung"), /--ds-error/);
 });
+
+test("Navigation: fünf Reiter mit Icon", () => {
+  assert.deepEqual(panel.TABS.map(([id]) => id), ["overview", "settings", "efficiency", "diagnose", "ai"]);
+  for (const [id] of panel.TABS) assert.match(panel.navIcon(id), /<svg[^>]*viewBox="0 0 24 24"[^>]*>.*<path/);
+});
