@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.3.0 – 17.12.2026
+
+- Panel im neuen Design „Anthrazit & Gold“ wie MOVA Cockpit, Portier und Raumklima: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.
+- Oben in der Übersicht ein plastisches Bild des Außengeräts: Der Lüfter dreht, wenn der Verdichter läuft, beim Abtauen liegt Reif am Gitter, bei einer Störung leuchtet die Lampe rot.
+- Reiter als Leiste mit goldener Markierung, Kennwerte als Kacheln, Knöpfe und Schilder rund.
+
 ## 0.2.1 – 12.12.2026
 
 - Betriebsprotokoll: merkt sich je Stunde und Tag, wie lange Smart Grid, Betriebsmodus und Sperre extern in welchem Stand waren, und die mittlere Parallelverschiebung und den Heizkurvenendpunkt.

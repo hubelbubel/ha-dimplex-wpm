@@ -25,7 +25,7 @@ TABLET = (820, 1180)
 
 SHOTS = [
     ("handy-uebersicht", PHONE, "?tab=overview"),
-    ("handy-uebersicht-dunkel", PHONE, "?tab=overview&theme=dark"),
+    ("handy-uebersicht-hell", PHONE, "?tab=overview&theme=light"),
     ("handy-regenerativ", PHONE, "?tab=overview&lage=regenerativ"),
     ("handy-stoerung", PHONE, "?tab=overview&lage=stoerung"),
     ("handy-diagnose", PHONE, "?tab=diagnose"),
@@ -36,13 +36,13 @@ SHOTS = [
     ("handy-aendern", PHONE, "?tab=diagnose&aendern=1"),
     ("tablet-uebersicht", TABLET, "?tab=overview"),
     ("tablet-diagnose", TABLET, "?tab=diagnose&gesucht=1"),
-    ("tablet-warmwasser-dunkel", TABLET, "?tab=overview&lage=warmwasser&theme=dark"),
+    ("tablet-warmwasser-hell", TABLET, "?tab=overview&lage=warmwasser&theme=light"),
     ("handy-leser", PHONE, "?tab=diagnose&leser=1"),
     ("handy-einstellungen", PHONE, "?tab=settings"),
     ("handy-einstellungen-hilfe", PHONE, "?tab=settings&hilfe=1"),
     ("handy-einstellungen-frage", PHONE, "?tab=settings&frage=1"),
     ("handy-effizienz", PHONE, "?tab=efficiency"),
-    ("handy-effizienz-dunkel", PHONE, "?tab=efficiency&theme=dark"),
+    ("handy-effizienz-hell", PHONE, "?tab=efficiency&theme=light"),
     ("handy-effizienz-leer", PHONE, "?tab=efficiency&leer=1"),
     ("tablet-einstellungen", TABLET, "?tab=settings"),
     ("handy-effizienz-zaehler", PHONE, "?tab=efficiency&zaehler=1"),
@@ -51,10 +51,10 @@ SHOTS = [
     ("tablet-diagnose-zaehler", TABLET, "?tab=diagnose&zaehler=1"),
     ("tablet-effizienz", TABLET, "?tab=efficiency"),
     ("handy-mitschnitt", PHONE, "?tab=diagnose&mitschnitt=1"),
-    ("handy-mitschnitt-dunkel", PHONE, "?tab=diagnose&mitschnitt=1&theme=dark"),
+    ("handy-mitschnitt-hell", PHONE, "?tab=diagnose&mitschnitt=1&theme=light"),
     ("tablet-mitschnitt", TABLET, "?tab=diagnose&mitschnitt=1"),
     ("handy-ki", PHONE, "?tab=ai"),
-    ("handy-ki-dunkel", PHONE, "?tab=ai&theme=dark"),
+    ("handy-ki-hell", PHONE, "?tab=ai&theme=light"),
     ("tablet-ki", TABLET, "?tab=ai"),
 ]
 

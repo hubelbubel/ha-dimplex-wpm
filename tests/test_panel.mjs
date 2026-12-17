@@ -238,3 +238,26 @@ test("Entität zu einem Schlüssel für den Verlauf", () => {
   assert.equal(entityFor({ points: [] }, "meter_power"), null);
   assert.equal(entityFor(null, "x"), null);
 });
+
+test("Design: Tokens für dunkel und hell, Brücke auf die Variablen von HA", () => {
+  assert.match(panel.TOKENS, /:host \{[^}]*--ds-gold: #edc96e/);
+  assert.match(panel.TOKENS, /:host\(\[hell\]\) \{[^}]*--ds-bg: #f3efe6/);
+  assert.match(panel.HA_BRIDGE, /--primary-color: var\(--ds-gold\)/);
+});
+
+test("Bild der Wärmepumpe folgt dem Zustand", () => {
+  const { bildArt, waermepumpeBild, BILD_ARTEN } = panel;
+  assert.equal(bildArt({ status: "heating", compressor_1: true, fault: "none" }), "laeuft");
+  assert.equal(bildArt({ status: "heating", compressor_1: false }), "steht");
+  assert.equal(bildArt({ status: "defrost", compressor_1: true }), "abtauen");
+  assert.equal(bildArt({ status: "heating", compressor_1: true, fault: "high_pressure" }), "stoerung");
+  assert.equal(bildArt({}), "blass");
+  for (const art of BILD_ARTEN) {
+    const s = waermepumpeBild(art, "t");
+    assert.match(s, new RegExp(`<svg class="wp ${art}"`));
+    assert.ok(!s.includes("undefined"));
+  }
+  assert.match(waermepumpeBild("laeuft"), /class="rotor"/);
+  assert.match(waermepumpeBild("abtauen"), /#e9f3fa/);
+  assert.match(waermepumpeBild("stoerung"), /--ds-error/);
+});
