@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.4.0 – 17.12.2026
+
+- Übersicht: Die Anlage ist jetzt ein plastisches Modell mit allen Teilen: Außengerät, Hauswand, Warmwasserspeicher, Kamin-Speicher, Kamin und Heizkörper. Leitungen, durch die gerade Wärme fließt, sind farbig und bewegen sich. Wenn der Kamin den Speicher heizt, brennt das Feuer. Ist der Heizstab an, glüht er im Warmwasserspeicher. Werte antippen öffnet wie bisher den Verlauf.
+- Einstellungen: Themen als eigene Reiter (Warmwasser, Heizung, Betrieb, Party und Urlaub, Verlauf) statt einer langen Liste.
+
 ## 0.3.1 – 17.12.2026
 
 - Panel: Die Reiter stehen jetzt unten als schwebende Leiste wie in MOVA Cockpit und Portier. Jeder Reiter hat ein Symbol, der gewählte zeigt dazu seinen Namen in Gold.

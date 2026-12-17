@@ -266,3 +266,18 @@ test("Navigation: fünf Reiter mit Icon", () => {
   assert.deepEqual(panel.TABS.map(([id]) => id), ["overview", "settings", "efficiency", "diagnose", "ai"]);
   for (const [id] of panel.TABS) assert.match(panel.navIcon(id), /<svg[^>]*viewBox="0 0 24 24"[^>]*>.*<path/);
 });
+
+test("Anlagenmodell: alle Geräte, aktive Leitungen fließen, Werte antippbar", () => {
+  const basis = { art: "laeuft", running: true, dhw: false, heating: true, regen: false, outdoor: "2,5 °C", flow: "28,4 °C", ret: "25,4 °C",
+    retTarget: "26,2 °C", spread: "3,0 K", dhwTemp: "50,4 °C", dhwTarget: "50,0 °C", store: "58,3 °C", storeNote: "", rod: false,
+    wpTitle: "Verdichter an", wpHeat: "Wärme 5,7 kW", wpPower: "Strom 1,2 kW", wpPowerKey: "electrical_power", wpStatus: "Heizen", links: ["flow_temperature"] };
+  const heizen = panel.anlageSzene(basis);
+  for (const teil of ["Warmwasser", "Kamin-Speicher", "Heizung", "Außenluft", 'class="wp laeuft"']) assert.ok(heizen.includes(teil), teil);
+  assert.equal((heizen.match(/class="fluss"/g) ?? []).length, 2); // Außengerät → Heizung
+  assert.match(heizen, /data-key="flow_temperature"/);
+  assert.ok(!heizen.includes('data-key="return_temperature"'));
+  const kamin = panel.anlageSzene({ ...basis, running: false, heating: false, regen: true, art: "steht", rod: true });
+  assert.equal((kamin.match(/class="fluss"/g) ?? []).length, 2); // Kamin → Speicher → Heizung
+  assert.ok(kamin.includes("#ffd27a") && kamin.includes("Heizstab an"));
+  assert.ok(!panel.anlageSzene({ ...basis, wpTitle: "<b>" }).includes("<b>"));
+});

@@ -634,6 +634,107 @@ export function waermepumpeBild(art = "steht", p = "wp") {
 </svg>`;
 }
 
+/**
+ * Plastisches Modell der ganzen Anlage für die Übersicht: Außengerät, Hauswand, Warmwasserspeicher,
+ * Kamin-Speicher mit Kamin und Heizkörper, verbunden mit Leitungen. Aktive Leitungen sind farbig
+ * und fließen, ruhende grau. Werte stehen als Schilder an den Geräten; Elemente mit `data-key`
+ * öffnen im Panel den Verlauf.
+ *
+ * `d` enthält fertige Texte und Schalter (siehe `szeneDaten` im Panel), damit die Zeichnung rein
+ * bleibt: art, running, dhw, heating, regen, outdoor, flow, ret, retTarget, spread, dhwTemp,
+ * dhwTarget, store, storeNote, rod, wpTitle, wpHeat, wpPower, wpStatus, links (Schlüssel mit Verlauf).
+ */
+export function anlageSzene(d, p = "sz") {
+  const links = new Set(d.links ?? []);
+  const e = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const key = (k) => (k && links.has(k) ? ` data-key="${k}" class="link"` : "");
+  const txt = (x, y, t, cls, k, anchor = "middle") =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}${k && links.has(k) ? " link" : ""}"${k && links.has(k) ? ` data-key="${k}"` : ""}>${e(t)}</text>`;
+  const stop = (o, c, a = 1) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`;
+  const lin = (id, x2, y2, stops) => `<linearGradient id="${p}-${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops}</linearGradient>`;
+  const tok = (id, name, fallback) => `<radialGradient id="${p}-${id}" cx=".5" cy=".5" r=".5">
+    <stop offset="0" style="stop-color:var(${name},${fallback})"/><stop offset="1" style="stop-color:var(${name},${fallback})" stop-opacity="0"/></radialGradient>`;
+  const schatten = (cx, cy, rx, ry = 7) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${p}-schatten)"/>`;
+  // Leitung: dunkler Mantel, farbiger Kern, bei Fluss wandernde Punkte
+  const rohr = (d_, an, farbe) => `<path d="${d_}" class="mantel"/><path d="${d_}" class="kern" style="stroke:${an ? farbe : "var(--ds-surface-3,#353430)"}"/>${an ? `<path d="${d_}" class="fluss"/>` : ""}`;
+  // Zylinder (Speicher): Körper mit Verlauf von links nach rechts, Deckel als Ellipse
+  const zylinder = (cx, top, w, hgt, koerper, deckel, k) => {
+    const x = cx - w / 2;
+    const ry = w * 0.16;
+    return `<g${key(k)}>${schatten(cx, top + hgt + 4, w * 0.75, 8)}
+      <path d="M${x} ${top}v${hgt}a${w / 2} ${ry} 0 0 0 ${w} 0v-${hgt}z" fill="url(#${p}-${koerper})"/>
+      <ellipse cx="${cx}" cy="${top}" rx="${w / 2}" ry="${ry}" fill="url(#${p}-${deckel})"/>
+      <path d="M${x + 6} ${top + 10}v${hgt - 16}" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/></g>`;
+  };
+  const rippen = [];
+  for (let i = 0; i < 9; i += 1) rippen.push(`<rect x="${222 + i * 9}" y="246" width="7" height="58" rx="3.5" fill="url(#${p}-rippe)"/>`);
+  const feuer = d.regen
+    ? `<rect x="333" y="262" width="44" height="34" rx="4" fill="url(#${p}-feuer)"/>
+       <path d="M347 296c-6-8 2-12 3-20 5 6 3 10 6 13 2-5 5-7 5-12 6 8 6 14 3 19z" fill="#ffd27a" opacity=".9"/>`
+    : `<rect x="333" y="262" width="44" height="34" rx="4" fill="#141312"/><path d="M336 265h18l-18 16z" fill="#fff" opacity=".08"/>`;
+  const glut = d.regen ? `<ellipse cx="355" cy="279" rx="44" ry="30" fill="url(#${p}-glut)"/>` : "";
+  const waerme = d.heating ? `<ellipse cx="262" cy="276" rx="66" ry="44" fill="url(#${p}-boden)"/>` : "";
+  const wp = waermepumpeBild(d.art, `${p}-wp`).replace('<svg class="wp', '<svg x="-6" y="58" width="168" height="123" class="wp');
+  return `<svg class="szene" viewBox="0 0 420 400" role="img" aria-label="Anlage">
+  <defs>
+    ${lin("tank", 1, 0, stop(0, "#d9d4ca") + stop(0.35, "#fbfaf6") + stop(1, "#b8b2a6"))}
+    ${lin("tankdeckel", 1, 1, stop(0, "#ffffff") + stop(1, "#dcd7cd"))}
+    ${lin("puffer", 1, 0, stop(0, "#7a5a3e") + stop(0.35, "#b9875c") + stop(1, "#5d4430"))}
+    ${lin("pufferdeckel", 1, 1, stop(0, "#c99a70") + stop(1, "#8a6546"))}
+    ${lin("wand", 1, 0, stop(0, "#cfc9bd") + stop(1, "#a9a397"))}
+    ${lin("wandoben", 0, 1, stop(0, "#f2efe8") + stop(1, "#dcd7cd"))}
+    ${lin("rippe", 1, 0, stop(0, "#f7f5f0") + stop(0.6, "#e6e1d8") + stop(1, "#c2bcb0"))}
+    ${lin("ofen", 1, 0, stop(0, "#4a4844") + stop(0.4, "#34332f") + stop(1, "#1f1e1c"))}
+    ${lin("ofenoben", 0, 1, stop(0, "#5c5a55") + stop(1, "#3a3936"))}
+    ${lin("feuer", 0, 1, stop(0, "#3a1a0c") + stop(0.6, "#c4561f") + stop(1, "#f0a040"))}
+    <radialGradient id="${p}-glut" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f0a040" stop-opacity=".35"/><stop offset="1" stop-color="#f0a040" stop-opacity="0"/></radialGradient>
+    ${tok("schatten", "--ds-img-shadow", "rgba(0,0,0,.5)")}
+    ${tok("boden", "--ds-img-floor", "rgba(237,201,110,.1)")}
+  </defs>
+  ${waerme}${glut}
+  <g${key("compressor_1")}>${wp}</g>
+  <path d="M170 28l12-10v282l-12 10z" fill="url(#${p}-wand)"/>
+  <path d="M158 28l12-10h12l-12 10z" fill="url(#${p}-wandoben)"/>
+  <rect x="158" y="28" width="12" height="282" fill="url(#${p}-wand)" opacity=".85"/>
+  ${[
+    ["M150 134H204V150H219", d.running && d.dhw, "var(--c-dhw)"],
+    ["M150 134H204V272H218", d.running && !d.dhw, "var(--c-flow)"],
+    ["M321 168H312V258H306", d.regen, "var(--c-store)"],
+    ["M355 226V192", d.regen, "var(--c-store)"],
+    ["M150 134H204", d.running, d.dhw ? "var(--c-dhw)" : "var(--c-flow)"],
+  ].sort((a, b) => Number(a[1]) - Number(b[1])).map(([pfad, an, farbe]) => rohr(pfad, an, farbe)).join("")}
+  ${zylinder(252, 44, 66, 124, "tank", "tankdeckel", "hot_water_temperature")}
+  ${d.rod ? `<rect x="226" y="150" width="30" height="5" rx="2.5" fill="#e8735f"/><ellipse cx="241" cy="152" rx="26" ry="10" fill="#e8735f" opacity=".25"/>` : ""}
+  ${txt(252, 104, d.dhwTemp, "auf-hell gross", "hot_water_temperature")}
+  ${txt(252, 122, "Warmwasser", "auf-hell klein")}
+  ${d.rod ? txt(252, 140, "Heizstab an", "auf-hell klein warn", "flange_heater_e9") : ""}
+  ${zylinder(358, 40, 74, 140, "puffer", "pufferdeckel", "regenerative_temperature")}
+  ${txt(358, 108, d.store, "auf-dunkel gross", "regenerative_temperature")}
+  ${txt(358, 126, "Kamin-Speicher", "auf-dunkel klein")}
+  <g${key("flow_temperature")}>${schatten(261, 312, 50)}
+    <rect x="218" y="240" width="88" height="70" rx="6" fill="#cfc9bd"/>${rippen.join("")}
+    <rect x="216" y="236" width="92" height="8" rx="4" fill="url(#${p}-rippe)"/></g>
+  <g>${schatten(355, 322, 42)}
+    <rect x="322" y="230" width="66" height="88" rx="8" fill="url(#${p}-ofen)"/>
+    <rect x="318" y="226" width="74" height="10" rx="4" fill="url(#${p}-ofenoben)"/>
+    ${feuer}</g>
+  ${txt(80, 206, d.outdoor, "wert", "outdoor_temperature")}
+  ${txt(80, 224, "Außenluft", "cap")}
+  ${txt(12, 268, d.wpTitle, "wert", "compressor_1", "start")}
+  ${txt(12, 288, d.wpHeat, "cap", "heating_power", "start")}
+  ${txt(12, 305, d.wpPower, "cap", d.wpPowerKey, "start")}
+  ${txt(12, 322, d.wpStatus, "cap", "status", "start")}
+  ${txt(252, 196, `Soll ${d.dhwTarget}`, "cap", "hot_water_target_current")}
+  ${txt(358, 212, d.storeNote, "cap")}
+  ${txt(262, 338, "Heizung", "cap")}
+  ${txt(196, 362, d.flow, "wert", "flow_temperature", "start")}
+  ${txt(334, 362, d.ret, "wert", "return_temperature", "end")}
+  ${txt(196, 379, "Vorlauf", "cap", "flow_temperature", "start")}
+  ${txt(334, 379, "Rücklauf", "cap", "return_temperature", "end")}
+  ${txt(262, 396, [`Soll Rücklauf ${d.retTarget}`, d.spread ? `Spreizung ${d.spread}` : null].filter(Boolean).join(" · "), "cap", "return_target_temperature")}
+</svg>`;
+}
+
 /** Reiter der Navigation: Schlüssel und Name. */
 export const TABS = [["overview", "Übersicht"], ["settings", "Einstellungen"], ["efficiency", "Effizienz"], ["diagnose", "Diagnose"], ["ai", "KI"]];
 
@@ -715,6 +816,25 @@ h3 { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
 .wp.laeuft .rotor { animation: spin 1.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .wp.laeuft .rotor { animation: none; } }
 
+.szene-box { max-width: 640px; margin: 0 auto; }
+.szene { width: 100%; height: auto; display: block; overflow: visible; }
+.szene text { fill: var(--ink); font-size: 13px; }
+.szene .wert { font-size: 16px; font-weight: 600; }
+.szene .cap { fill: var(--ink-2); font-size: 12px; }
+.szene .gross { font-size: 15px; font-weight: 700; }
+.szene .klein { font-size: 9.5px; font-weight: 600; letter-spacing: .02em; }
+.szene .auf-hell { fill: #2a2925; }
+.szene .auf-dunkel { fill: #fff6ea; }
+.szene .warn { fill: #c2412d; }
+.szene .mantel { fill: none; stroke: rgba(0, 0, 0, .28); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.szene .kern { fill: none; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+.szene .fluss { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 5.5; stroke-dasharray: 2 12; stroke-linecap: round; stroke-linejoin: round; animation: move 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .szene .fluss { animation: none; } }
+.szene .link { cursor: pointer; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.subtabs button { min-height: 38px; padding: 0 14px; border: 1px solid var(--rule); border-radius: var(--ds-pill); background: var(--surface); color: var(--ink-2); cursor: pointer; font-size: 14px; font-weight: 600;
+  transition: background .25s var(--ds-ease), color .2s; }
+.subtabs button[aria-selected="true"] { border-color: transparent; background: var(--ds-gold-soft); color: var(--ds-gold-text); }
 .schema { width: 100%; height: auto; display: block; margin-top: 4px; }
 .schema text { fill: var(--ink); font-size: 13px; }
 .schema .cap { fill: var(--ink-2); font-size: 12px; }
@@ -1072,17 +1192,12 @@ class DimplexWpmPanel extends HTMLElement {
       v.flange_heater_e9 ? h("span", this._linkAttrs("flange_heater_e9", { class: "pill warn" }), "Heizstab an") : null,
       v.second_heat_generator ? h("span", this._linkAttrs("second_heat_generator", { class: "pill warn" }), "2. Wärmeerzeuger an") : null
     );
-    const bild = h("div", { class: "bild" });
-    bild.innerHTML = waermepumpeBild(bildArt(v));
     const top = h(
       "section",
       {},
-      h("div", { class: "hero" },
-        h("div", {},
-          h("p", { class: "headline", role: "status" }, head.text),
-          head.detail ? h("p", { class: "detail" }, head.detail) : null),
-        bild,
-        pills),
+      h("p", { class: "headline", role: "status" }, head.text),
+      head.detail ? h("p", { class: "detail" }, head.detail) : null,
+      pills,
       this._notes()
     );
     main.append(top, h("section", {}, h("h2", {}, "Anlage"), this._schemaClicks(this._schema(v, running)),
@@ -1108,117 +1223,40 @@ class DimplexWpmPanel extends HTMLElement {
     return out;
   }
 
+  /** Plastisches Modell der Anlage (siehe `anlageSzene`). */
   _schema(v, running) {
-    if (this.clientWidth && this.clientWidth < 600) return this._schemaTall(v, running);
-    const W = 760;
-    const H = 300;
-    const t = (x, y, text, cls = "", anchor = "middle", key = null) => this._svgText(x, y, text, cls, anchor, key);
     const temp = (key) => fmt(v[key], 1, "°C");
-    const pipe = (d, color) => [svg("path", { d, class: "pipe", stroke: color }), svg("path", { d, class: "flow" })];
     const regen = this._byKey.regenerative_temperature;
     const regenWeird = regen && !regen.verified && (v.regenerative_temperature === 0 || v.regenerative_temperature === null);
-    const box = (x, y, w, hh, key = null) => this._svgBox(x, y, w, hh, key);
-    const dhw = v.status === "hot_water";
-    const flowColor = "var(--c-flow)";
-    const g = svg(
-      "svg",
-      { viewBox: `0 0 ${W} ${H}`, class: `schema ${running ? "on" : ""}`, role: "img", "aria-label": "Anlagenbild" },
-      // Außenluft
-      box(10, 90, 150, 120, "outdoor_temperature"),
-      svg("g", { transform: "translate(85 130)" },
-        svg("g", { class: "fan" },
-        svg("circle", { cx: 0, cy: 0, r: 16, fill: "none", stroke: "var(--c-air)", "stroke-width": 2 }),
-        svg("path", { d: "M0 -14 Q6 -6 0 0 Q-6 -6 0 -14 M14 0 Q6 6 0 0 Q6 -6 14 0 M0 14 Q-6 6 0 0 Q6 6 0 14 M-14 0 Q-6 -6 0 0 Q-6 6 -14 0", fill: "var(--c-air)" }))),
-      t(85, 172, "Außenluft", "cap"),
-      t(85, 196, temp("outdoor_temperature"), "val", "middle", "outdoor_temperature"),
-      // Wärmepumpe
-      box(230, 70, 170, 160, "compressor_1"),
-      t(315, 98, "Wärmepumpe", "cap"),
-      t(315, 132, running ? "Verdichter an" : "Verdichter aus", "val", "middle", "compressor_1"),
-      t(315, 160, `Wärme ${fmtPower(v.heating_power)}`, "cap", "middle", "heating_power"),
-      t(315, 180, electricText(this._meterW(), v.electrical_power), "cap", "middle", this._meterW() === null ? "electrical_power" : "meter_power"),
-      t(315, 210, this._stateName("status"), "cap", "middle", "status"),
-      ...pipe("M160 150 L230 150", "var(--c-air)"),
-      // Heizung
-      box(500, 14, 250, 92),
-      t(625, 36, spread(v) === null ? "Heizung" : `Heizung · Spreizung ${fmt(spread(v), 1)} K`, "cap", "middle", spread(v) === null ? null : "temperature_spread"),
-      t(560, 70, temp("flow_temperature"), "val", "middle", "flow_temperature"),
-      t(560, 90, "Vorlauf", "cap", "middle", "flow_temperature"),
-      t(690, 70, temp("return_temperature"), "val", "middle", "return_temperature"),
-      t(690, 90, `Rücklauf, Soll ${fmt(v.return_target_temperature, 1)}`, "cap", "middle", "return_target_temperature"),
-      ...pipe(`M400 ${dhw ? 140 : 110} C450 ${dhw ? 140 : 110} 450 60 500 60`, dhw ? "var(--rule)" : flowColor),
-      // Warmwasser
-      box(500, 118, 250, 76, "hot_water_temperature"),
-      t(625, 140, "Warmwasser", "cap"),
-      t(570, 174, temp("hot_water_temperature"), "val"),
-      t(690, 166, `Soll ${fmt(v.hot_water_target_current, 1)} °C`, "cap", "middle", "hot_water_target_current"),
-      t(690, 184, `Hysterese ${fmt(v.hot_water_hysteresis, 0)} K`, "cap", "middle", "hot_water_hysteresis"),
-      ...pipe("M400 160 L500 160", dhw ? "var(--c-dhw)" : "var(--rule)"),
-      // Regenerativspeicher (Kamin)
-      box(500, 206, 250, 80, "regenerative_temperature"),
-      t(625, 228, "Speicher regenerativ (Kamin)", "cap"),
-      t(625, 260, regenWeird ? "Adresse prüfen" : temp("regenerative_temperature"), "val"),
-      v.lock === "regenerative" ? t(625, 278, "liefert gerade die Wärme", "cap") : regenWeird ? t(625, 278, "zeigt 0 °C – siehe Diagnose", "cap") : null,
-      ...pipe("M400 200 C450 200 450 246 500 246", v.lock === "regenerative" ? "var(--c-store)" : "var(--rule)")
-    );
-    if (!running) g.classList.remove("on");
-    return g;
-  }
-
-  /** Hochkant fürs Handy: oben Außenluft und Wärmepumpe, darunter die drei Abnehmer. */
-  _schemaTall(v, running) {
-    const t = (x, y, text, cls = "", anchor = "middle", key = null) => this._svgText(x, y, text, cls, anchor, key);
-    const temp = (key) => fmt(v[key], 1, "°C");
-    const box = (x, y, w, hh, key = null) => this._svgBox(x, y, w, hh, key);
-    const pipe = (d, color) => [svg("path", { d, class: "pipe", stroke: color }), svg("path", { d, class: "flow" })];
-    const regen = this._byKey.regenerative_temperature;
-    const regenWeird = regen && !regen.verified && (v.regenerative_temperature === 0 || v.regenerative_temperature === null);
-    const dhw = v.status === "hot_water";
     const regenOn = v.lock === "regenerative";
-    const rows = [
-      { y: 178, active: !dhw && running, color: "var(--c-flow)" },
-      { y: 278, active: dhw, color: "var(--c-dhw)" },
-      { y: 378, active: regenOn, color: "var(--c-store)" },
-    ];
-    const pipes = rows
-      .slice()
-      .sort((a, b) => Number(a.active) - Number(b.active))
-      .flatMap((r) => pipe(`M330 150 L345 150 L345 ${r.y + 42} L330 ${r.y + 42}`, r.active ? r.color : "var(--rule)"));
-    return svg(
-      "svg",
-      { viewBox: "0 0 360 470", class: `schema ${running ? "on" : ""}`, role: "img", "aria-label": "Anlagenbild" },
-      ...pipes,
-      box(10, 30, 120, 110, "outdoor_temperature"),
-      svg("g", { transform: "translate(70 62)" },
-        svg("g", { class: "fan" },
-        svg("circle", { cx: 0, cy: 0, r: 15, fill: "none", stroke: "var(--c-air)", "stroke-width": 2 }),
-        svg("path", { d: "M0 -13 Q6 -6 0 0 Q-6 -6 0 -13 M13 0 Q6 6 0 0 Q6 -6 13 0 M0 13 Q-6 6 0 0 Q6 6 0 13 M-13 0 Q-6 -6 0 0 Q-6 6 -13 0", fill: "var(--c-air)" }))),
-      t(70, 100, "Außenluft", "cap"),
-      t(70, 124, temp("outdoor_temperature"), "val", "middle", "outdoor_temperature"),
-      ...pipe("M130 85 L170 85", "var(--c-air)"),
-      box(170, 10, 160, 150, "compressor_1"),
-      t(250, 34, "Wärmepumpe", "cap"),
-      t(250, 66, running ? "Verdichter an" : "Verdichter aus", "val", "middle", "compressor_1"),
-      t(250, 94, `Wärme ${fmtPower(v.heating_power)}`, "cap", "middle", "heating_power"),
-      t(250, 114, electricText(this._meterW(), v.electrical_power), "cap", "middle", this._meterW() === null ? "electrical_power" : "meter_power"),
-      t(250, 142, this._stateName("status"), "cap", "middle", "status"),
-      box(10, 178, 320, 84),
-      t(26, 200, "Heizung", "cap", "start"),
-      spread(v) === null ? null : t(314, 200, `Spreizung ${fmt(spread(v), 1)} K`, "cap", "end", "temperature_spread"),
-      t(26, 236, temp("flow_temperature"), "val", "start", "flow_temperature"),
-      t(26, 254, "Vorlauf", "cap", "start", "flow_temperature"),
-      t(314, 236, temp("return_temperature"), "val", "end", "return_temperature"),
-      t(314, 254, `Rücklauf · Soll ${fmt(v.return_target_temperature, 1)}`, "cap", "end", "return_target_temperature"),
-      box(10, 278, 320, 84, "hot_water_temperature"),
-      t(26, 300, "Warmwasser", "cap", "start"),
-      t(26, 340, temp("hot_water_temperature"), "val", "start"),
-      t(314, 330, `Soll ${fmt(v.hot_water_target_current, 1)} °C`, "cap", "end", "hot_water_target_current"),
-      t(314, 350, `Hysterese ${fmt(v.hot_water_hysteresis, 0)} K`, "cap", "end", "hot_water_hysteresis"),
-      box(10, 378, 320, 84, "regenerative_temperature"),
-      t(26, 400, "Speicher regenerativ (Kamin)", "cap", "start"),
-      t(26, 438, regenWeird ? "Adresse prüfen" : temp("regenerative_temperature"), "val", "start"),
-      regenOn ? t(314, 438, "liefert gerade die Wärme", "cap", "end") : regenWeird ? t(314, 438, "zeigt 0 °C, siehe Diagnose", "cap", "end") : null
-    );
+    const meter = this._meterW();
+    const links = this._info.points.map((p) => p.key).filter((k) => entityFor(this._info, k));
+    for (const k of ["temperature_spread", "meter_power"]) if (entityFor(this._info, k)) links.push(k);
+    const box = h("div", { class: "szene-box" });
+    box.innerHTML = anlageSzene({
+      art: bildArt(v),
+      running,
+      dhw: v.status === "hot_water",
+      heating: running && v.status !== "hot_water",
+      regen: regenOn,
+      outdoor: temp("outdoor_temperature"),
+      flow: temp("flow_temperature"),
+      ret: temp("return_temperature"),
+      retTarget: fmt(v.return_target_temperature, 1, "°C"),
+      spread: spread(v) === null ? null : fmt(spread(v), 1, "K"),
+      dhwTemp: temp("hot_water_temperature"),
+      dhwTarget: fmt(v.hot_water_target_current, 1, "°C"),
+      store: regenWeird ? "prüfen" : temp("regenerative_temperature"),
+      storeNote: regenWeird ? "siehe Diagnose" : "",
+      rod: Boolean(v.flange_heater_e9),
+      wpTitle: running ? "Verdichter an" : "Verdichter aus",
+      wpHeat: `Wärme ${fmtPower(v.heating_power)}`,
+      wpPower: electricText(meter, v.electrical_power),
+      wpPowerKey: meter === null ? "electrical_power" : "meter_power",
+      wpStatus: this._stateName("status"),
+      links,
+    });
+    return box;
   }
 
   _svgText(x, y, text, cls, anchor, key) {
@@ -1289,16 +1327,24 @@ class DimplexWpmPanel extends HTMLElement {
     if (info.write_block) {
       main.append(h("section", {}, h("p", { class: "note" }, `Schreiben ist gesperrt: ${writeBlockText(info.write_block)} Erst in der Diagnose klären.`)));
     }
-    main.append(
-      h("section", {}, h("p", { class: "intro" },
-        "Jede Änderung geht direkt an den Wärmepumpenmanager, nach einer Rückfrage. Über das „i“ steht, was eine Einstellung bewirkt. ",
-        "Die Grenzen sind enger als am WPM, damit nichts Unsinniges ankommt."))
-    );
-    for (const group of SETTING_GROUPS) {
+    const groups = SETTING_GROUPS.filter((g) => g.keys.some((k) => this._byKey[k]));
+    const ids = [...groups.map((g) => g.title), "Verlauf"];
+    if (!ids.includes(this._setGroup)) this._setGroup = ids[0];
+    const sub = h("div", { class: "subtabs", role: "tablist", "aria-label": "Themen" },
+      ids.map((id) => h("button", { role: "tab", "aria-selected": String(id === this._setGroup),
+        onclick: () => { this._setGroup = id; this._render(); } }, id)));
+    main.append(sub);
+    const group = groups.find((g) => g.title === this._setGroup);
+    if (group) {
       const rows = group.keys.map((k) => this._byKey[k]).filter(Boolean).map((p) => this._settingRow(p, admin));
-      if (rows.length) main.append(h("section", {}, h("h2", {}, group.title), h("div", { class: "settings" }, rows)));
+      main.append(h("section", {},
+        h("div", { class: "settings" }, rows),
+        h("p", { class: "muted small-text", style: "margin-top:12px" },
+          "Jede Änderung geht nach einer Rückfrage direkt an den Wärmepumpenmanager. Über das „i“ steht, was eine Einstellung bewirkt. ",
+          "Die Grenzen sind enger als am WPM, damit nichts Unsinniges ankommt.")));
+    } else {
+      main.append(this._changesSection());
     }
-    main.append(this._changesSection());
     if (this._confirm) main.append(this._confirmDialog());
   }
 
