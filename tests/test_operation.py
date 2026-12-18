@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from modbus_connection.mock import MockModbusConnection
+import pytest
 
 from custom_components.dimplex_wpm.wpm import WpmDevice
 from custom_components.dimplex_wpm.wpm.operation import (
@@ -252,6 +253,8 @@ async def test_runde_aus_dem_geraet() -> None:
 # --------------------------------------------------------------------------- in Home Assistant
 
 
+# Feste Uhrzeit am Vormittag: Die 31 Minuten im Test dürfen nicht über Mitternacht laufen.
+@pytest.mark.freeze_time("2026-12-10 10:00:00+00:00")
 async def test_sensoren_aus_dem_protokoll(hass, loaded, wpm, freezer, hass_storage) -> None:
     from datetime import timedelta
 
