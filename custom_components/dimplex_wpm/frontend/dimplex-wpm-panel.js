@@ -120,21 +120,26 @@ export function headline(v, names = {}) {
   }
   const running = v.compressor_1 === true || v.compressor_2 === true;
   const statusText = {
-    heating: running ? "Die Wärmepumpe heizt." : "Heizbetrieb, der Verdichter steht.",
-    hot_water: running ? "Die Wärmepumpe macht Warmwasser." : "Warmwasserbetrieb, der Verdichter steht.",
+    heating: running ? "Die Wärmepumpe heizt." : "Heizen, Verdichter steht.",
+    hot_water: running ? "Macht Warmwasser." : "Warmwasser, Verdichter steht.",
     defrost: "Die Wärmepumpe taut ab.",
     cooling: "Die Wärmepumpe kühlt.",
-    pool: "Die Wärmepumpe heizt das Schwimmbad.",
-    off: "Die Wärmepumpe hat gerade nichts zu tun.",
-    locked: "Die Wärmepumpe ist gesperrt.",
-    flow_monitoring: "Durchflussüberwachung läuft.",
-    mode_switch_delay: "Der Betriebsmodus wird gerade umgeschaltet.",
+    pool: "Heizt das Schwimmbad.",
+    off: "Pause, nichts zu tun.",
+    locked: "Wärmepumpe gesperrt.",
+    flow_monitoring: "Durchfluss wird geprüft.",
+    mode_switch_delay: "Modus wird umgeschaltet.",
   }[v.status];
-  const text = statusText ?? "Der Zustand ist noch nicht bekannt.";
+  const text = statusText ?? "Zustand noch unbekannt.";
   if (v.lock && v.lock !== "none") {
     return { text, detail: LOCK_TEXT[v.lock] ?? `Sperre: ${lockName}.`, tone: "lock" };
   }
   return { text, tone: running ? "run" : "idle" };
+}
+
+/** Kurzer Stand von Smart Grid für das Schild in der Übersicht (SG = Smart Grid). */
+export function sgShort(value, fallback = "–") {
+  return { hardware_input: "Hardware", normal: "normal", boost: "verstärkt", strong_boost: "Stufe 3", setback: "abgesenkt" }[value] ?? fallback;
 }
 
 /** Text zu einer Auffälligkeit aus der Analyse. */
@@ -697,20 +702,21 @@ export function anlageSzene(d, p = "sz") {
   <path d="M158 28l12-10h12l-12 10z" fill="url(#${p}-wandoben)"/>
   <rect x="158" y="28" width="12" height="282" fill="url(#${p}-wand)" opacity=".85"/>
   ${[
-    ["M150 134H204V150H219", d.running && d.dhw, "var(--c-dhw)"],
-    ["M150 134H204V272H218", d.running && !d.dhw, "var(--c-flow)"],
-    ["M321 168H312V258H306", d.regen, "var(--c-store)"],
-    ["M355 226V192", d.regen, "var(--c-store)"],
+    ["M204 134V150H217", d.running && d.dhw, "var(--c-dhw)"],
+    ["M204 134V210", d.running && !d.dhw, "var(--c-flow)"],
+    ["M204 210V272H218", (d.running && !d.dhw) || d.regen, d.regen && !d.running ? "var(--c-store)" : "var(--c-flow)"],
+    ["M338 186V210H204", d.regen, "var(--c-store)"],
+    ["M358 226V188", d.regen, "var(--c-store)"],
     ["M150 134H204", d.running, d.dhw ? "var(--c-dhw)" : "var(--c-flow)"],
   ].sort((a, b) => Number(a[1]) - Number(b[1])).map(([pfad, an, farbe]) => rohr(pfad, an, farbe)).join("")}
-  ${zylinder(252, 44, 66, 124, "tank", "tankdeckel", "hot_water_temperature")}
+  ${zylinder(252, 44, 70, 130, "tank", "tankdeckel", "hot_water_temperature")}
   ${d.rod ? `<rect x="226" y="150" width="30" height="5" rx="2.5" fill="#e8735f"/><ellipse cx="241" cy="152" rx="26" ry="10" fill="#e8735f" opacity=".25"/>` : ""}
   ${txt(252, 104, d.dhwTemp, "auf-hell gross", "hot_water_temperature")}
   ${txt(252, 122, "Warmwasser", "auf-hell klein")}
   ${d.rod ? txt(252, 140, "Heizstab an", "auf-hell klein warn", "flange_heater_e9") : ""}
-  ${zylinder(358, 40, 74, 140, "puffer", "pufferdeckel", "regenerative_temperature")}
+  ${zylinder(358, 44, 70, 130, "puffer", "pufferdeckel", "regenerative_temperature")}
   ${txt(358, 108, d.store, "auf-dunkel gross", "regenerative_temperature")}
-  ${txt(358, 126, "Kamin-Speicher", "auf-dunkel klein")}
+  ${txt(358, 126, "Kamin", "auf-dunkel klein")}
   <g${key("flow_temperature")}>${schatten(261, 312, 50)}
     <rect x="218" y="240" width="88" height="70" rx="6" fill="#cfc9bd"/>${rippen.join("")}
     <rect x="216" y="236" width="92" height="8" rx="4" fill="url(#${p}-rippe)"/></g>
@@ -806,7 +812,7 @@ h3 { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
 .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
 .pill.run { --tone: var(--ds-gold); }
 .pill.warn { --tone: var(--ds-error); }
-.pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
 .hero .pills { grid-column: 1 / -1; margin: 0; }
 .note { margin: 12px 0 0; padding: 12px 14px; border-radius: var(--ds-radius-s); background: color-mix(in srgb, var(--ds-error) 13%, transparent); font-size: 14px; }
 .note.info { background: color-mix(in srgb, var(--ds-info) 13%, transparent); }
@@ -963,7 +969,8 @@ ul.questions li { margin: 4px 0; }
   main { padding: 12px 12px 20px; }
   section { padding: 16px 14px; }
   .hero { grid-template-columns: minmax(0, 1fr) 112px; gap: 4px 12px; }
-  .headline { font-size: 24px; }
+  .headline { font-size: 23px; }
+  .pill { padding: 5px 10px; gap: 5px; font-size: 12.5px; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .facts > div { padding: 12px 14px; }
   .facts dd { font-size: 19px; }
@@ -1185,9 +1192,9 @@ class DimplexWpmPanel extends HTMLElement {
     const pills = h(
       "div",
       { class: "pills" },
-      h("span", this._linkAttrs("compressor_1", { class: `pill ${running ? "run" : ""}` }), running ? "Verdichter läuft" : "Verdichter steht"),
-      h("span", this._linkAttrs("operating_mode", { class: "pill" }), `Modus ${this._stateName("operating_mode")}`),
-      h("span", this._linkAttrs("smart_grid", { class: "pill" }), `Smart Grid: ${this._stateName("smart_grid")}`),
+      h("span", this._linkAttrs("compressor_1", { class: `pill ${running ? "run" : ""}` }), running ? "Verdichter an" : "Verdichter aus"),
+      h("span", this._linkAttrs("operating_mode", { class: "pill", title: `Betriebsmodus ${this._stateName("operating_mode")}` }), this._stateName("operating_mode")),
+      h("span", this._linkAttrs("smart_grid", { class: "pill", title: `Smart Grid: ${this._stateName("smart_grid")}` }), `SG ${sgShort(v.smart_grid, this._stateName("smart_grid"))}`),
       v.fault && v.fault !== "none" ? h("span", this._linkAttrs("fault", { class: "pill warn" }), this._stateName("fault")) : null,
       v.flange_heater_e9 ? h("span", this._linkAttrs("flange_heater_e9", { class: "pill warn" }), "Heizstab an") : null,
       v.second_heat_generator ? h("span", this._linkAttrs("second_heat_generator", { class: "pill warn" }), "2. Wärmeerzeuger an") : null

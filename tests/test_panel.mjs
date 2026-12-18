@@ -272,12 +272,23 @@ test("Anlagenmodell: alle Geräte, aktive Leitungen fließen, Werte antippbar", 
     retTarget: "26,2 °C", spread: "3,0 K", dhwTemp: "50,4 °C", dhwTarget: "50,0 °C", store: "58,3 °C", storeNote: "", rod: false,
     wpTitle: "Verdichter an", wpHeat: "Wärme 5,7 kW", wpPower: "Strom 1,2 kW", wpPowerKey: "electrical_power", wpStatus: "Heizen", links: ["flow_temperature"] };
   const heizen = panel.anlageSzene(basis);
-  for (const teil of ["Warmwasser", "Kamin-Speicher", "Heizung", "Außenluft", 'class="wp laeuft"']) assert.ok(heizen.includes(teil), teil);
-  assert.equal((heizen.match(/class="fluss"/g) ?? []).length, 2); // Außengerät → Heizung
+  for (const teil of ["Warmwasser", ">Kamin<", "Heizung", "Außenluft", 'class="wp laeuft"']) assert.ok(heizen.includes(teil), teil);
+  assert.equal((heizen.match(/class="fluss"/g) ?? []).length, 3); // Außengerät → Verteiler → Heizkörper
   assert.match(heizen, /data-key="flow_temperature"/);
   assert.ok(!heizen.includes('data-key="return_temperature"'));
   const kamin = panel.anlageSzene({ ...basis, running: false, heating: false, regen: true, art: "steht", rod: true });
-  assert.equal((kamin.match(/class="fluss"/g) ?? []).length, 2); // Kamin → Speicher → Heizung
+  assert.equal((kamin.match(/class="fluss"/g) ?? []).length, 3); // Kamin → Speicher → Vorlauf → Heizkörper
+  assert.ok(!kamin.includes("H306"), "Speicher hängt am Vorlauf, nicht am Rücklauf des Heizkörpers");
   assert.ok(kamin.includes("#ffd27a") && kamin.includes("Heizstab an"));
   assert.ok(!panel.anlageSzene({ ...basis, wpTitle: "<b>" }).includes("<b>"));
+});
+
+test("Kopfzeile passt in eine Zeile, Smart Grid kurz", () => {
+  for (const status of ["heating", "hot_water", "defrost", "cooling", "pool", "off", "locked", "flow_monitoring", "mode_switch_delay", "unbekannt"]) {
+    for (const compressor_1 of [true, false]) assert.ok(headline({ status, compressor_1 }).text.length <= 29, status);
+  }
+  assert.equal(headline({ status: "off" }).text, "Pause, nichts zu tun.");
+  assert.equal(panel.sgShort("hardware_input"), "Hardware");
+  assert.equal(panel.sgShort("boost"), "verstärkt");
+  assert.equal(panel.sgShort(null, "–"), "–");
 });

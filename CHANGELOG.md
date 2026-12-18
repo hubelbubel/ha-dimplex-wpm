@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.4.1 – 18.12.2026
+
+- Übersicht kompakter: Die Kopfzeile ist kürzer und passt in eine Zeile, etwa „Pause, nichts zu tun.“ Die Schilder darunter sind kürzer, damit sie in eine Zeile passen: „Verdichter an/aus“, der Betriebsmodus und „SG“ für Smart Grid (etwa „SG Hardware“). Antippen zeigt weiter den vollen Namen und den Verlauf.
+- Anlagenmodell: Warmwasser- und Kamin-Speicher sind gleich groß. Der Kamin-Speicher speist jetzt in den Vorlauf zur Heizung, statt in den Rücklauf des Heizkörpers.
+
 ## 0.4.0 – 17.12.2026
 
 - Übersicht: Die Anlage ist jetzt ein plastisches Modell mit allen Teilen: Außengerät, Hauswand, Warmwasserspeicher, Kamin-Speicher, Kamin und Heizkörper. Leitungen, durch die gerade Wärme fließt, sind farbig und bewegen sich. Wenn der Kamin den Speicher heizt, brennt das Feuer. Ist der Heizstab an, glüht er im Warmwasserspeicher. Werte antippen öffnet wie bisher den Verlauf.
