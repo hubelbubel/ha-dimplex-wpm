@@ -651,6 +651,7 @@
           "room_sensors": "Room temperatures",
           "circulation_switch": "Circulation pump (switch)",
           "circulation_power": "Circulation pump power",
+          "flue_gas": "Fireplace flue gas temperature",
           "system_notes": "System description",
           "reset": "Reset changed addresses"
         },
@@ -660,6 +661,7 @@
           "room_sensors": "Temperature sensors in the rooms, so an AI can judge whether the heating curve can go lower.",
           "circulation_switch": "Plug, switch or helper that runs the hot water circulation pump. The log then counts its runtime and starts and compares how fast the hot water cools with and without circulation.",
           "circulation_power": "Power in W if the plug measures it. Leave empty otherwise.",
+          "flue_gas": "Temperature sensor in the fireplace flue, e.g. from its controller. The panel shows it at the fireplace and lights the fire while it is at least 50 °C.",
           "system_notes": "For the AI: radiators or underfloor heating, living area, year of construction, storage tanks, wishes."
         }
       }

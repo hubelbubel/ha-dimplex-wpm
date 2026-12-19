@@ -31,9 +31,10 @@
              ?leser=1 (kein Administrator)  ?frage=1 (Rückfrage beim Ändern)  ?hilfe=1 (alle Erklärungen offen)
              ?leer=1 (noch keine Statistik und kein Verlauf)  ?zaehler=1|faktor (eigener Stromzähler, Faktor passt / passt nicht)
              ?mitschnitt=1 (zum Mitschnitt der Ein- und Ausgänge scrollen)
+             ?abgas=184 (Abgasfühler am Kamin mit diesem Wert in °C; bei ?lage=regenerativ sonst 184)
 -->
 <script type="module">
-  const VERSION = "0.4.1";
+  const VERSION = "0.5.0";
   const q = new URLSearchParams(location.search);
   document.body.className = ["light", "hell"].includes(q.get("theme")) ? "light" : "dark";
   const data = await (await fetch("./preview-data.json")).json();
@@ -75,6 +76,12 @@
     stats[byKey.heat_energy_heating.entity_id].push({ start: day, change: heat });
     stats[byKey.heat_energy_hot_water.entity_id].push({ start: day, change: dhw });
     stats[byKey.environmental_energy.entity_id].push({ start: day, change: Math.round(((heat + dhw) / ratio) * 10) / 10 });
+  }
+  // Abgasfühler am Kamin: ab 50 °C lodert das Feuer, der Wert steht am Kamin
+  const abgas = q.get("abgas") ?? (lage === "regenerativ" ? "184" : null);
+  if (abgas !== null) {
+    info.flue_gas = "sensor.kamin_abgastemperatur";
+    states[info.flue_gas] = { entity_id: info.flue_gas, state: abgas, attributes: { unit_of_measurement: "°C" } };
   }
   // Eigener Stromzähler: misst etwa 3 % mehr als Register 334–336
   const zaehler = q.get("zaehler");

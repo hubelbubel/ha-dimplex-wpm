@@ -14,6 +14,7 @@ from modbus_connection import ModbusError
 import probatio
 
 from .const import (
+    CONF_FLUE_GAS,
     CONF_METER_ENERGY,
     CONF_METER_POWER,
     CONF_OVERRIDES,
@@ -179,6 +180,7 @@ async def _info(hass: HomeAssistant, entry: DimplexConfigEntry) -> dict[str, Any
             )
         },
         "circulation": coordinator.operation.circulation_switch,
+        "flue_gas": entry.options.get(CONF_FLUE_GAS),
         "notes": bool(entry.options.get(CONF_SYSTEM_NOTES)),
         "rooms": len(entry.options.get(CONF_ROOM_SENSORS) or []),
     }

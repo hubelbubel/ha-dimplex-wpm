@@ -74,7 +74,20 @@ export function cop(heatW, electricW) {
 export function entityFor(info, key) {
   if (!info || !key) return null;
   if (key === "meter_power") return info.meter?.power ?? null;
+  if (key === "flue_gas") return info.flue_gas ?? null;
   return info.points?.find((p) => p.key === key)?.entity_id ?? info.calculated?.[key] ?? null;
+}
+
+/** Ab dieser Abgastemperatur gilt der Kamin als an (kalt liegt sie bei Raumtemperatur). */
+export const KAMIN_AN_AB = 50;
+
+/**
+ * Brennt der Kamin? Mit Abgasfühler entscheidet seine Temperatur (ab `KAMIN_AN_AB` °C),
+ * ohne Fühler die „Sperre Regenerativ“ des WPM (Kamin-Speicher warm genug).
+ */
+export function kaminBrennt(abgas, regen, mitFuehler) {
+  if (mitFuehler) return typeof abgas === "number" && Number.isFinite(abgas) && abgas >= KAMIN_AN_AB;
+  return Boolean(regen);
 }
 
 /** Spreizung Vorlauf − Rücklauf in K oder `null`. */
@@ -647,7 +660,8 @@ export function waermepumpeBild(art = "steht", p = "wp") {
  *
  * `d` enthält fertige Texte und Schalter (siehe `szeneDaten` im Panel), damit die Zeichnung rein
  * bleibt: art, running, dhw, heating, regen, outdoor, flow, ret, retTarget, spread, dhwTemp,
- * dhwTarget, store, storeNote, rod, wpTitle, wpHeat, wpPower, wpStatus, links (Schlüssel mit Verlauf).
+ * dhwTarget, store, storeNote, rod, wpTitle, wpHeat, wpPower, wpStatus, links (Schlüssel mit Verlauf),
+ * fire (Kamin brennt: Flammen lodern), flue (Abgastemperatur als Text, nur bei Feuer gezeigt).
  */
 export function anlageSzene(d, p = "sz") {
   const links = new Set(d.links ?? []);
@@ -673,11 +687,17 @@ export function anlageSzene(d, p = "sz") {
   };
   const rippen = [];
   for (let i = 0; i < 9; i += 1) rippen.push(`<rect x="${222 + i * 9}" y="246" width="7" height="58" rx="3.5" fill="url(#${p}-rippe)"/>`);
-  const feuer = d.regen
-    ? `<rect x="333" y="262" width="44" height="34" rx="4" fill="url(#${p}-feuer)"/>
-       <path d="M347 296c-6-8 2-12 3-20 5 6 3 10 6 13 2-5 5-7 5-12 6 8 6 14 3 19z" fill="#ffd27a" opacity=".9"/>`
+  // Feuer im Brennraum (333–377 × 262–296): drei Flammen, die versetzt lodern; Glut am Boden
+  const flamme = (x, w, hgt, farbe, verz) =>
+    `<path class="flamme" style="animation-delay:${verz}s;transform-origin:${x}px 296px" d="M${x - w / 2} 296C${x - w * 0.62} ${296 - hgt * 0.45} ${x - w * 0.05} ${296 - hgt * 0.55} ${x + w * 0.04} ${296 - hgt}C${x + w * 0.2} ${296 - hgt * 0.6} ${x + w * 0.66} ${296 - hgt * 0.42} ${x + w / 2} 296Q${x} ${299} ${x - w / 2} 296z" fill="${farbe}"/>`;
+  const feuer = d.fire
+    ? `<g class="feuer"><rect x="333" y="262" width="44" height="34" rx="4" fill="url(#${p}-feuer)"/>
+       <g clip-path="url(#${p}-brennraum)">
+       ${flamme(344, 16, 26, "#e8742c", 0)}${flamme(366, 16, 24, "#e8742c", -0.5)}${flamme(355, 20, 31, "#f29a3a", -0.25)}
+       ${flamme(348, 9, 16, "#ffd27a", -0.7)}${flamme(361, 10, 19, "#ffd27a", -0.35)}${flamme(355, 7, 12, "#fff3c4", -0.15)}
+       <rect x="336" y="291" width="38" height="5" rx="2.5" fill="#ff8a3a"/></g></g>`
     : `<rect x="333" y="262" width="44" height="34" rx="4" fill="#141312"/><path d="M336 265h18l-18 16z" fill="#fff" opacity=".08"/>`;
-  const glut = d.regen ? `<ellipse cx="355" cy="279" rx="44" ry="30" fill="url(#${p}-glut)"/>` : "";
+  const glut = d.fire ? `<ellipse class="glut" cx="355" cy="279" rx="44" ry="30" fill="url(#${p}-glut)"/>` : "";
   const waerme = d.heating ? `<ellipse cx="262" cy="276" rx="66" ry="44" fill="url(#${p}-boden)"/>` : "";
   const wp = waermepumpeBild(d.art, `${p}-wp`).replace('<svg class="wp', '<svg x="-6" y="58" width="168" height="123" class="wp');
   return `<svg class="szene" viewBox="0 0 420 400" role="img" aria-label="Anlage">
@@ -691,7 +711,8 @@ export function anlageSzene(d, p = "sz") {
     ${lin("rippe", 1, 0, stop(0, "#f7f5f0") + stop(0.6, "#e6e1d8") + stop(1, "#c2bcb0"))}
     ${lin("ofen", 1, 0, stop(0, "#4a4844") + stop(0.4, "#34332f") + stop(1, "#1f1e1c"))}
     ${lin("ofenoben", 0, 1, stop(0, "#5c5a55") + stop(1, "#3a3936"))}
-    ${lin("feuer", 0, 1, stop(0, "#3a1a0c") + stop(0.6, "#c4561f") + stop(1, "#f0a040"))}
+    ${lin("feuer", 0, 1, stop(0, "#1a0d07") + stop(0.6, "#4a1e0c") + stop(1, "#9a3f17"))}
+    <clipPath id="${p}-brennraum"><rect x="333" y="262" width="44" height="34" rx="4"/></clipPath>
     <radialGradient id="${p}-glut" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f0a040" stop-opacity=".35"/><stop offset="1" stop-color="#f0a040" stop-opacity="0"/></radialGradient>
     ${tok("schatten", "--ds-img-shadow", "rgba(0,0,0,.5)")}
     ${tok("boden", "--ds-img-floor", "rgba(237,201,110,.1)")}
@@ -733,6 +754,7 @@ export function anlageSzene(d, p = "sz") {
   ${txt(252, 196, `Soll ${d.dhwTarget}`, "cap", "hot_water_target_current")}
   ${txt(358, 212, d.storeNote, "cap")}
   ${txt(262, 338, "Heizung", "cap")}
+  ${d.fire && d.flue ? txt(355, 338, `Abgas ${d.flue}`, "cap feuer-text", "flue_gas") : ""}
   ${txt(196, 362, d.flow, "wert", "flow_temperature", "start")}
   ${txt(334, 362, d.ret, "wert", "return_temperature", "end")}
   ${txt(196, 379, "Vorlauf", "cap", "flow_temperature", "start")}
@@ -836,6 +858,19 @@ h3 { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
 .szene .kern { fill: none; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
 .szene .fluss { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 5.5; stroke-dasharray: 2 12; stroke-linecap: round; stroke-linejoin: round; animation: move 1.2s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .szene .fluss { animation: none; } }
+/* Kaminfeuer: Flammen strecken und neigen sich versetzt, die Glut atmet */
+.szene .flamme { transform-box: view-box; animation: lodern 1.1s ease-in-out infinite alternate; }
+.szene .glut { animation: glimmen 2.4s ease-in-out infinite alternate; }
+.szene .feuer-text { fill: #f0a040; }
+:host([hell]) .szene .feuer-text { fill: #b5612a; }
+@keyframes lodern {
+  0% { transform: scale(1, 1) skewX(0deg); opacity: .95; }
+  35% { transform: scale(.92, 1.12) skewX(-4deg); opacity: 1; }
+  70% { transform: scale(1.06, .9) skewX(3deg); opacity: .85; }
+  100% { transform: scale(.97, 1.06) skewX(-2deg); opacity: 1; }
+}
+@keyframes glimmen { from { opacity: .7; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .szene .flamme, .szene .glut { animation: none; } }
 .szene .link { cursor: pointer; }
 .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .subtabs button { min-height: 38px; padding: 0 14px; border: 1px solid var(--rule); border-radius: var(--ds-pill); background: var(--surface); color: var(--ink-2); cursor: pointer; font-size: 14px; font-weight: 600;
@@ -1031,7 +1066,8 @@ class DimplexWpmPanel extends HTMLElement {
   _signature() {
     if (!this._info || !this._hass) return "";
     const states = this._hass.states;
-    return this._info.points.map((p) => (p.entity_id ? states[p.entity_id]?.state : "")).join("|");
+    const abgas = this._info.flue_gas ? states[this._info.flue_gas]?.state : "";
+    return [...this._info.points.map((p) => (p.entity_id ? states[p.entity_id]?.state : "")), abgas].join("|");
   }
 
   set narrow(value) {
@@ -1238,7 +1274,8 @@ class DimplexWpmPanel extends HTMLElement {
     const regenOn = v.lock === "regenerative";
     const meter = this._meterW();
     const links = this._info.points.map((p) => p.key).filter((k) => entityFor(this._info, k));
-    for (const k of ["temperature_spread", "meter_power"]) if (entityFor(this._info, k)) links.push(k);
+    for (const k of ["temperature_spread", "meter_power", "flue_gas"]) if (entityFor(this._info, k)) links.push(k);
+    const abgas = this._abgas();
     const box = h("div", { class: "szene-box" });
     box.innerHTML = anlageSzene({
       art: bildArt(v),
@@ -1246,6 +1283,8 @@ class DimplexWpmPanel extends HTMLElement {
       dhw: v.status === "hot_water",
       heating: running && v.status !== "hot_water",
       regen: regenOn,
+      fire: kaminBrennt(abgas, regenOn, Boolean(this._info.flue_gas)),
+      flue: abgas === null ? null : fmt(abgas, 0, "°C"),
       outdoor: temp("outdoor_temperature"),
       flow: temp("flow_temperature"),
       ret: temp("return_temperature"),
@@ -1274,6 +1313,13 @@ class DimplexWpmPanel extends HTMLElement {
   _svgBox(x, y, w, hh, key) {
     const link = key && entityFor(this._info, key);
     return svg("rect", { x, y, width: w, height: hh, rx: 12, class: link ? "box link" : "box", "data-key": link ? key : null });
+  }
+
+  /** Abgastemperatur des Kamins in °C oder null (nur mit eingerichtetem Fühler). */
+  _abgas() {
+    const id = this._info?.flue_gas;
+    const value = id ? Number(this._hass?.states?.[id]?.state) : NaN;
+    return Number.isFinite(value) ? value : null;
   }
 
   /** Leistung der Stromklemme in W oder null (kW wird umgerechnet). */

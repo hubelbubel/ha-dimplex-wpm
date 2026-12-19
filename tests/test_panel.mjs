@@ -276,11 +276,35 @@ test("Anlagenmodell: alle Geräte, aktive Leitungen fließen, Werte antippbar", 
   assert.equal((heizen.match(/class="fluss"/g) ?? []).length, 3); // Außengerät → Verteiler → Heizkörper
   assert.match(heizen, /data-key="flow_temperature"/);
   assert.ok(!heizen.includes('data-key="return_temperature"'));
-  const kamin = panel.anlageSzene({ ...basis, running: false, heating: false, regen: true, art: "steht", rod: true });
+  const kamin = panel.anlageSzene({ ...basis, running: false, heating: false, regen: true, fire: true, art: "steht", rod: true });
   assert.equal((kamin.match(/class="fluss"/g) ?? []).length, 3); // Kamin → Speicher → Vorlauf → Heizkörper
   assert.ok(!kamin.includes("H306"), "Speicher hängt am Vorlauf, nicht am Rücklauf des Heizkörpers");
   assert.ok(kamin.includes("#ffd27a") && kamin.includes("Heizstab an"));
   assert.ok(!panel.anlageSzene({ ...basis, wpTitle: "<b>" }).includes("<b>"));
+});
+
+test("Kaminfeuer: mit Abgasfühler ab 50 °C, sonst nach Sperre Regenerativ", () => {
+  assert.equal(panel.KAMIN_AN_AB, 50);
+  assert.equal(panel.kaminBrennt(180, false, true), true);
+  assert.equal(panel.kaminBrennt(50, false, true), true);
+  assert.equal(panel.kaminBrennt(49.9, true, true), false, "warmer Speicher allein heißt nicht Feuer");
+  assert.equal(panel.kaminBrennt(null, true, true), false);
+  assert.equal(panel.kaminBrennt(null, true, false), true);
+  assert.equal(panel.kaminBrennt(200, false, false), false);
+});
+
+test("Kaminfeuer lodert, Abgastemperatur nur bei Feuer", () => {
+  const basis = { art: "steht", running: false, dhw: false, heating: false, regen: true, outdoor: "2,5 °C", flow: "–", ret: "–",
+    retTarget: "–", spread: null, dhwTemp: "50,4 °C", dhwTarget: "50,0 °C", store: "68,0 °C", storeNote: "", rod: false,
+    wpTitle: "Verdichter aus", wpHeat: "Wärme –", wpPower: "Strom –", wpPowerKey: "electrical_power", wpStatus: "Sperre", links: ["flue_gas"] };
+  const an = panel.anlageSzene({ ...basis, fire: true, flue: "184 °C" });
+  assert.ok((an.match(/class="flamme"/g) ?? []).length >= 3);
+  assert.match(an, /Abgas 184 °C/);
+  assert.match(an, /data-key="flue_gas"/);
+  const aus = panel.anlageSzene({ ...basis, fire: false, flue: "31 °C" });
+  assert.ok(!aus.includes('class="flamme"') && !aus.includes("Abgas"));
+  assert.ok(!panel.anlageSzene({ ...basis, fire: true, flue: null }).includes("Abgas"));
+  assert.equal(panel.entityFor({ flue_gas: "sensor.kamin_abgas", points: [] }, "flue_gas"), "sensor.kamin_abgas");
 });
 
 test("Kopfzeile passt in eine Zeile, Smart Grid kurz", () => {

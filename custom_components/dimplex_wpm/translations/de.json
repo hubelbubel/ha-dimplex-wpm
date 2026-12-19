@@ -651,6 +651,7 @@
           "room_sensors": "Raumtemperaturen",
           "circulation_switch": "Zirkulationspumpe (Schalter)",
           "circulation_power": "Leistung der Zirkulationspumpe",
+          "flue_gas": "Abgastemperatur des Kamins",
           "system_notes": "Beschreibung der Anlage",
           "reset": "Geänderte Adressen zurücksetzen"
         },
@@ -660,6 +661,7 @@
           "room_sensors": "Temperaturfühler in den Räumen. Damit sieht eine KI, ob die Heizkurve tiefer darf, ohne dass es zu kalt wird.",
           "circulation_switch": "Steckdose, Schalter oder Helfer, der die Zirkulationspumpe schaltet. Das Protokoll zählt dann Laufzeit und Starts und vergleicht, wie schnell das Warmwasser mit und ohne Zirkulation abkühlt.",
           "circulation_power": "Leistung in W, falls die Steckdose misst. Leer lassen, wenn nicht.",
+          "flue_gas": "Temperatursensor im Abgas des Kamins, etwa von seiner Steuerung. Das Panel zeigt den Wert am Kamin und lässt das Feuer lodern, solange er mindestens 50 °C hat.",
           "system_notes": "Für die KI: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, Speicher, Kamin, Wünsche (etwa „Bad soll 23 °C haben“)."
         }
       }

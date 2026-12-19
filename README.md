@@ -15,7 +15,7 @@ Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modb
 - **Betriebsprotokoll:** Die Integration merkt sich je Stunde, Tag und Verdichterlauf, wie die Wärmepumpe gelaufen ist, und jede Änderung an den Einstellungen.
 - **Export für KI:** ein Text mit allem, was eine KI für Vorschläge zu Heizkurve, Hysterese, Warmwasser und Takten braucht. Im Panel zum Kopieren, Teilen und Herunterladen, für Automationen als Aktion `dimplex_wpm.export_for_ai`.
 - **Panel „Wärmepumpe“** im Design „Anthrazit & Gold“ (dunkel, hell nach dem Design von Home Assistant) mit fünf Reitern in einer schwebenden Leiste unten:
-  - **Übersicht:** plastisches Modell der Anlage mit Außengerät, Warmwasserspeicher, Kamin-Speicher, Kamin und Heizkörper. Aktive Leitungen fließen farbig, das Außengerät zeigt den Zustand (Lüfter dreht im Lauf, Reif beim Abtauen, rote Lampe bei Störung), der Kamin brennt, wenn er die Wärme liefert. Dazu Kennwerte mit Starts heute und letztem Lauf, Erklärung der aktuellen Sperre. Jeder Wert lässt sich antippen und öffnet den Dialog von Home Assistant mit dem Verlauf der Entität, ebenso die Namen unter Einstellungen und Diagnose.
+  - **Übersicht:** plastisches Modell der Anlage mit Außengerät, Warmwasserspeicher, Kamin-Speicher, Kamin und Heizkörper. Aktive Leitungen fließen farbig, das Außengerät zeigt den Zustand (Lüfter dreht im Lauf, Reif beim Abtauen, rote Lampe bei Störung), im Kamin lodert das Feuer, wenn er an ist, und darunter steht die Abgastemperatur (mit Abgasfühler, siehe „Kamin“). Dazu Kennwerte mit Starts heute und letztem Lauf, Erklärung der aktuellen Sperre. Jeder Wert lässt sich antippen und öffnet den Dialog von Home Assistant mit dem Verlauf der Entität, ebenso die Namen unter Einstellungen und Diagnose.
   - **Einstellungen:** nach Themen in Reitern (Warmwasser, Heizung, Betrieb, Party und Urlaub, Verlauf), alle einstellbaren Werte mit Bereich und Erklärung, Änderung erst nach Rückfrage, die letzten Änderungen aus dem Logbuch.
   - **Effizienz:** Wärme und Arbeitszahl (heute, 7, 30 Tage), Wärme je Tag, Starts und Laufzeit des Verdichters, Betrieb je Tag aus dem Protokoll, Temperaturen der letzten 24 Stunden.
   - **Diagnose:** Auffälligkeiten, Fühlersuche, Vorher/Nachher und alle Datenpunkte.
@@ -216,6 +216,16 @@ automation:
           title: Wärmepumpe
           message: "{{ antwort.data }}"
 
+### Kamin
+
+Der WPM kennt nur den Kamin-Speicher, nicht das Feuer. Mit einem Temperatursensor im Abgas des Kamins (etwa von der Steuerung des Kamins) zeigt das Panel das Feuer und die Abgastemperatur. Einrichten unter Konfigurieren → „Abgastemperatur des Kamins“.
+
+| Abgasfühler | Feuer im Bild | Abgastemperatur |
+|---|---|---|
+| eingerichtet, ab 50 °C | lodert | steht unter dem Kamin, antippen zeigt den Verlauf |
+| eingerichtet, unter 50 °C oder unbekannt | aus | nicht gezeigt |
+| nicht eingerichtet | lodert bei „Sperre Regenerativ“ (Kamin-Speicher warm genug) | – |
+
 ## Registeranalyse
 
 Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
@@ -299,4 +309,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.4.1, 101 pytest- und 28 node-Tests, mypy strict.
+Version 0.5.0, 101 pytest- und 30 node-Tests, mypy strict.

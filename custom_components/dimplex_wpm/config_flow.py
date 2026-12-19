@@ -35,6 +35,7 @@ from .const import (
     CONF_BAUDRATE,
     CONF_CIRCULATION_POWER,
     CONF_CIRCULATION_SWITCH,
+    CONF_FLUE_GAS,
     CONF_METER_ENERGY,
     CONF_METER_POWER,
     CONF_OVERRIDES,
@@ -237,6 +238,7 @@ OPTION_KEYS = (
     CONF_ROOM_SENSORS,
     CONF_CIRCULATION_SWITCH,
     CONF_CIRCULATION_POWER,
+    CONF_FLUE_GAS,
     CONF_SYSTEM_NOTES,
 )
 # Was eine Zirkulationspumpe schalten kann: Steckdose, Helfer, Relais oder Rückmeldekontakt.
@@ -287,6 +289,9 @@ class DimplexOptionsFlow(OptionsFlow):
             ),
             probatio.Optional(CONF_CIRCULATION_POWER): EntitySelector(
                 EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER)
+            ),
+            probatio.Optional(CONF_FLUE_GAS): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
             ),
             probatio.Optional(CONF_SYSTEM_NOTES): TextSelector(TextSelectorConfig(multiline=True)),
         }

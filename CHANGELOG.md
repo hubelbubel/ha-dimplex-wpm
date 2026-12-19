@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.5.0 – 19.12.2026
+
+- Übersicht: Im Kamin lodert jetzt ein bewegtes Feuer, solange der Kamin an ist.
+- Neue Option „Abgastemperatur des Kamins“ unter Konfigurieren: Mit diesem Sensor gilt der Kamin ab 50 °C Abgas als an, und die Abgastemperatur steht im Bild unter dem Kamin (antippen zeigt den Verlauf). Ohne Sensor brennt das Feuer wie bisher bei „Sperre Regenerativ“.
+
 ## 0.4.1 – 18.12.2026
 
 - Übersicht kompakter: Die Kopfzeile ist kürzer und passt in eine Zeile, etwa „Pause, nichts zu tun.“ Die Schilder darunter sind kürzer, damit sie in eine Zeile passen: „Verdichter an/aus“, der Betriebsmodus und „SG“ für Smart Grid (etwa „SG Hardware“). Antippen zeigt weiter den vollen Namen und den Verlauf.

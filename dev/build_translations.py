@@ -546,6 +546,7 @@ def build(lang: int) -> dict:
                             "Leistung der Zirkulationspumpe",
                             "Circulation pump power",
                         )[lang],
+                        "flue_gas": ("Abgastemperatur des Kamins", "Fireplace flue gas temperature")[lang],
                         "system_notes": ("Beschreibung der Anlage", "System description")[lang],
                         "reset": ("Geänderte Adressen zurücksetzen", "Reset changed addresses")[lang],
                     },
@@ -575,6 +576,13 @@ def build(lang: int) -> dict:
                         "circulation_power": (
                             "Leistung in W, falls die Steckdose misst. Leer lassen, wenn nicht.",
                             "Power in W if the plug measures it. Leave empty otherwise.",
+                        )[lang],
+                        "flue_gas": (
+                            "Temperatursensor im Abgas des Kamins, etwa von seiner Steuerung. Das Panel "
+                            "zeigt den Wert am Kamin und lässt das Feuer lodern, solange er mindestens "
+                            "50 °C hat.",
+                            "Temperature sensor in the fireplace flue, e.g. from its controller. The panel "
+                            "shows it at the fireplace and lights the fire while it is at least 50 °C.",
                         )[lang],
                         "system_notes": (
                             "Für die KI: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, "
