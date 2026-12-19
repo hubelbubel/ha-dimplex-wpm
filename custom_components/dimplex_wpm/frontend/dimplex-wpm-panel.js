@@ -75,6 +75,7 @@ export function entityFor(info, key) {
   if (!info || !key) return null;
   if (key === "meter_power") return info.meter?.power ?? null;
   if (key === "flue_gas") return info.flue_gas ?? null;
+  if (key === "fireplace_status") return info.fireplace_status ?? null;
   return info.points?.find((p) => p.key === key)?.entity_id ?? info.calculated?.[key] ?? null;
 }
 
@@ -82,12 +83,39 @@ export function entityFor(info, key) {
 export const KAMIN_AN_AB = 50;
 
 /**
- * Brennt der Kamin? Mit Abgasfühler entscheidet seine Temperatur (ab `KAMIN_AN_AB` °C),
- * ohne Fühler die „Sperre Regenerativ“ des WPM (Kamin-Speicher warm genug).
+ * Zustände der Kaminsteuerung Spartherm S-Thermatik NEO (Text-Sensor „Status“ aus esphome-thermatik):
+ * deutscher Name und Größe des Feuers im Bild (aus, glut, klein, mittel, gross).
  */
-export function kaminBrennt(abgas, regen, mitFuehler) {
-  if (mitFuehler) return typeof abgas === "number" && Number.isFinite(abgas) && abgas >= KAMIN_AN_AB;
-  return Boolean(regen);
+export const KAMIN_STATUS = {
+  standby: ["Bereit", "aus"],
+  ignition: ["Anzünden", "klein"],
+  rising: ["Anheizen", "gross"],
+  falling: ["Abbrand", "mittel"],
+  glowing: ["Glut", "glut"],
+  "chamber flush": ["Brennraum spülen", "mittel"],
+  "no ignition": ["Nicht gezündet", "aus"],
+  overheated: ["Überhitzt", "gross"],
+  "reducing glow": ["Glut geht aus", "glut"],
+};
+
+/** Feuergröße allein aus der Abgastemperatur: [ab °C, Größe], aufsteigend. */
+export const KAMIN_ABGAS_STUFEN = [[KAMIN_AN_AB, "glut"], [100, "klein"], [160, "mittel"], [250, "gross"]];
+
+/**
+ * Feuer im Kamin: { stufe, text }. Die Stufe kommt aus dem Status der Kaminsteuerung, sonst aus
+ * der Abgastemperatur (`KAMIN_ABGAS_STUFEN`), ohne beides aus der „Sperre Regenerativ“ des WPM
+ * (dann „mittel“). `text` ist der deutsche Status oder null.
+ */
+export function kaminFeuer({ status, abgas, regen, mitStatus, mitFuehler } = {}) {
+  const bekannt = mitStatus && typeof status === "string" ? KAMIN_STATUS[status.trim().toLowerCase()] : undefined;
+  if (bekannt) return { stufe: bekannt[1], text: bekannt[0] };
+  if (mitFuehler) {
+    let stufe = "aus";
+    if (typeof abgas === "number" && Number.isFinite(abgas)) for (const [ab, s] of KAMIN_ABGAS_STUFEN) if (abgas >= ab) stufe = s;
+    return { stufe, text: null };
+  }
+  if (mitStatus) return { stufe: "aus", text: null }; // Steuerung nicht erreichbar
+  return { stufe: regen ? "mittel" : "aus", text: null };
 }
 
 /** Spreizung Vorlauf − Rücklauf in K oder `null`. */
@@ -661,7 +689,8 @@ export function waermepumpeBild(art = "steht", p = "wp") {
  * `d` enthält fertige Texte und Schalter (siehe `szeneDaten` im Panel), damit die Zeichnung rein
  * bleibt: art, running, dhw, heating, regen, outdoor, flow, ret, retTarget, spread, dhwTemp,
  * dhwTarget, store, storeNote, rod, wpTitle, wpHeat, wpPower, wpStatus, links (Schlüssel mit Verlauf),
- * fire (Kamin brennt: Flammen lodern), flue (Abgastemperatur als Text, nur bei Feuer gezeigt).
+ * fire (Größe des Feuers: aus, glut, klein, mittel, gross), fireText (Status der Kaminsteuerung),
+ * fireWarn (Status ist eine Warnung), flue (Abgastemperatur als Text).
  */
 export function anlageSzene(d, p = "sz") {
   const links = new Set(d.links ?? []);
@@ -687,17 +716,26 @@ export function anlageSzene(d, p = "sz") {
   };
   const rippen = [];
   for (let i = 0; i < 9; i += 1) rippen.push(`<rect x="${222 + i * 9}" y="246" width="7" height="58" rx="3.5" fill="url(#${p}-rippe)"/>`);
-  // Feuer im Brennraum (333–377 × 262–296): drei Flammen, die versetzt lodern; Glut am Boden
-  const flamme = (x, w, hgt, farbe, verz) =>
-    `<path class="flamme" style="animation-delay:${verz}s;transform-origin:${x}px 296px" d="M${x - w / 2} 296C${x - w * 0.62} ${296 - hgt * 0.45} ${x - w * 0.05} ${296 - hgt * 0.55} ${x + w * 0.04} ${296 - hgt}C${x + w * 0.2} ${296 - hgt * 0.6} ${x + w * 0.66} ${296 - hgt * 0.42} ${x + w / 2} 296Q${x} ${299} ${x - w / 2} 296z" fill="${farbe}"/>`;
-  const feuer = d.fire
-    ? `<g class="feuer"><rect x="333" y="262" width="44" height="34" rx="4" fill="url(#${p}-feuer)"/>
+  // Feuer im Brennraum (333–377 × 262–296): Flammen lodern versetzt, ihre Höhe folgt der Stufe;
+  // bei Glut nur das glühende Bett mit kleinen Flämmchen.
+  const stufe = d.fire && d.fire !== "aus" ? d.fire : null;
+  const faktor = { glut: 0.28, klein: 0.55, mittel: 0.8, gross: 1.08 }[stufe] ?? 0;
+  const flamme = (x, w, hgt, farbe, verz) => {
+    const hh = Math.round(hgt * faktor * 10) / 10;
+    return `<path class="flamme" style="animation-delay:${verz}s;transform-origin:${x}px 296px" d="M${x - w / 2} 296C${x - w * 0.62} ${296 - hh * 0.45} ${x - w * 0.05} ${296 - hh * 0.55} ${x + w * 0.04} ${296 - hh}C${x + w * 0.2} ${296 - hh * 0.6} ${x + w * 0.66} ${296 - hh * 0.42} ${x + w / 2} 296Q${x} ${299} ${x - w / 2} 296z" fill="${farbe}"/>`;
+  };
+  const bett = stufe === "glut" ? 7 : 5;
+  const feuer = stufe
+    ? `<g class="feuer ${stufe}"><rect x="333" y="262" width="44" height="34" rx="4" fill="url(#${p}-feuer)"/>
        <g clip-path="url(#${p}-brennraum)">
        ${flamme(344, 16, 26, "#e8742c", 0)}${flamme(366, 16, 24, "#e8742c", -0.5)}${flamme(355, 20, 31, "#f29a3a", -0.25)}
        ${flamme(348, 9, 16, "#ffd27a", -0.7)}${flamme(361, 10, 19, "#ffd27a", -0.35)}${flamme(355, 7, 12, "#fff3c4", -0.15)}
-       <rect x="336" y="291" width="38" height="5" rx="2.5" fill="#ff8a3a"/></g></g>`
+       <rect class="bett" x="336" y="${296 - bett}" width="38" height="${bett}" rx="2.5" fill="#ff8a3a"/></g></g>`
     : `<rect x="333" y="262" width="44" height="34" rx="4" fill="#141312"/><path d="M336 265h18l-18 16z" fill="#fff" opacity=".08"/>`;
-  const glut = d.fire ? `<ellipse class="glut" cx="355" cy="279" rx="44" ry="30" fill="url(#${p}-glut)"/>` : "";
+  const glut = stufe
+    ? `<ellipse class="glut" cx="355" cy="279" rx="${stufe === "gross" ? 54 : 44}" ry="${stufe === "gross" ? 38 : 30}" fill="url(#${p}-glut)"${stufe === "glut" ? ' opacity=".6"' : ""}/>`
+    : "";
+  const kaminText = [d.fireText, stufe && d.flue ? (d.fireText ? d.flue : `Abgas ${d.flue}`) : null].filter(Boolean).join(" · ");
   const waerme = d.heating ? `<ellipse cx="262" cy="276" rx="66" ry="44" fill="url(#${p}-boden)"/>` : "";
   const wp = waermepumpeBild(d.art, `${p}-wp`).replace('<svg class="wp', '<svg x="-6" y="58" width="168" height="123" class="wp');
   return `<svg class="szene" viewBox="0 0 420 400" role="img" aria-label="Anlage">
@@ -754,7 +792,7 @@ export function anlageSzene(d, p = "sz") {
   ${txt(252, 196, `Soll ${d.dhwTarget}`, "cap", "hot_water_target_current")}
   ${txt(358, 212, d.storeNote, "cap")}
   ${txt(262, 338, "Heizung", "cap")}
-  ${d.fire && d.flue ? txt(355, 338, `Abgas ${d.flue}`, "cap feuer-text", "flue_gas") : ""}
+  ${kaminText ? txt(355, 338, kaminText, d.fireWarn ? "cap warn" : "cap feuer-text", d.flue && stufe ? "flue_gas" : "fireplace_status") : ""}
   ${txt(196, 362, d.flow, "wert", "flow_temperature", "start")}
   ${txt(334, 362, d.ret, "wert", "return_temperature", "end")}
   ${txt(196, 379, "Vorlauf", "cap", "flow_temperature", "start")}
@@ -1066,8 +1104,8 @@ class DimplexWpmPanel extends HTMLElement {
   _signature() {
     if (!this._info || !this._hass) return "";
     const states = this._hass.states;
-    const abgas = this._info.flue_gas ? states[this._info.flue_gas]?.state : "";
-    return [...this._info.points.map((p) => (p.entity_id ? states[p.entity_id]?.state : "")), abgas].join("|");
+    const kamin = [this._info.flue_gas, this._info.fireplace_status].map((id) => (id ? states[id]?.state : ""));
+    return [...this._info.points.map((p) => (p.entity_id ? states[p.entity_id]?.state : "")), ...kamin].join("|");
   }
 
   set narrow(value) {
@@ -1274,7 +1312,7 @@ class DimplexWpmPanel extends HTMLElement {
     const regenOn = v.lock === "regenerative";
     const meter = this._meterW();
     const links = this._info.points.map((p) => p.key).filter((k) => entityFor(this._info, k));
-    for (const k of ["temperature_spread", "meter_power", "flue_gas"]) if (entityFor(this._info, k)) links.push(k);
+    for (const k of ["temperature_spread", "meter_power", "flue_gas", "fireplace_status"]) if (entityFor(this._info, k)) links.push(k);
     const abgas = this._abgas();
     const box = h("div", { class: "szene-box" });
     box.innerHTML = anlageSzene({
@@ -1283,7 +1321,7 @@ class DimplexWpmPanel extends HTMLElement {
       dhw: v.status === "hot_water",
       heating: running && v.status !== "hot_water",
       regen: regenOn,
-      fire: kaminBrennt(abgas, regenOn, Boolean(this._info.flue_gas)),
+      ...this._kamin(abgas, regenOn),
       flue: abgas === null ? null : fmt(abgas, 0, "°C"),
       outdoor: temp("outdoor_temperature"),
       flow: temp("flow_temperature"),
@@ -1313,6 +1351,15 @@ class DimplexWpmPanel extends HTMLElement {
   _svgBox(x, y, w, hh, key) {
     const link = key && entityFor(this._info, key);
     return svg("rect", { x, y, width: w, height: hh, rx: 12, class: link ? "box link" : "box", "data-key": link ? key : null });
+  }
+
+  /** Feuer im Anlagenbild: Stufe, Statustext, Warnung (siehe `kaminFeuer`). */
+  _kamin(abgas, regen) {
+    const id = this._info.fireplace_status;
+    const status = id ? this._hass?.states?.[id]?.state : null;
+    const k = kaminFeuer({ status, abgas, regen, mitStatus: Boolean(id), mitFuehler: Boolean(this._info.flue_gas) });
+    const warn = ["overheated", "no ignition"].includes(String(status ?? "").toLowerCase());
+    return { fire: k.stufe, fireText: k.text === "Bereit" ? null : k.text, fireWarn: warn };
   }
 
   /** Abgastemperatur des Kamins in °C oder null (nur mit eingerichtetem Fühler). */

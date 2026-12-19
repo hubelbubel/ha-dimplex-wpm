@@ -2,8 +2,8 @@
 
 ## 0.5.0 – 19.12.2026
 
-- Übersicht: Im Kamin lodert jetzt ein bewegtes Feuer, solange der Kamin an ist.
-- Neue Option „Abgastemperatur des Kamins“ unter Konfigurieren: Mit diesem Sensor gilt der Kamin ab 50 °C Abgas als an, und die Abgastemperatur steht im Bild unter dem Kamin (antippen zeigt den Verlauf). Ohne Sensor brennt das Feuer wie bisher bei „Sperre Regenerativ“.
+- Übersicht: Im Kamin lodert jetzt ein bewegtes Feuer, solange der Kamin an ist. Die Flammen sind groß beim Anheizen, kleiner im Abbrand, und am Ende glüht nur noch die Glut.
+- Neue Optionen unter Konfigurieren: „Status der Kaminsteuerung“ (etwa Spartherm S-Thermatik NEO über esphome-thermatik) und „Abgastemperatur des Kamins“. Unter dem Kamin stehen dann Status und Abgastemperatur, etwa „Abbrand · 184 °C“; „Nicht gezündet“ und „Überhitzt“ in Rot. Ohne Status richtet sich das Feuer nach der Abgastemperatur, ohne beides wie bisher nach „Sperre Regenerativ“.
 
 ## 0.4.1 – 18.12.2026
 

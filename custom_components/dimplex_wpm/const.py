@@ -26,6 +26,8 @@ CONF_CIRCULATION_SWITCH: Final = "circulation_switch"
 CONF_CIRCULATION_POWER: Final = "circulation_power"
 CONF_FLUE_GAS: Final = "flue_gas"
 """Abgastemperatur des Kamins (fremder Sensor), nur für die Anzeige im Panel."""
+CONF_FIREPLACE_STATUS: Final = "fireplace_status"
+"""Status der Kaminsteuerung (Text-Sensor, etwa S-Thermatik NEO über esphome-thermatik)."""
 """Beschreibung der Anlage durch den Nutzer (Heizflächen, Speicher, Haus), für den Export."""
 
 SERVICE_EXPORT: Final = "export_for_ai"

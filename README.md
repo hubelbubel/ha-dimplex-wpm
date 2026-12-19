@@ -218,13 +218,36 @@ automation:
 
 ### Kamin
 
-Der WPM kennt nur den Kamin-Speicher, nicht das Feuer. Mit einem Temperatursensor im Abgas des Kamins (etwa von der Steuerung des Kamins) zeigt das Panel das Feuer und die Abgastemperatur. Einrichten unter Konfigurieren → „Abgastemperatur des Kamins“.
+Der WPM kennt nur den Kamin-Speicher, nicht das Feuer. Mit der Kaminsteuerung in Home Assistant (etwa Spartherm S-Thermatik NEO über [esphome-thermatik](https://github.com/vk496/esphome-thermatik)) zeigt das Panel das Feuer in passender Größe, den Status und die Abgastemperatur. Einrichten unter Konfigurieren:
 
-| Abgasfühler | Feuer im Bild | Abgastemperatur |
+| Option | Entität bei esphome-thermatik |
+|---|---|
+| Status der Kaminsteuerung | Text-Sensor „Status“ |
+| Abgastemperatur des Kamins | Sensor „Exhaust temperature“ |
+
+| Status der Thermatik | Im Bild | Feuer |
 |---|---|---|
-| eingerichtet, ab 50 °C | lodert | steht unter dem Kamin, antippen zeigt den Verlauf |
-| eingerichtet, unter 50 °C oder unbekannt | aus | nicht gezeigt |
-| nicht eingerichtet | lodert bei „Sperre Regenerativ“ (Kamin-Speicher warm genug) | – |
+| Standby | – | aus |
+| Ignition | Anzünden | klein |
+| Rising | Anheizen | groß |
+| Falling | Abbrand | mittel |
+| Chamber flush | Brennraum spülen | mittel |
+| Glowing | Glut | nur Glut |
+| Reducing glow | Glut geht aus | nur Glut |
+| No ignition | Nicht gezündet (rot) | aus |
+| Overheated | Überhitzt (rot) | groß |
+
+Ohne Status (oder wenn die Steuerung nicht erreichbar ist) richtet sich das Feuer nach der Abgastemperatur, ohne beides wie bisher nach „Sperre Regenerativ“:
+
+| Abgastemperatur | Feuer |
+|---|---|
+| unter 50 °C | aus |
+| 50–99 °C | nur Glut |
+| 100–159 °C | klein |
+| 160–249 °C | mittel |
+| ab 250 °C | groß |
+
+Unter dem Kamin stehen Status und Abgastemperatur, etwa „Abbrand · 184 °C“; antippen öffnet den Verlauf.
 
 ## Registeranalyse
 

@@ -652,6 +652,7 @@
           "circulation_switch": "Circulation pump (switch)",
           "circulation_power": "Circulation pump power",
           "flue_gas": "Fireplace flue gas temperature",
+          "fireplace_status": "Fireplace controller status",
           "system_notes": "System description",
           "reset": "Reset changed addresses"
         },
@@ -661,7 +662,8 @@
           "room_sensors": "Temperature sensors in the rooms, so an AI can judge whether the heating curve can go lower.",
           "circulation_switch": "Plug, switch or helper that runs the hot water circulation pump. The log then counts its runtime and starts and compares how fast the hot water cools with and without circulation.",
           "circulation_power": "Power in W if the plug measures it. Leave empty otherwise.",
-          "flue_gas": "Temperature sensor in the fireplace flue, e.g. from its controller. The panel shows it at the fireplace and lights the fire while it is at least 50 °C.",
+          "flue_gas": "Temperature sensor in the fireplace flue, e.g. “Exhaust temperature” of the S-Thermatik. The panel shows it at the fireplace. Without a status the fire follows it (embers from 50 °C, full fire from 250 °C).",
+          "fireplace_status": "Text sensor “Status” of the fireplace controller (Spartherm S-Thermatik NEO via esphome-thermatik). The fire in the picture follows it: large while heating up, smaller while burning down, embers at the end.",
           "system_notes": "For the AI: radiators or underfloor heating, living area, year of construction, storage tanks, wishes."
         }
       }

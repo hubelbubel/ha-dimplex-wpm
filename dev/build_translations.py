@@ -547,6 +547,7 @@ def build(lang: int) -> dict:
                             "Circulation pump power",
                         )[lang],
                         "flue_gas": ("Abgastemperatur des Kamins", "Fireplace flue gas temperature")[lang],
+                        "fireplace_status": ("Status der Kaminsteuerung", "Fireplace controller status")[lang],
                         "system_notes": ("Beschreibung der Anlage", "System description")[lang],
                         "reset": ("Geänderte Adressen zurücksetzen", "Reset changed addresses")[lang],
                     },
@@ -578,11 +579,20 @@ def build(lang: int) -> dict:
                             "Power in W if the plug measures it. Leave empty otherwise.",
                         )[lang],
                         "flue_gas": (
-                            "Temperatursensor im Abgas des Kamins, etwa von seiner Steuerung. Das Panel "
-                            "zeigt den Wert am Kamin und lässt das Feuer lodern, solange er mindestens "
-                            "50 °C hat.",
-                            "Temperature sensor in the fireplace flue, e.g. from its controller. The panel "
-                            "shows it at the fireplace and lights the fire while it is at least 50 °C.",
+                            "Temperatursensor im Abgas des Kamins, etwa „Exhaust temperature“ der "
+                            "S-Thermatik. Das Panel zeigt den Wert am Kamin. Ohne Status richtet sich "
+                            "das Feuer nach ihm (ab 50 °C Glut, ab 250 °C volles Feuer).",
+                            "Temperature sensor in the fireplace flue, e.g. “Exhaust temperature” of the "
+                            "S-Thermatik. The panel shows it at the fireplace. Without a status the fire "
+                            "follows it (embers from 50 °C, full fire from 250 °C).",
+                        )[lang],
+                        "fireplace_status": (
+                            "Text-Sensor „Status“ der Kaminsteuerung (Spartherm S-Thermatik NEO über "
+                            "esphome-thermatik). Danach brennt das Feuer im Bild: groß beim Anheizen, "
+                            "kleiner im Abbrand, nur Glut am Ende.",
+                            "Text sensor “Status” of the fireplace controller (Spartherm S-Thermatik NEO "
+                            "via esphome-thermatik). The fire in the picture follows it: large while "
+                            "heating up, smaller while burning down, embers at the end.",
                         )[lang],
                         "system_notes": (
                             "Für die KI: Heizkörper oder Fußbodenheizung, Wohnfläche, Baujahr, "

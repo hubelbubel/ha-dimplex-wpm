@@ -124,6 +124,7 @@ async def test_optionen_stromzaehler_setzen_und_entfernen(
     hass: HomeAssistant, loaded: MockConfigEntry
 ) -> None:
     from custom_components.dimplex_wpm.const import (
+        CONF_FIREPLACE_STATUS,
         CONF_FLUE_GAS,
         CONF_METER_ENERGY,
         CONF_METER_POWER,
@@ -140,6 +141,7 @@ async def test_optionen_stromzaehler_setzen_und_entfernen(
     result = await hass.config_entries.options.async_init(loaded.entry_id)
     assert result["type"] is FlowResultType.FORM
     assert "reset" not in str(result["data_schema"].schema)
+    hass.states.async_set("sensor.kamin_status", "Rising")
     hass.states.async_set(
         "sensor.kamin_abgas", "184", {"device_class": "temperature", "unit_of_measurement": "°C"}
     )
@@ -153,6 +155,7 @@ async def test_optionen_stromzaehler_setzen_und_entfernen(
             CONF_METER_POWER: "sensor.wp_leistung",
             CONF_ROOM_SENSORS: ["sensor.wohnzimmer"],
             CONF_FLUE_GAS: "sensor.kamin_abgas",
+            CONF_FIREPLACE_STATUS: "sensor.kamin_status",
             CONF_SYSTEM_NOTES: "  Fußbodenheizung EG, Heizkörper OG  ",
         },
     )
@@ -162,6 +165,7 @@ async def test_optionen_stromzaehler_setzen_und_entfernen(
     assert loaded.options[CONF_ROOM_SENSORS] == ["sensor.wohnzimmer"]
     assert loaded.options[CONF_SYSTEM_NOTES] == "Fußbodenheizung EG, Heizkörper OG"
     assert loaded.options[CONF_FLUE_GAS] == "sensor.kamin_abgas"
+    assert loaded.options[CONF_FIREPLACE_STATUS] == "sensor.kamin_status"
     # Die Raumtemperatur geht ab der nächsten Runde ins Protokoll
     assert loaded.runtime_data.operation.rooms() == {"sensor.wohnzimmer": 21.4}
     result = await hass.config_entries.options.async_init(loaded.entry_id)
@@ -170,6 +174,7 @@ async def test_optionen_stromzaehler_setzen_und_entfernen(
     assert CONF_ROOM_SENSORS not in loaded.options
     assert CONF_SYSTEM_NOTES not in loaded.options
     assert CONF_FLUE_GAS not in loaded.options
+    assert CONF_FIREPLACE_STATUS not in loaded.options
 
 
 async def test_optionen_setzen_aenderung_zurueck(

@@ -201,6 +201,7 @@ async def test_beispieldaten_fuer_die_vorschau(
     assert data["info"]["calculated"]["temperature_spread"] == "sensor.warmepumpe_spreizung"
     assert data["info"]["points"][0]["name"] == "Außentemperatur"
     assert data["info"]["flue_gas"] is None  # ohne Abgasfühler bleibt der Kamin wie bisher
+    assert data["info"]["fireplace_status"] is None
     if os.environ.get("DIMPLEX_PREVIEW"):
         out = Path(__file__).parents[1] / "dev" / "preview-data.json"
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")

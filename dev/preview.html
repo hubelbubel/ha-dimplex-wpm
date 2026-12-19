@@ -32,6 +32,7 @@
              ?leer=1 (noch keine Statistik und kein Verlauf)  ?zaehler=1|faktor (eigener Stromzähler, Faktor passt / passt nicht)
              ?mitschnitt=1 (zum Mitschnitt der Ein- und Ausgänge scrollen)
              ?abgas=184 (Abgasfühler am Kamin mit diesem Wert in °C; bei ?lage=regenerativ sonst 184)
+             ?kamin=Rising|Falling|Glowing|… (Status der Kaminsteuerung; bei ?lage=regenerativ sonst Falling)
 -->
 <script type="module">
   const VERSION = "0.5.0";
@@ -82,6 +83,11 @@
   if (abgas !== null) {
     info.flue_gas = "sensor.kamin_abgastemperatur";
     states[info.flue_gas] = { entity_id: info.flue_gas, state: abgas, attributes: { unit_of_measurement: "°C" } };
+  }
+  const kamin = q.get("kamin") ?? (lage === "regenerativ" ? "Falling" : null);
+  if (kamin !== null) {
+    info.fireplace_status = "sensor.esp32_kamin_status";
+    states[info.fireplace_status] = { entity_id: info.fireplace_status, state: kamin, attributes: {} };
   }
   // Eigener Stromzähler: misst etwa 3 % mehr als Register 334–336
   const zaehler = q.get("zaehler");

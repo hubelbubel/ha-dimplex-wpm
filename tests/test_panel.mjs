@@ -276,34 +276,56 @@ test("Anlagenmodell: alle Geräte, aktive Leitungen fließen, Werte antippbar", 
   assert.equal((heizen.match(/class="fluss"/g) ?? []).length, 3); // Außengerät → Verteiler → Heizkörper
   assert.match(heizen, /data-key="flow_temperature"/);
   assert.ok(!heizen.includes('data-key="return_temperature"'));
-  const kamin = panel.anlageSzene({ ...basis, running: false, heating: false, regen: true, fire: true, art: "steht", rod: true });
+  const kamin = panel.anlageSzene({ ...basis, running: false, heating: false, regen: true, fire: "mittel", art: "steht", rod: true });
   assert.equal((kamin.match(/class="fluss"/g) ?? []).length, 3); // Kamin → Speicher → Vorlauf → Heizkörper
   assert.ok(!kamin.includes("H306"), "Speicher hängt am Vorlauf, nicht am Rücklauf des Heizkörpers");
   assert.ok(kamin.includes("#ffd27a") && kamin.includes("Heizstab an"));
   assert.ok(!panel.anlageSzene({ ...basis, wpTitle: "<b>" }).includes("<b>"));
 });
 
-test("Kaminfeuer: mit Abgasfühler ab 50 °C, sonst nach Sperre Regenerativ", () => {
-  assert.equal(panel.KAMIN_AN_AB, 50);
-  assert.equal(panel.kaminBrennt(180, false, true), true);
-  assert.equal(panel.kaminBrennt(50, false, true), true);
-  assert.equal(panel.kaminBrennt(49.9, true, true), false, "warmer Speicher allein heißt nicht Feuer");
-  assert.equal(panel.kaminBrennt(null, true, true), false);
-  assert.equal(panel.kaminBrennt(null, true, false), true);
-  assert.equal(panel.kaminBrennt(200, false, false), false);
+test("Kaminfeuer: Größe aus dem Status der Thermatik, sonst Abgas, sonst Sperre Regenerativ", () => {
+  const f = (x) => panel.kaminFeuer(x).stufe;
+  assert.equal(f({ status: "Rising", mitStatus: true }), "gross");
+  assert.equal(f({ status: "Overheated", mitStatus: true }), "gross");
+  assert.equal(f({ status: "Falling", mitStatus: true }), "mittel");
+  assert.equal(f({ status: "Ignition", mitStatus: true }), "klein");
+  assert.equal(f({ status: "Glowing", mitStatus: true }), "glut");
+  assert.equal(f({ status: "Reducing glow", mitStatus: true }), "glut");
+  assert.equal(f({ status: "Standby", mitStatus: true, abgas: 300, mitFuehler: true }), "aus", "Status geht vor Abgas");
+  assert.equal(panel.kaminFeuer({ status: "Chamber flush", mitStatus: true }).text, "Brennraum spülen");
+  // Status unbekannt oder nicht erreichbar: Abgas entscheidet
+  assert.equal(f({ status: "unavailable", mitStatus: true, abgas: 184, mitFuehler: true }), "mittel");
+  assert.equal(f({ abgas: 49, mitFuehler: true }), "aus");
+  assert.equal(f({ abgas: 50, mitFuehler: true }), "glut");
+  assert.equal(f({ abgas: 120, mitFuehler: true }), "klein");
+  assert.equal(f({ abgas: 260, mitFuehler: true }), "gross");
+  assert.equal(f({ abgas: null, regen: true, mitFuehler: true }), "aus", "warmer Speicher allein heißt nicht Feuer");
+  assert.equal(f({ status: "unavailable", regen: true, mitStatus: true }), "aus");
+  // ohne Kaminsteuerung wie bisher
+  assert.equal(f({ regen: true }), "mittel");
+  assert.equal(f({ regen: false }), "aus");
+  for (const [, stufe] of Object.values(panel.KAMIN_STATUS)) assert.ok(["aus", "glut", "klein", "mittel", "gross"].includes(stufe));
 });
 
 test("Kaminfeuer lodert, Abgastemperatur nur bei Feuer", () => {
   const basis = { art: "steht", running: false, dhw: false, heating: false, regen: true, outdoor: "2,5 °C", flow: "–", ret: "–",
     retTarget: "–", spread: null, dhwTemp: "50,4 °C", dhwTarget: "50,0 °C", store: "68,0 °C", storeNote: "", rod: false,
     wpTitle: "Verdichter aus", wpHeat: "Wärme –", wpPower: "Strom –", wpPowerKey: "electrical_power", wpStatus: "Sperre", links: ["flue_gas"] };
-  const an = panel.anlageSzene({ ...basis, fire: true, flue: "184 °C" });
+  const an = panel.anlageSzene({ ...basis, fire: "gross", flue: "184 °C" });
   assert.ok((an.match(/class="flamme"/g) ?? []).length >= 3);
   assert.match(an, /Abgas 184 °C/);
   assert.match(an, /data-key="flue_gas"/);
-  const aus = panel.anlageSzene({ ...basis, fire: false, flue: "31 °C" });
+  const aus = panel.anlageSzene({ ...basis, fire: "aus", flue: "31 °C" });
   assert.ok(!aus.includes('class="flamme"') && !aus.includes("Abgas"));
-  assert.ok(!panel.anlageSzene({ ...basis, fire: true, flue: null }).includes("Abgas"));
+  assert.ok(!panel.anlageSzene({ ...basis, fire: "mittel", flue: null }).includes("Abgas"));
+  const hoehe = (svg) => Math.min(...[...svg.matchAll(/class="flamme"[^>]*d="M[\d.]+ 296C[\d.]+ [\d.]+ [\d.]+ [\d.]+ [\d.]+ ([\d.]+)/g)].map((m) => Number(m[1])));
+  const gross = hoehe(an);
+  const glut = hoehe(panel.anlageSzene({ ...basis, fire: "glut", flue: "80 °C" }));
+  assert.ok(gross < glut, `große Flammen reichen höher (${gross} < ${glut})`);
+  const status = panel.anlageSzene({ ...basis, fire: "mittel", fireText: "Abbrand", flue: "184 °C" });
+  assert.match(status, /Abbrand · 184 °C/);
+  const warn = panel.anlageSzene({ ...basis, fire: "aus", fireText: "Nicht gezündet", fireWarn: true, links: ["fireplace_status"] });
+  assert.match(warn, /class="cap warn link" data-key="fireplace_status">Nicht gezündet</);
   assert.equal(panel.entityFor({ flue_gas: "sensor.kamin_abgas", points: [] }, "flue_gas"), "sensor.kamin_abgas");
 });
 
