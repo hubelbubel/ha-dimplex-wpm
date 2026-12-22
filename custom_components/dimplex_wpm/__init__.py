@@ -39,6 +39,7 @@ from .coordinator import DimplexConfigEntry, DimplexCoordinator
 from .efficiency import STORAGE_VERSION, storage_key
 from .export import async_build_export
 from .helpers import create_modbus_params, overrides_from_options
+from .meter_migration import async_check_meter_issues
 from .migration import async_check_issues
 from .operation import (
     STORAGE_VERSION as OPERATION_STORAGE_VERSION,
@@ -134,6 +135,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
     @callback
     def _check(_hass: HomeAssistant) -> None:
         async_check_issues(hass, entry)
+        async_check_meter_issues(hass, entry)
 
     entry.async_on_unload(async_at_started(hass, _check))
     entry.async_on_unload(coordinator.efficiency.async_save)

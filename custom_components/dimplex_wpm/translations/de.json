@@ -201,6 +201,12 @@
       "environmental_energy": {
         "name": "Stromverbrauch"
       },
+      "meter_power": {
+        "name": "Stromzähler Leistung"
+      },
+      "meter_energy_total": {
+        "name": "Stromzähler Verbrauch gesamt"
+      },
       "coefficient_of_performance": {
         "name": "Leistungszahl aktuell",
         "state_attributes": {
@@ -657,7 +663,7 @@
           "reset": "Geänderte Adressen zurücksetzen"
         },
         "data_description": {
-          "meter_energy": "Zählerstand in kWh, der nur steigt. Leer lassen, wenn es keinen gibt.",
+          "meter_energy": "Zählerstand in kWh; er darf sich monatlich zurücksetzen. Leer lassen, wenn es keinen gibt.",
           "meter_power": "Aktuelle Leistung in W. Eine Stromklemme reicht für den Abgleich.",
           "room_sensors": "Temperaturfühler in den Räumen. Damit sieht eine KI, ob die Heizkurve tiefer darf, ohne dass es zu kalt wird.",
           "circulation_switch": "Steckdose, Schalter oder Helfer, der die Zirkulationspumpe schaltet. Das Protokoll zählt dann Laufzeit und Starts und vergleicht, wie schnell das Warmwasser mit und ohne Zirkulation abkühlt.",
@@ -696,6 +702,10 @@
     }
   },
   "issues": {
+    "meter_templates_active": {
+      "title": "Vorlagen für den Strom der Wärmepumpe können weg",
+      "description": "Leistung und Verbrauch des Stromzählers liefert jetzt die Integration. Entferne die Template-Sensoren {entities} aus deiner YAML und starte Home Assistant neu. Lösche sie nicht aus der Liste der Entitäten: Danach bietet die Integration an, IDs, Verlauf und Statistik zu übernehmen."
+    },
     "yaml_package_active": {
       "title": "Das YAML-Package für den WPM läuft noch",
       "description": "Neben der Integration fragt noch das YAML-Package (`packages/dimplex_wpm.yaml`) den WPM ab. Zwei Modbus-Verbindungen zum selben Wandler stören sich. Entferne die Datei aus `/config/packages` und starte Home Assistant neu. Danach bietet die Integration an, die alten Entitäts-IDs zu übernehmen."
@@ -716,6 +726,25 @@
         "abort": {
           "not_loaded": "Die Integration ist nicht geladen.",
           "yaml_active": "Das YAML-Package läuft noch. Erst die Datei entfernen und neu starten."
+        }
+      }
+    },
+    "migrate_meter_templates": {
+      "title": "Stromzähler der Wärmepumpe übernehmen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Übernehmen",
+            "description": "Die Integration ersetzt {entities} und übernimmt die IDs. Verlauf, Statistik, Dashboards und Automationen laufen weiter. Der Verbrauch zählt ab dem letzten Stand weiter und springt am Monatsanfang nicht mehr auf 0. Prüfe, ob unten die Sensoren deiner Stromklemme stehen.",
+            "data": {
+              "meter_energy": "Stromzähler der Wärmepumpe (Energie)",
+              "meter_power": "Stromzähler der Wärmepumpe (Leistung)"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "Die Integration ist nicht geladen.",
+          "yaml_active": "Die Vorlagen stehen noch in der YAML. Erst entfernen und neu starten."
         }
       }
     }

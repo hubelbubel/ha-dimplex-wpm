@@ -14,6 +14,8 @@
       "heat_energy_heating": { "default": "mdi:radiator" },
       "heat_energy_hot_water": { "default": "mdi:water-boiler" },
       "environmental_energy": { "default": "mdi:leaf" },
+      "meter_power": { "default": "mdi:flash" },
+      "meter_energy_total": { "default": "mdi:meter-electric" },
       "coefficient_of_performance": { "default": "mdi:gauge" },
       "performance_factor_today": { "default": "mdi:chart-bell-curve-cumulative" },
       "performance_factor_7_days": { "default": "mdi:chart-bell-curve-cumulative" },

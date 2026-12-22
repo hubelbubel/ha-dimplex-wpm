@@ -201,6 +201,12 @@
       "environmental_energy": {
         "name": "Electrical energy"
       },
+      "meter_power": {
+        "name": "Meter power"
+      },
+      "meter_energy_total": {
+        "name": "Meter energy total"
+      },
       "coefficient_of_performance": {
         "name": "Coefficient of performance",
         "state_attributes": {
@@ -657,7 +663,7 @@
           "reset": "Reset changed addresses"
         },
         "data_description": {
-          "meter_energy": "Increasing energy in kWh. Leave empty if there is none.",
+          "meter_energy": "Energy in kWh; a monthly reset is fine. Leave empty if there is none.",
           "meter_power": "Current power in W. A clamp meter is good enough for the check.",
           "room_sensors": "Temperature sensors in the rooms, so an AI can judge whether the heating curve can go lower.",
           "circulation_switch": "Plug, switch or helper that runs the hot water circulation pump. The log then counts its runtime and starts and compares how fast the hot water cools with and without circulation.",
@@ -696,6 +702,10 @@
     }
   },
   "issues": {
+    "meter_templates_active": {
+      "title": "Templates for the heat pump meter can go",
+      "description": "The integration now provides power and energy of the meter. Remove the template sensors {entities} from your YAML and restart Home Assistant. Do not delete them from the entity list: the integration then offers to take over IDs, history and statistics."
+    },
     "yaml_package_active": {
       "title": "The YAML package for the WPM is still running",
       "description": "Besides the integration, the YAML package (`packages/dimplex_wpm.yaml`) still polls the WPM. Two Modbus connections to the same gateway interfere. Remove the file from `/config/packages` and restart Home Assistant."
@@ -716,6 +726,25 @@
         "abort": {
           "not_loaded": "The integration is not loaded.",
           "yaml_active": "The YAML package is still running. Remove the file and restart first."
+        }
+      }
+    },
+    "migrate_meter_templates": {
+      "title": "Take over the heat pump meter",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Take over",
+            "description": "The integration replaces {entities} and takes over the IDs. History, statistics, dashboards and automations keep working. Energy continues from the last reading and no longer drops to 0 each month. Check that the sensors of your clamp meter are selected below.",
+            "data": {
+              "meter_energy": "Heat pump meter (energy)",
+              "meter_power": "Heat pump meter (power)"
+            }
+          }
+        },
+        "abort": {
+          "not_loaded": "The integration is not loaded.",
+          "yaml_active": "The templates are still in your YAML. Remove them and restart first."
         }
       }
     }

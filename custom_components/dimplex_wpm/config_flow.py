@@ -12,12 +12,12 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_TYPE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -247,7 +247,7 @@ OPTION_KEYS = (
 CIRCULATION_DOMAINS = ["switch", "input_boolean", "binary_sensor", "fan", "light"]
 
 
-class DimplexOptionsFlow(OptionsFlow):
+class DimplexOptionsFlow(OptionsFlowWithReload):
     """Optionen: eigener Stromzähler, Raumtemperaturen und Beschreibung für den Export,
     geänderte Adressen zurücksetzen.
 
@@ -274,12 +274,22 @@ class DimplexOptionsFlow(OptionsFlow):
                 else:
                     options.pop(key, None)
             return self.async_create_entry(data={**options, CONF_OVERRIDES: overrides})
+        own = [
+            e.entity_id
+            for e in er.async_entries_for_config_entry(
+                er.async_get(self.hass), self.config_entry.entry_id
+            )
+        ]
         fields: dict[Any, Any] = {
             probatio.Optional(CONF_METER_ENERGY): EntitySelector(
-                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.ENERGY)
+                EntitySelectorConfig(
+                    domain="sensor", device_class=SensorDeviceClass.ENERGY, exclude_entities=own
+                )
             ),
             probatio.Optional(CONF_METER_POWER): EntitySelector(
-                EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.POWER)
+                EntitySelectorConfig(
+                    domain="sensor", device_class=SensorDeviceClass.POWER, exclude_entities=own
+                )
             ),
             probatio.Optional(CONF_ROOM_SENSORS): EntitySelector(
                 EntitySelectorConfig(

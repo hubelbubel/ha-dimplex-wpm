@@ -8,6 +8,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -20,6 +21,7 @@ from .wpm.efficiency import (
     Source,
     coefficient_of_performance,
 )
+from .wpm.meter import MeterTotal
 
 STORAGE_VERSION = 1
 SAVE_DELAY = 300
@@ -67,26 +69,46 @@ class EfficiencyTracker:
         self.hass = hass
         self.entry = entry
         self.ledger = EnergyLedger()
+        self.meter_total = MeterTotal()
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, storage_key(entry.entry_id)
         )
 
     @property
     def meter_energy(self) -> str | None:
-        return self.entry.options.get(CONF_METER_ENERGY)
+        return self._foreign(self.entry.options.get(CONF_METER_ENERGY))
 
     @property
     def meter_power(self) -> str | None:
-        return self.entry.options.get(CONF_METER_POWER)
+        return self._foreign(self.entry.options.get(CONF_METER_POWER))
+
+    def _foreign(self, entity_id: str | None) -> str | None:
+        """Nur fremde Entitäten: Der eigene Verbrauchszähler darf nicht seine Quelle sein."""
+        if entity_id is None:
+            return None
+        known = er.async_get(self.hass).async_get(entity_id)
+        return None if known is not None and known.platform == DOMAIN else entity_id
 
     async def async_load(self) -> None:
-        self.ledger = EnergyLedger.from_dict(await self._store.async_load())
+        data = await self._store.async_load()
+        self.ledger = EnergyLedger.from_dict(data)
+        self.meter_total = MeterTotal.from_dict((data or {}).get("meter_total"))
 
     async def async_save(self) -> None:
-        await self._store.async_save(self.ledger.as_dict())
+        await self._store.async_save(self.as_dict())
+
+    def as_dict(self) -> dict[str, Any]:
+        return {**self.ledger.as_dict(), "meter_total": self.meter_total.as_dict()}
 
     def today(self) -> date:
         return dt_util.now().date()
+
+    def update_meter(self) -> None:
+        """Verbrauchszähler, in jeder Runde: Er hängt nicht an der Verbindung zum WPM."""
+        source = self.meter_energy
+        value = state_number(self.hass, source, ENERGY_TO_KWH)
+        self.meter_total.add(value, source, dt_util.utcnow().timestamp())
+        self._store.async_delay_save(self.as_dict, SAVE_DELAY)
 
     def update(self, device: WpmDevice) -> None:
         """Nach jeder Leserunde: die aktuellen Zählerstände übernehmen."""
@@ -98,7 +120,7 @@ class EfficiencyTracker:
             "meter": state_number(self.hass, self.meter_energy, ENERGY_TO_KWH),
         }
         self.ledger.add(self.today(), values, self.meter_energy)
-        self._store.async_delay_save(self.ledger.as_dict, SAVE_DELAY)
+        self._store.async_delay_save(self.as_dict, SAVE_DELAY)
 
     def period(self, days: int) -> Period:
         """Arbeitszahl über ``days`` Tage: mit eigenem Stromzähler, sobald er Tage hat."""

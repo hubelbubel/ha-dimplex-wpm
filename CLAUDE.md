@@ -18,6 +18,7 @@ custom_components/dimplex_wpm/
   coordinator.py     alle 30 s lesen, jede 10. Runde auch Einstellungen/Zähler
   config_flow.py     Menü TCP / RTU über TCP / seriell, reconfigure
   entity.py, sensor.py, binary_sensor.py, number.py, select.py
+  meter_migration.py Umzug der Template-Sensoren des Stromzählers (wpm/meter.py rechnet den Verbrauch)
   migration.py, repairs.py   Umzug vom YAML-Package (alte Entitäts-IDs übernehmen)
   websocket_api.py   Panel ↔ Integration (info, search, snapshot, compare, set_override)
   diagnostics.py     Rohwerte für den Diagnose-Download

@@ -93,6 +93,22 @@ Unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurie
 | Register 377 gegen gemessene Leistung | Verdichter läuft seit 5 min, Zähler über 300 W | Faktor 1, 10 oder 100, der am nächsten liegt; bis 35 % Abweichung gilt er als passend. Passt ein anderer als der eingestellte, schlägt die Diagnose ihn zum Übernehmen vor |
 | Register 334–336 gegen Stromzähler | mindestens 3 Tage mit je 2 kWh | Median des Verhältnisses zwischen 85 und 115 %: misst den Stromverbrauch, sonst etwas anderes |
 
+Aus dem hinterlegten Stromzähler entstehen zwei eigene Sensoren. Sie laufen auch weiter, wenn die Verbindung zum WPM fehlt:
+
+| Sensor | Wert | Verhalten |
+|---|---|---|
+| Stromzähler Leistung | Leistung der Klemme in W | folgt der Quelle sofort, ohne Quelle nicht verfügbar |
+| Stromzähler Verbrauch gesamt | Summe der Zuwächse in kWh ab der Einrichtung | läuft über Rücksetzer hinweg weiter, für das Energie-Dashboard geeignet |
+
+| Was der Zähler der Klemme tut | Was der Verbrauch macht |
+|---|---|
+| Fällt um mehr als 10 % und bleibt 3 Lesungen (etwa 90 s) unten | Rücksetzer: zählt ab 0 der Quelle weiter dazu |
+| Fällt nur für 1 oder 2 Lesungen | Lesefehler, zählt nicht |
+| Fällt um höchstens 10 % | Rundung, wartet auf den alten Höchststand |
+| Springt um mehr als 5 kWh + 30 kW × Zeit seit der letzten Änderung | nach 3 Lesungen neuer Bezugspunkt, der Sprung zählt nicht |
+
+**Umzug von Template-Sensoren:** Gibt es noch die Vorlagen mit den `unique_id` „Luftwärmepumpe Power Total“ und „Luftwärmepumpe Energy Total“, warten die beiden Sensoren. Erst die Vorlagen aus der YAML entfernen (nicht die Entitäten löschen) und Home Assistant neu starten, dann unter Einstellungen → Reparaturen „Stromzähler der Wärmepumpe übernehmen“ bestätigen. Die neuen Sensoren bekommen die alten IDs, Verlauf und Statistik laufen weiter, und der Verbrauch zählt ab dem letzten Stand der Statistik.
+
 ### Gemessen oder gerechnet
 
 Der WPM misst seinen Strom nicht, er rechnet ihn aus Betriebsdaten aus. Dimplex schreibt in der Anleitung zum WPM Touch selbst, dass die angezeigte Energie erheblich vom echten Verbrauch abweichen kann und nicht zum Abrechnen taugt. An einer HPL 12S-TUW (Software M3.11) zeigte der Vergleich mit einer Stromklemme am 08.12.2026:
@@ -343,4 +359,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.5.2, 101 pytest- und 31 node-Tests, mypy strict.
+Version 0.6.0, 115 pytest- und 31 node-Tests, mypy strict.

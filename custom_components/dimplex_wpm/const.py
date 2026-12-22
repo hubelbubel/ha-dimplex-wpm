@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "dimplex_wpm"
-VERSION: Final = "0.5.2"
+VERSION: Final = "0.6.0"
 MANUFACTURER: Final = "Dimplex"
 DEVICE_TRANSLATION_KEY: Final = "wpm"
 """Gerätename aus der Übersetzung. Die IDs des früheren YAML-Packages (``sensor.wp_…``)
@@ -54,4 +54,6 @@ STATIC_URL: Final = "/dimplex_wpm_static"
 
 ISSUE_YAML_ACTIVE: Final = "yaml_package_active"
 ISSUE_MIGRATE: Final = "migrate_yaml_entities"
+ISSUE_METER_YAML: Final = "meter_templates_active"
+ISSUE_METER_MIGRATE: Final = "migrate_meter_templates"
 ISSUE_SOFTWARE: Final = "software_unsupported"

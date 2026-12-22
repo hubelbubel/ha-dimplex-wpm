@@ -41,6 +41,8 @@ SENSORS = {
     "heat_energy_heating": ("Wärmemenge Heizen", "Heat energy heating"),
     "heat_energy_hot_water": ("Wärmemenge Warmwasser", "Heat energy hot water"),
     "environmental_energy": ("Stromverbrauch", "Electrical energy"),
+    "meter_power": ("Stromzähler Leistung", "Meter power"),
+    "meter_energy_total": ("Stromzähler Verbrauch gesamt", "Meter energy total"),
 }
 
 # Leistungszahl und Arbeitszahlen (gerechnet, kein Register)
@@ -395,6 +397,22 @@ EXCEPTIONS = {
     ),
 }
 ISSUES = {
+    "meter_templates_active": (
+        (
+            "Vorlagen für den Strom der Wärmepumpe können weg",
+            "Leistung und Verbrauch des Stromzählers liefert jetzt die Integration. Entferne "
+            "die Template-Sensoren {entities} aus deiner YAML und starte Home Assistant neu. "
+            "Lösche sie nicht aus der Liste der Entitäten: Danach bietet die Integration an, "
+            "IDs, Verlauf und Statistik zu übernehmen.",
+        ),
+        (
+            "Templates for the heat pump meter can go",
+            "The integration now provides power and energy of the meter. Remove the template "
+            "sensors {entities} from your YAML and restart Home Assistant. Do not delete them "
+            "from the entity list: the integration then offers to take over IDs, history and "
+            "statistics.",
+        ),
+    ),
     "yaml_package_active": (
         (
             "Das YAML-Package für den WPM läuft noch",
@@ -446,6 +464,33 @@ MIGRATE = (
         "The YAML package is still running. Remove the file and restart first.",
     ),
 )
+
+MIGRATE_METER = (
+    (
+        "Stromzähler der Wärmepumpe übernehmen",
+        "Übernehmen",
+        "Die Integration ersetzt {entities} und übernimmt die IDs. Verlauf, Statistik, "
+        "Dashboards und Automationen laufen weiter. Der Verbrauch zählt ab dem letzten Stand "
+        "weiter und springt am Monatsanfang nicht mehr auf 0. Prüfe, ob unten die Sensoren "
+        "deiner Stromklemme stehen.",
+        "Die Integration ist nicht geladen.",
+        "Die Vorlagen stehen noch in der YAML. Erst entfernen und neu starten.",
+    ),
+    (
+        "Take over the heat pump meter",
+        "Take over",
+        "The integration replaces {entities} and takes over the IDs. History, statistics, "
+        "dashboards and automations keep working. Energy continues from the last reading and "
+        "no longer drops to 0 each month. Check that the sensors of your clamp meter are "
+        "selected below.",
+        "The integration is not loaded.",
+        "The templates are still in your YAML. Remove them and restart first.",
+    ),
+)
+METER_FIELDS = {
+    "meter_energy": ("Stromzähler der Wärmepumpe (Energie)", "Heat pump meter (energy)"),
+    "meter_power": ("Stromzähler der Wärmepumpe (Leistung)", "Heat pump meter (power)"),
+}
 
 
 def build(lang: int) -> dict:
@@ -509,6 +554,20 @@ def build(lang: int) -> dict:
             "abort": {"not_loaded": migrate[4], "yaml_active": migrate[5]},
         },
     }
+    meter = MIGRATE_METER[lang]
+    issues["migrate_meter_templates"] = {
+        "title": meter[0],
+        "fix_flow": {
+            "step": {
+                "confirm": {
+                    "title": meter[1],
+                    "description": meter[2],
+                    "data": {k: v[lang] for k, v in METER_FIELDS.items()},
+                }
+            },
+            "abort": {"not_loaded": meter[3], "yaml_active": meter[4]},
+        },
+    }
     return {
         "config": {
             "step": steps,
@@ -535,8 +594,8 @@ def build(lang: int) -> dict:
                         "system description go into the AI export. Changed addresses: {count}.",
                     )[lang],
                     "data": {
-                        "meter_energy": ("Stromzähler der Wärmepumpe (Energie)", "Heat pump meter (energy)")[lang],
-                        "meter_power": ("Stromzähler der Wärmepumpe (Leistung)", "Heat pump meter (power)")[lang],
+                        "meter_energy": METER_FIELDS["meter_energy"][lang],
+                        "meter_power": METER_FIELDS["meter_power"][lang],
                         "room_sensors": ("Raumtemperaturen", "Room temperatures")[lang],
                         "circulation_switch": (
                             "Zirkulationspumpe (Schalter)",
@@ -553,8 +612,8 @@ def build(lang: int) -> dict:
                     },
                     "data_description": {
                         "meter_energy": (
-                            "Zählerstand in kWh, der nur steigt. Leer lassen, wenn es keinen gibt.",
-                            "Increasing energy in kWh. Leave empty if there is none.",
+                            "Zählerstand in kWh; er darf sich monatlich zurücksetzen. Leer lassen, wenn es keinen gibt.",
+                            "Energy in kWh; a monthly reset is fine. Leave empty if there is none.",
                         )[lang],
                         "meter_power": (
                             "Aktuelle Leistung in W. Eine Stromklemme reicht für den Abgleich.",

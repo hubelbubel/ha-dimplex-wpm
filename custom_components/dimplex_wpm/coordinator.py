@@ -57,6 +57,7 @@ class DimplexCoordinator(DataUpdateCoordinator[WpmSnapshot]):
         self._slow_pending = True
 
     async def _async_update_data(self) -> WpmSnapshot:
+        self.efficiency.update_meter()
         slow = self._slow_pending or self._round % SLOW_EVERY == 0
         try:
             result = await self.device.async_update(slow=slow)

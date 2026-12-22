@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.6.0 – 22.12.2026
+
+- Neue Sensoren „Stromzähler Leistung“ (W) und „Stromzähler Verbrauch gesamt“ (kWh), sobald unter Konfigurieren ein eigener Stromzähler oder eine Stromklemme hinterlegt ist. Der Verbrauch läuft durch, auch wenn sich der Zähler der Klemme jeden Monat auf 0 zurücksetzt, und passt so ins Energie-Dashboard. Kurze Lesefehler zählen nicht mit.
+- Umzug der Template-Sensoren „Luftwärmepumpe Power Total“ und „Luftwärmepumpe Energy Total“: Sind sie aus der YAML entfernt, bietet die Integration unter Reparaturen an, ihre IDs samt Verlauf und Statistik zu übernehmen. Dashboards, Automationen und Energie-Dashboard laufen weiter.
+- Nach dem Speichern der Optionen lädt sich die Integration neu, damit neue Sensoren gleich erscheinen.
+
 ## 0.5.2 – 22.12.2026
 
 - Die Diagnose-Datei reicht jetzt für eine Fehlersuche ohne Rückfragen, auch mit Kamin, Stromzähler und Raumfühlern.

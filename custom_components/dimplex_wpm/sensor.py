@@ -19,12 +19,14 @@ from homeassistant.const import (
     UnitOfTemperature,
     UnitOfTime,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import DimplexConfigEntry, DimplexCoordinator
 from .entity import DimplexEntity, device_info, unique_id
+from .meter_migration import old_sensors
 from .wpm import Point
 from .wpm.efficiency import MIN_ELECTRIC_KWH, ratio
 from .wpm.operation import Bucket
@@ -64,6 +66,13 @@ async def async_setup_entry(
             LastPauseSensor(coordinator),
         ]
     )
+    # Stehen die Vorlagen noch, warten die neuen Sensoren auf den Umzug (Reparaturhinweis)
+    waiting = old_sensors(hass, entry)
+    tracker = coordinator.efficiency
+    if tracker.meter_power and MeterPowerSensor.key not in waiting:
+        async_add_entities([MeterPowerSensor(coordinator)])
+    if tracker.meter_energy and MeterEnergySensor.key not in waiting:
+        async_add_entities([MeterEnergySensor(coordinator)])
 
 
 PERIODS = {
@@ -173,6 +182,58 @@ class CalculatedSensor(CoordinatorEntity[DimplexCoordinator], SensorEntity):
 
     def _update(self) -> None:
         raise NotImplementedError
+
+
+class MeterPowerSensor(CalculatedSensor):
+    """Leistung des eigenen Stromzählers; folgt der Quelle sofort und ohne den WPM."""
+
+    key = "meter_power"
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.WATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, self.key)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        source = self.coordinator.efficiency.meter_power
+        assert source is not None
+
+        @callback
+        def _changed(_event: Event[EventStateChangedData]) -> None:
+            self._update()
+            self.async_write_ha_state()
+
+        self.async_on_remove(async_track_state_change_event(self.hass, source, _changed))
+
+    @property
+    def available(self) -> bool:
+        return self._attr_native_value is not None
+
+    def _update(self) -> None:
+        self._attr_native_value = _rounded(self.coordinator.efficiency.meter_w(), 2)
+
+
+class MeterEnergySensor(CalculatedSensor):
+    """Verbrauch aus dem eigenen Stromzähler, läuft über dessen Rücksetzer hinweg weiter."""
+
+    key = "meter_energy_total"
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: DimplexCoordinator) -> None:
+        super().__init__(coordinator, self.key)
+
+    @property
+    def available(self) -> bool:
+        return self._attr_native_value is not None
+
+    def _update(self) -> None:
+        self._attr_native_value = _rounded(self.coordinator.efficiency.meter_total.total, 3)
 
 
 class EfficiencySensor(CalculatedSensor):
