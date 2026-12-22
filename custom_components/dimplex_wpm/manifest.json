@@ -1,6 +1,7 @@
 {
   "domain": "dimplex_wpm",
   "name": "Dimplex Wärmepumpe",
+  "after_dependencies": ["recorder"],
   "codeowners": ["@hubelbubel"],
   "config_flow": true,
   "connectivity": ["modbus"],
@@ -11,5 +12,5 @@
   "issue_tracker": "https://github.com/hubelbubel/ha-dimplex-wpm/issues",
   "loggers": ["modbus_connection", "pymodbus", "tmodbus"],
   "requirements": [],
-  "version": "0.5.1"
+  "version": "0.5.2"
 }

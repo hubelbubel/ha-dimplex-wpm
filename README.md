@@ -267,7 +267,18 @@ Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
 |---|---|
 | ![Einstellungen](docs/einstellungen.png) | ![Effizienz](docs/effizienz.png) |
 
-Der Diagnose-Download (Gerät → Diagnose herunterladen) enthält alle Rohwerte. Die IP-Adresse ist darin geschwärzt.
+Die Diagnose-Datei (Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → ⋮ → Diagnose herunterladen) reicht für eine Fehlersuche ohne weitere Angaben:
+
+| Inhalt | Umfang |
+|---|---|
+| Dimplex Wärmepumpe | alle Rohwerte, Datenpunkte, Auffälligkeiten, Mitschnitt der Bits, Betriebsprotokoll |
+| Entitäten | eigene und gewählte mit Zustand, Attributen und Gerät; fehlende mit ähnlichen Namen |
+| Verlauf | 48 Stunden, Zahlen als Viertelstunden-Mittel, höchstens 80 Entitäten |
+| Statistik | Tageswerte der letzten 14 Tage |
+| Automationen, Skripte | die eine dieser Entitäten benutzen, mit Konfiguration |
+| Protokoll | Warnungen und Fehler seit dem Start von Home Assistant, höchstens 30 |
+
+Geschwärzt sind IP- und MAC-Adressen, Zugangsdaten, E-Mail-Adressen und Standort. Vor dem Veröffentlichen, etwa in einem Issue, trotzdem durchsehen: Der Verlauf zeigt, wann jemand zu Hause war.
 
 ## Installation
 
@@ -332,4 +343,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.5.1, 101 pytest- und 31 node-Tests, mypy strict.
+Version 0.5.2, 101 pytest- und 31 node-Tests, mypy strict.

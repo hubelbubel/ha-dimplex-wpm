@@ -132,6 +132,7 @@ async def test_entladen(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
 async def test_diagnose(hass: HomeAssistant, loaded: MockConfigEntry, hass_client) -> None:
     loaded.runtime_data.device.running_since = time.monotonic() - 1800
     result = await get_diagnostics_for_config_entry(hass, hass_client, loaded)
+    assert not [k for k, v in result.items() if isinstance(v, dict) and "fehler" in v]
     assert result["software"] == "M3.11"
     assert result["entry"]["host"] == "**REDACTED**"
     assert result["registers"]["holding"]["1"] == 25 or result["registers"]["holding"][1] == 25
