@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.6.2 – 22.12.2026
+
+- Zwei bisher unbekannte Ausgänge haben einen Namen: „Ausgang 53“ heißt jetzt „Mischer M22 zu“, „Ausgang 55 (Abtauen)“ heißt „Düsenringheizung“. Entitäts-ID und Verlauf bleiben.
+- Neu ist „Mischer M22 auf“. Beide Entitäten des Mischers sind standardmäßig aus, weil er nur in kurzen Impulsen fährt.
+- Hinweise zu 4-Wege-Ventil, Zirkulationspumpe M24, Mischer M21 und M27 nach zwölf Tagen Mitschnitt ergänzt. Alle Zuordnungen gelten weiter als ungeprüft, bis sie am Display bestätigt sind.
+
 ## 0.6.1 – 22.12.2026
 
 - Wärmemengen, Stromverbrauch und Laufzeiten sind gegen Lesefehler geschützt. Liefert der WPM kurz 0, einen kleineren Stand oder einen unmöglichen Sprung, bleibt der letzte gute Stand stehen. Vorher zählte die Statistik so etwas als Rücksetzen und danach den ganzen Stand noch einmal.

@@ -46,13 +46,13 @@ Abgelesen werden die Betriebsdaten alle 30 s, Einstellungen, Zähler und Softwar
 | 2. Wärmeerzeuger, Flanschheizung E9 | Coils 44, 50 | – | aus, auch bei Warmwasser, ohne Gegenprobe |
 | Heizkreispumpe 2 M15 | Coil 51 | – | **ungeprüft**: passte im Heizbetrieb zum Display; im Mitschnitt an in Heizen, Pause und Sperre, 30 s nach Beginn von Warmwasser aus |
 | Heizungspumpen M13, M14 | Coils 45, 59 | – | **ungeprüft**: schalten im Mitschnitt genau wie 51; das Display zeigt dazu nichts |
-| Kühlpumpe M17 | Coil 60 | – | **ungeprüft**: im Mitschnitt 18 h dauernd an, auch ohne Kühlen, also wohl kein Pumpenausgang |
-| Mischer M21 auf/zu | Coils 47, 48 | – | **ungeprüft**; 48 war an, als das Display „M22 Zu“ zeigte, und war im Mitschnitt 18 h dauernd an |
-| 4-Wege-Ventil | Coil 54 | – | **ungeprüft**, nach dem Mitschnitt: bei beiden Abtauungen an, 30 s nachdem der Ventilator ausging, sonst nie |
-| Zirkulationspumpe M24 | Coil 58 | – | **ungeprüft**, nach dem Mitschnitt: 30 min an wie das Zeitfenster 06:00–06:30, aber schon um 05:45 (die Uhr des WPM ging 15 min vor) |
-| Mischer Regenerativ M27 zu/auf | Coils 73, 74 | – | **ungeprüft**, nach dem Mitschnitt: 73 dauernd an, nur bei Sperre Regenerativ (Kamin-Speicher warm) aus; 74 zu Beginn jeder Sperre Regenerativ kurz an |
-| Ausgang 53 | Coil 53 | – | **unbekannt**: Impulse unter 30 s etwa einmal pro Minute, in Serien von 1 bis 16, in jeder Lage; vermutlich ein Mischer |
-| Ausgang 55 (Abtauen) | Coil 55 | – | **unbekannt**: nur bei der langen von zwei Abtauungen (4,8 min bei 4 °C außen), nicht bei der kurzen (1,5 min bei 7 °C); vielleicht die Düsenringheizung |
+| Kühlpumpe M17 | Coil 60 | – | **ungeprüft**: im Mitschnitt 12 Tage dauernd an, auch ohne Kühlen, also wohl kein Pumpenausgang |
+| Mischer M21 auf/zu | Coils 47, 48 | – | **ungeprüft**; 48 war im Mitschnitt 12 Tage dauernd an, wie bei einem Mischer, der zu bleibt |
+| 4-Wege-Ventil | Coil 54 | – | **ungeprüft**, nach dem Mitschnitt: bei allen 53 Abtauungen in 12 Tagen an, sonst nie |
+| Zirkulationspumpe M24 | Coil 58 | – | **ungeprüft**, nach dem Mitschnitt: jeden Tag zweimal 30 min an wie die Zeitfenster 06:00–06:30 und 16:00–16:30, aber schon um 05:45 und 15:45 (die Uhr des WPM ging 15 min vor) |
+| Mischer Regenerativ M27 zu/auf | Coils 73, 74 | – | **ungeprüft**, nach dem Mitschnitt: 73 dauernd an, bei Sperre Regenerativ (Kamin-Speicher warm) aus; 74 zu deren Beginn kurz an, dazu nach manchen Abtauungen, wenn der Speicher mindestens 27 °C hat |
+| Mischer M22 auf/zu | Coils 52, 53 | – | **ungeprüft**: von Dimplex so für Software J und L dokumentiert; im Mitschnitt nur Impulse unter 30 s, 53 etwa einmal pro Minute in Serien, 52 selten und meist nach dem Abtauen |
+| Düsenringheizung | Coil 55 | – | **ungeprüft**, wahrscheinlich: im Mitschnitt bei 48 von 53 Abtauungen an, alle bis 6,8 °C außen, ab 7,6 °C nicht |
 | M20, N9 | Coils 61, 66 | – | **ungeprüft**, anfangs aus |
 
 Unterstützt ist die WPM-Software J, L und M. Software H hat andere Adressen; die Integration meldet das als Reparaturhinweis und sperrt das Schreiben.
@@ -336,7 +336,7 @@ Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Löschen. An der
 - Die Integration ist noch nicht an der echten Anlage gelaufen; Tests und Sandkasten nutzen einen simulierten WPM mit den Werten der Anlage.
 - Die Eindeutige ID hängt am Konfigurationseintrag, weil der WPM über Modbus keine Seriennummer liefert.
 - Die Leistungszahl hängt an der Heizleistung (Register 375, Faktor ungeprüft). Wärmemengen und Heizleistung sind immer Rechenwerte des WPM; ohne Wärmemengenzähler gibt es keine gemessene Wärme.
-- Heizleistung und die Ausgänge M13/M14/M15/M17/M20/M21 sind ungeprüft (siehe Tabelle). Bei Software M3.11 zeigt das Display Ausgänge, für die es kein dokumentiertes Bit gibt. Nach dem Mitschnitt zugeordnet, aber nicht am Display bestätigt: 4-Wege-Ventil (54), Zirkulationspumpe M24 (58), Mischer Regenerativ M27 (73, 74). Noch offen: Düsenringheizung, Mischer M22, Tauchheizkörper E10.1 und die Bits 53 und 55.
+- Heizleistung und die Ausgänge M13/M14/M15/M17/M20/M21/M22 sind ungeprüft (siehe Tabelle). Bei Software M3.11 zeigt das Display Ausgänge, für die es kein dokumentiertes Bit gibt. Nach dem Mitschnitt zugeordnet, aber nicht am Display bestätigt: 4-Wege-Ventil (54), Zirkulationspumpe M24 (58), Mischer Regenerativ M27 (73, 74), Mischer M22 (52, 53) und Düsenringheizung (55). Noch offen: Tauchheizkörper E10.1 und die Eingänge 9, 11–13, 20 und 33, die im Mitschnitt dauernd an waren.
 - Die Uhr des WPM ist über Modbus nicht lesbar. Wie weit sie falsch geht, verrät nur ein Zeitprogramm im Mitschnitt (etwa die Zirkulationspumpe).
 - Der Mitschnitt fragt alle 30 s ab. Mischer fahren in kurzen Impulsen; die erscheinen nur als kleiner Anteil, nicht als einzelne Fahrt.
 - Das Betriebsprotokoll sieht ebenfalls nur alle 30 s hin: Läufe unter einer Minute zählen, ihre Dauer ist auf 30 s genau. Wärme und Strom je Lauf sind aus Rechenwerten des WPM integriert, ohne Stromklemme also Schätzungen.
@@ -374,4 +374,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.6.1, 127 pytest- und 31 node-Tests, mypy strict.
+Version 0.6.2, 128 pytest- und 31 node-Tests, mypy strict.

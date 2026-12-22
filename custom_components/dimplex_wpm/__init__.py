@@ -37,6 +37,7 @@ from .const import (
 )
 from .coordinator import DimplexConfigEntry, DimplexCoordinator
 from .efficiency import STORAGE_VERSION, storage_key
+from .entity import async_rename_keys
 from .export import async_build_export
 from .helpers import create_modbus_params, overrides_from_options
 from .meter_migration import async_check_meter_issues
@@ -118,6 +119,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DimplexConfigEntry) -> b
     else:
         ir.async_delete_issue(hass, DOMAIN, ISSUE_SOFTWARE)
 
+    async_rename_keys(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     if PANEL_URL_PATH not in hass.data.get(frontend.DATA_PANELS, {}):

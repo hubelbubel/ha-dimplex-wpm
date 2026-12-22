@@ -231,3 +231,41 @@ async def test_uebernommene_adresse_faellt_aus_den_optionen(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.options[CONF_OVERRIDES] == {"electrical_power": {"scale": 100.0}}
+
+
+async def test_umbenannte_ausgaenge_behalten_id_und_einstellungen(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """Aus „Ausgang 53/55“ (bis 0.6.1) werden M22 zu und Düsenringheizung, ohne neue Entität."""
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    for key, object_id in (
+        ("output_53", "keller_warmepumpe_ausgang_53"),
+        ("output_55", "keller_warmepumpe_ausgang_55_abtauen"),
+    ):
+        registry.async_get_or_create(
+            "binary_sensor",
+            DOMAIN,
+            f"{entry.entry_id}_{key}",
+            suggested_object_id=object_id,
+            config_entry=entry,
+        )
+    await hass.config.async_update(language="de")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    for key, entity_id, name in (
+        ("mixer_m22_close", "binary_sensor.keller_warmepumpe_ausgang_53", "Mischer M22 zu"),
+        (
+            "nozzle_ring_heater",
+            "binary_sensor.keller_warmepumpe_ausgang_55_abtauen",
+            "Düsenringheizung",
+        ),
+    ):
+        assert (
+            registry.async_get_entity_id("binary_sensor", DOMAIN, f"{entry.entry_id}_{key}")
+            == entity_id
+        )
+        assert registry.async_get(entity_id).original_name == name
+    for key in ("output_53", "output_55"):
+        assert not registry.async_get_entity_id("binary_sensor", DOMAIN, f"{entry.entry_id}_{key}")

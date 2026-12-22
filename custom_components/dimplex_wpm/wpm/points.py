@@ -537,7 +537,8 @@ POINTS: tuple[Point, ...] = (
         "binary_sensor.wp_mischer_m21_zu",
         verified=False,
         note=OUTPUT_NOTE + " Das Display zeigte „Mischer 2. Heizkreis M22 Zu“, als das Bit an war. "
-        "Im Mitschnitt 18 h dauernd an, in jeder Lage.",
+        "M22 zu ist aber Bit 53. Im Mitschnitt 12 Tage dauernd an, in jeder Lage: "
+        "passt zu einem Mischer, der zu bleibt.",
         enabled_default=False,
     ),
     _coil(
@@ -557,34 +558,42 @@ POINTS: tuple[Point, ...] = (
         + SAME_AS_HEATING_PUMPS,
     ),
     _coil(
-        "output_53",
+        "mixer_m22_open",
+        52,
+        verified=False,
+        note=OUTPUT_NOTE + " Im Mitschnitt (12 Tage) nur 23 kurze Impulse, meist direkt nach dem "
+        "Abtauen, wenn der Vorlauf kalt ist.",
+        enabled_default=False,
+    ),
+    _coil(
+        "mixer_m22_close",
         53,
         verified=False,
-        note=RECORDING_NOTE + " Kurze Impulse unter 30 s, etwa einmal pro Minute, in Serien von "
-        "1 bis 16, in jeder Lage. Sieht nach einem Mischer aus; welcher, ist offen.",
+        note=OUTPUT_NOTE + " Im Mitschnitt (12 Tage) kurze Impulse unter 30 s, etwa einmal pro "
+        "Minute, in jeder Lage, wie bei einem Mischer.",
         enabled_default=False,
     ),
     _coil(
         "four_way_valve",
         54,
         verified=False,
-        note=RECORDING_NOTE + " Bei beiden Abtauungen an, 30 s nachdem der Ventilator ausging, "
-        "mit dem Ende der Abtauung aus, sonst nie.",
+        note=RECORDING_NOTE + " In 12 Tagen bei allen 53 Abtauungen an, mit deren Ende aus, "
+        "sonst nie.",
     ),
     _coil(
-        "output_55",
+        "nozzle_ring_heater",
         55,
         verified=False,
-        note=RECORDING_NOTE + " Nur bei der längeren von zwei Abtauungen an (4,8 min bei 4 °C "
-        "außen, nicht bei 1,5 min und 7 °C). Vielleicht die Düsenringheizung.",
+        note=RECORDING_NOTE + " Wahrscheinlich: in 12 Tagen bei 48 von 53 Abtauungen an, alle "
+        "bis 6,8 °C außen; ab 7,6 °C blieb das Bit aus.",
     ),
     _coil("collective_fault_h5", 57, "binary_sensor.wp_sammelstormeldung_h5"),
     _coil(
         "circulation_pump_m24",
         58,
         verified=False,
-        note=RECORDING_NOTE + " 30 min an, wie das Zeitfenster 06:00–06:30 der Zirkulation; "
-        "die Uhr des WPM ging dabei rund 15 min vor.",
+        note=RECORDING_NOTE + " Jeden Tag zweimal 30 min an, wie die Zeitfenster 06:00–06:30 "
+        "und 16:00–16:30 der Zirkulation; die Uhr des WPM ging dabei rund 15 min vor.",
     ),
     _coil(
         "heating_pump_m14",
@@ -599,7 +608,7 @@ POINTS: tuple[Point, ...] = (
         60,
         "binary_sensor.wp_kuhlpumpe_m17",
         verified=False,
-        note=OUTPUT_NOTE + NO_DISPLAY + " Im Mitschnitt 18 h dauernd an, auch ohne Kühlbetrieb: "
+        note=OUTPUT_NOTE + NO_DISPLAY + " Im Mitschnitt 12 Tage dauernd an, auch ohne Kühlen: "
         "wohl kein Pumpenausgang.",
         enabled_default=False,
     ),
@@ -623,14 +632,15 @@ POINTS: tuple[Point, ...] = (
         "mixer_m27_close",
         73,
         verified=False,
-        note=RECORDING_NOTE + " Dauernd an, nur während „Sperre Regenerativ“ (Kamin-Speicher "
-        "warm genug) aus.",
+        note=RECORDING_NOTE + " Dauernd an; aus während „Sperre Regenerativ“ (Kamin-Speicher "
+        "warm genug) und kurz nach manchen Abtauungen.",
     ),
     _coil(
         "mixer_m27_open",
         74,
         verified=False,
-        note=RECORDING_NOTE + " Zu Beginn jeder „Sperre Regenerativ“ kurz an.",
+        note=RECORDING_NOTE + " Zu Beginn jeder „Sperre Regenerativ“ kurz an, dazu nach "
+        "manchen Abtauungen, wenn der Speicher mindestens 27 °C hat.",
     ),
 )
 

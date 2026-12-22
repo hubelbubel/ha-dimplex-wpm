@@ -545,14 +545,17 @@
       "heating_pump_m15": {
         "name": "Heating circuit pump 2 M15"
       },
-      "output_53": {
-        "name": "Output 53"
+      "mixer_m22_open": {
+        "name": "Mixer M22 open"
+      },
+      "mixer_m22_close": {
+        "name": "Mixer M22 close"
       },
       "four_way_valve": {
         "name": "Four-way valve"
       },
-      "output_55": {
-        "name": "Output 55 (defrost)"
+      "nozzle_ring_heater": {
+        "name": "Nozzle ring heater"
       },
       "collective_fault_h5": {
         "name": "Collective fault H5"

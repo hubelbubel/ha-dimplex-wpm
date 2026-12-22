@@ -39,7 +39,7 @@
       "aux_pump_m16": { "default": "mdi:pump" },
       "circulation_pump_m24": { "default": "mdi:pump" },
       "four_way_valve": { "default": "mdi:valve" },
-      "output_55": { "default": "mdi:snowflake-melt" },
+      "nozzle_ring_heater": { "default": "mdi:snowflake-melt" },
       "mixer_m27_open": { "default": "mdi:fireplace" },
       "mixer_m27_close": { "default": "mdi:fireplace-off" },
       "input_smart_grid_1": { "default": "mdi:transmission-tower" },

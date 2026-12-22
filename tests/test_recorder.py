@@ -104,7 +104,9 @@ def test_zuordnung_nach_dem_mitschnitt_vom_11_dezember() -> None:
     assert bits[54].shares["defrost"] == 1
     assert bits[54].shares["off"] == 0
     # 55 nur bei der langen Abtauung
-    assert used[55] == "output_55"
+    assert used[55] == "nozzle_ring_heater"
+    assert used[52] == "mixer_m22_open"
+    assert used[53] == "mixer_m22_close"
     assert round(bits[55].shares["defrost"], 2) == 0.75
     assert set(bits[55].shares.values()) == {0, bits[55].shares["defrost"]}
     # Zirkulationspumpe nur in der Pause, eine halbe Stunde

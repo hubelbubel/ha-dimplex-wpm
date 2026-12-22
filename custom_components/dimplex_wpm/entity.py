@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from modbus_connection import ModbusError
@@ -29,6 +32,21 @@ def device_info(coordinator: DimplexCoordinator) -> DeviceInfo:
 def unique_id(coordinator: DimplexCoordinator, key: str) -> str:
     """Der WPM liefert über Modbus keine Seriennummer, daher hängt die ID am Eintrag."""
     return f"{coordinator.config_entry.entry_id}_{key}"
+
+
+RENAMED_KEYS = {"output_53": "mixer_m22_close", "output_55": "nozzle_ring_heater"}
+"""Schlüssel bis 0.6.1 → heute, für Ausgänge, die erst später einen Namen bekamen."""
+
+
+@callback
+def async_rename_keys(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Hängt umbenannte Datenpunkte um: Entitäts-ID, Verlauf und Einstellungen bleiben."""
+    registry = er.async_get(hass)
+    for old, new in RENAMED_KEYS.items():
+        entity_id = registry.async_get_entity_id("binary_sensor", DOMAIN, f"{entry.entry_id}_{old}")
+        new_id = f"{entry.entry_id}_{new}"
+        if entity_id and not registry.async_get_entity_id("binary_sensor", DOMAIN, new_id):
+            registry.async_update_entity(entity_id, new_unique_id=new_id)
 
 
 class DimplexEntity(CoordinatorEntity[DimplexCoordinator]):
