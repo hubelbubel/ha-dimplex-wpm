@@ -14,6 +14,7 @@ Home-Assistant-Integration „Dimplex Wärmepumpe“ (Domain `dimplex_wpm`, per 
 custom_components/dimplex_wpm/
   wpm/points.py      Registerliste (Adresse, Faktor, Bereich, alte YAML-IDs, geprüft/ungeprüft) – ohne HA
   wpm/device.py      Lesen in Blöcken mit Rückfall, Dekodieren, Schreiben, Fühlersuche – ohne HA
+  wpm/counters.py    Zählerschutz: nur glaubwürdige Stände, letzter guter bleibt (in efficiency gespeichert) – ohne HA
   wpm/analysis.py    Fühlersuche, Vorher/Nachher, Auffälligkeiten, Schreibsperre – ohne HA
   coordinator.py     alle 30 s lesen, jede 10. Runde auch Einstellungen/Zähler
   config_flow.py     Menü TCP / RTU über TCP / seriell, reconfigure

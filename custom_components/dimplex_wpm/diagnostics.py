@@ -58,6 +58,7 @@ async def async_get_config_entry_diagnostics(
             "registers": lambda: entry.runtime_data.device.async_read_raw(),  # noqa: PLW0108
             "efficiency": lambda: entry.runtime_data.efficiency.ledger.as_dict(),  # noqa: PLW0108
             "meter_total": lambda: entry.runtime_data.efficiency.meter_total.as_dict(),  # noqa: PLW0108
+            "counters": lambda: entry.runtime_data.device.counters.diagnostics(),  # noqa: PLW0108
             "bit_recording": lambda: entry.runtime_data.recording.diagnostics(
                 entry.runtime_data.device
             ),

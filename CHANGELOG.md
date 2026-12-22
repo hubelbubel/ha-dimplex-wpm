@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.6.1 – 22.12.2026
+
+- Wärmemengen, Stromverbrauch und Laufzeiten sind gegen Lesefehler geschützt. Liefert der WPM kurz 0, einen kleineren Stand oder einen unmöglichen Sprung, bleibt der letzte gute Stand stehen. Vorher zählte die Statistik so etwas als Rücksetzen und danach den ganzen Stand noch einmal.
+- Bleibt ein abgelehnter Stand 10 min lang stimmig (etwa nach einem Tausch des Reglers), gilt er. Zähler, die 0 zeigen (etwa eine nie benutzte Laufzeit), sind nach dem Update einmalig bis zu 10 min ohne neuen Wert.
+- Die Diagnose-Datei zeigt die guten und die gerade abgelehnten Stände.
+
 ## 0.6.0 – 22.12.2026
 
 - Neue Sensoren „Stromzähler Leistung“ (W) und „Stromzähler Verbrauch gesamt“ (kWh), sobald unter Konfigurieren ein eigener Stromzähler oder eine Stromklemme hinterlegt ist. Der Verbrauch läuft durch, auch wenn sich der Zähler der Klemme jeden Monat auf 0 zurücksetzt, und passt so ins Energie-Dashboard. Kurze Lesefehler zählen nicht mit.

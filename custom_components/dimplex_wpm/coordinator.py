@@ -46,6 +46,7 @@ class DimplexCoordinator(DataUpdateCoordinator[WpmSnapshot]):
         )
         self.device = device
         self.efficiency = EfficiencyTracker(hass, entry)
+        device.counters = self.efficiency.counters
         self.recording = BitRecording(hass, entry)
         self.operation = OperationRecording(hass, entry)
         self._round = 0
@@ -81,7 +82,8 @@ class DimplexCoordinator(DataUpdateCoordinator[WpmSnapshot]):
         self._timeouts = 0
         self._round += 1
         if slow:
-            self._slow_pending = False
+            # Ein abgelehnter Zählerstand wird gleich in der nächsten Runde nachgeprüft
+            self._slow_pending = self.device.counters.doubtful
         self.efficiency.update(self.device)
         meter_w = self.efficiency.meter_w()
         self.recording.update(self.device, meter_w)

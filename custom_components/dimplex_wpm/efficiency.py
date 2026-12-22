@@ -14,6 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_METER_ENERGY, CONF_METER_POWER, DOMAIN
 from .wpm import WpmDevice
+from .wpm.counters import CounterGuard
 from .wpm.efficiency import (
     Electric,
     EnergyLedger,
@@ -70,6 +71,8 @@ class EfficiencyTracker:
         self.entry = entry
         self.ledger = EnergyLedger()
         self.meter_total = MeterTotal()
+        self.counters = CounterGuard()
+        """Zählerstände des WPM, gemeinsam mit ``WpmDevice``; hier nur gespeichert."""
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, storage_key(entry.entry_id)
         )
@@ -93,12 +96,17 @@ class EfficiencyTracker:
         data = await self._store.async_load()
         self.ledger = EnergyLedger.from_dict(data)
         self.meter_total = MeterTotal.from_dict((data or {}).get("meter_total"))
+        self.counters.load((data or {}).get("counters"))
 
     async def async_save(self) -> None:
         await self._store.async_save(self.as_dict())
 
     def as_dict(self) -> dict[str, Any]:
-        return {**self.ledger.as_dict(), "meter_total": self.meter_total.as_dict()}
+        return {
+            **self.ledger.as_dict(),
+            "meter_total": self.meter_total.as_dict(),
+            "counters": self.counters.as_dict(),
+        }
 
     def today(self) -> date:
         return dt_util.now().date()

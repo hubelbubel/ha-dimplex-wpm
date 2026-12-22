@@ -14,6 +14,7 @@ from typing import Any
 
 from modbus_connection import ModbusExceptionError, ModbusUnit
 
+from .counters import CounterGuard, is_counter
 from .points import POINTS, SUPPORTED_SOFTWARE, Point
 
 _LOGGER = logging.getLogger(__name__)
@@ -147,6 +148,8 @@ class WpmDevice:
         self.coils: dict[int, bool] = {}
         self.rejected_holding: set[int] = set()
         self.rejected_coils: set[int] = set()
+        self.counters = CounterGuard()
+        """Letzte glaubwürdige Zählerstände; ``value`` liefert für Zähler nur diese."""
         self.running_since: float | None = None
         """``time.monotonic()``, seit der Verdichter läuft; ``None``, solange er steht."""
 
@@ -176,11 +179,13 @@ class WpmDevice:
         """Der zuletzt gelesene Wert eines Datenpunkts oder ``None``.
 
         Rechenwerte des WPM (``only_running``) sind 0, solange der Verdichter steht; den
-        Rohwert liefert weiter ``raw``.
+        Rohwert liefert weiter ``raw``. Zähler liefern den letzten glaubwürdigen Stand.
         """
         point = self.point(key)
         if point.space == "coil":
             return self.coils.get(point.address)
+        if is_counter(point):
+            return self.counters.value(point)
         value = decode(point, self.words(point))
         if point.only_running and value is not None and self.value("compressor_1") is False:
             return 0.0
@@ -252,7 +257,16 @@ class WpmDevice:
                 self._store(space, start, values)
         result.rejected = tuple(sorted(rejected))
         self._track_running()
+        if slow:
+            self._check_counters()
         return result
+
+    def _check_counters(self) -> None:
+        now = time.time()
+        for point in self.points:
+            if is_counter(point):
+                words = self.words(point)
+                self.counters.update(point, words, decode(point, words), now)
 
     async def _read(self, space: str, start: int, count: int) -> list[Any]:
         if space == "coil":

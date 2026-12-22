@@ -132,6 +132,21 @@ Die Heizleistung (Register 375) verhält sich genauso: Bei stehendem Verdichter 
 
 Deshalb zeigen die Entitäten „Heizleistung“ und „Elektrische Leistung“ 0 W, solange der Verdichter steht. Den Rohwert des Registers zeigt weiter die Diagnose unter „Datenpunkte“. Die Leistungszahl prüft die Diagnose nur im ruhigen Lauf (Verdichter seit 10 min an, kein Abtauen, mindestens 300 W) und mit der Stromklemme, wenn eine hinterlegt ist. Eine Meldung „Heizleistung, obwohl der Verdichter steht“ gibt es nicht mehr; das ist eine Eigenart des WPM, kein Fehler.
 
+### Zähler: Schutz gegen Lesefehler
+
+Wärmemengen (Register 303–308), Stromverbrauch (334–336) und Laufzeiten (71–78) können nur steigen. Ein einzelner Lesefehler würde in der Statistik als Rücksetzen gelten, und danach zählte der ganze Stand noch einmal. Deshalb gilt ein neuer Stand nur unter diesen Bedingungen, sonst bleibt der letzte gute stehen:
+
+| Prüfung | Grenze |
+|---|---|
+| kleiner als der letzte Stand | abgelehnt |
+| Anstieg Energie | höchstens 40 kWh je Stunde seit dem letzten guten Stand, dazu 2 kWh Spielraum |
+| Anstieg Laufzeit | höchstens 1 h je Stunde, dazu 2 h Spielraum |
+| Energie insgesamt | höchstens 1.000.000 kWh, jedes der drei Register höchstens 9999 |
+| 0 nach einem echten Stand | nie, auch nicht nach 10 min |
+| 0 ohne früheren Stand (Laufzeit nie benutzt) | nach 10 min |
+
+Nach einer Ablehnung liest die Integration die Zähler alle 30 s statt alle 5 min nach. Bleibt der abgelehnte Stand 10 min lang stimmig, gilt er, etwa nach einem Tausch des Reglers; die 40 kWh, die Spielräume und die 10 min sind angenommen, nicht an der Anlage geprüft. Die guten Stände überleben einen Neustart. Änderst du Adresse oder Faktor eines Zählers, beginnt die Prüfung für ihn neu. Eine Ablehnung steht als Warnung im Protokoll von Home Assistant und in der Diagnose-Datei unter `counters`.
+
 ### Leistungszahl und Arbeitszahl
 
 Fünf gerechnete Sensoren ohne Einheit. Ist ein eigener Stromzähler hinterlegt, rechnen sie mit ihm: Er misst den ganzen Anschluss auf Wh genau, das Register zählt nur ganze kWh.
@@ -359,4 +374,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.6.0, 115 pytest- und 31 node-Tests, mypy strict.
+Version 0.6.1, 127 pytest- und 31 node-Tests, mypy strict.

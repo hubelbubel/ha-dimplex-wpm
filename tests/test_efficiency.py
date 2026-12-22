@@ -159,17 +159,17 @@ async def test_sensoren_mit_registern(
     assert aktuell.attributes["source"] == "counter"
     assert _state(hass, "arbeitszahl_heute").state == STATE_UNKNOWN
 
-    # +10 kWh Heizen, +10 kWh Warmwasser, +5 kWh Strom
-    wpm.load_raw({"holding": {303: 5208, 306: 6040, 334: 8110}})
+    # +2 kWh Heizen, +2 kWh Warmwasser, +2 kWh Strom
+    wpm.load_raw({"holding": {303: 5200, 306: 6032, 334: 8107}})
     await _lesen(hass, loaded, freezer)
     heute = _state(hass, "arbeitszahl_heute")
-    assert heute.state == "4.0"
+    assert heute.state == "2.0"
     assert heute.attributes["source"] == "counter"
-    assert heute.attributes["heat_energy"] == 20
-    assert heute.attributes["electrical_energy"] == 5
+    assert heute.attributes["heat_energy"] == 4
+    assert heute.attributes["electrical_energy"] == 2
     assert heute.attributes["days"] == 1
-    assert _state(hass, "arbeitszahl_7_tage").state == "4.0"
-    assert _state(hass, "arbeitszahl_30_tage").state == "4.0"
+    assert _state(hass, "arbeitszahl_7_tage").state == "2.0"
+    assert _state(hass, "arbeitszahl_30_tage").state == "2.0"
 
     # Verdichter aus: keine Leistungszahl, und die Rechenwerte des WPM zeigen 0 W
     wpm.load_raw({"coil": {41: False}})
@@ -201,11 +201,11 @@ async def test_sensoren_mit_eigenem_stromzaehler(
     aktuell = _state(hass, "leistungszahl_aktuell")
     assert (aktuell.state, aktuell.attributes["source"]) == ("0.95", "meter")
 
-    wpm.load_raw({"holding": {303: 5208, 306: 6040, 334: 8110}})
-    hass.states.async_set("sensor.zaehler", "104000", {"unit_of_measurement": "Wh"})
+    wpm.load_raw({"holding": {303: 5200, 306: 6032, 334: 8107}})
+    hass.states.async_set("sensor.zaehler", "102000", {"unit_of_measurement": "Wh"})
     await _lesen(hass, entry, freezer)
     heute = _state(hass, "arbeitszahl_heute")
-    assert (heute.state, heute.attributes["source"]) == ("5.0", "meter")
+    assert (heute.state, heute.attributes["source"]) == ("2.0", "meter")
     # Gesamt bleibt beim Register: Der Stromzähler kennt die Jahre davor nicht
     assert _state(hass, "arbeitszahl_gesamt").attributes["source"] == "counter"
 
@@ -222,12 +222,12 @@ async def test_tageswerte_ueberstehen_neustart(
     freezer: FrozenDateTimeFactory,
     hass_storage: dict[str, Any],
 ) -> None:
-    wpm.load_raw({"holding": {303: 5208, 306: 6040, 334: 8110}})
+    wpm.load_raw({"holding": {303: 5200, 306: 6032, 334: 8107}})
     await _lesen(hass, loaded, freezer)
     assert await hass.config_entries.async_reload(loaded.entry_id)
     await hass.async_block_till_done()
-    assert hass_storage[storage_key(loaded.entry_id)]["data"]["last"]["counter"] == 8110
-    assert _state(hass, "arbeitszahl_heute").state == "4.0"
+    assert hass_storage[storage_key(loaded.entry_id)]["data"]["last"]["counter"] == 8107
+    assert _state(hass, "arbeitszahl_heute").state == "2.0"
 
     assert await hass.config_entries.async_remove(loaded.entry_id)
     await hass.async_block_till_done()
