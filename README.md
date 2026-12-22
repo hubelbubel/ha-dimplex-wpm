@@ -17,7 +17,7 @@ Home-Assistant-Integration für den Dimplex-Wärmepumpenmanager (WPM) über Modb
 - **Panel „Wärmepumpe“** im Design „Anthrazit & Gold“ (dunkel, hell nach dem Design von Home Assistant) mit fünf Reitern in einer schwebenden Leiste unten:
   - **Übersicht:** plastisches Modell der Anlage mit Außengerät, Warmwasserspeicher, Kamin-Speicher, Kamin und Heizkörper. Aktive Leitungen fließen farbig, das Außengerät zeigt den Zustand (Lüfter dreht im Lauf, Reif beim Abtauen, rote Lampe bei Störung), im Kamin lodert das Feuer, wenn er an ist, und darunter steht die Abgastemperatur (mit Abgasfühler, siehe „Kamin“). Dazu Kennwerte mit Starts heute und letztem Lauf, Erklärung der aktuellen Sperre. Jeder Wert lässt sich antippen und öffnet den Dialog von Home Assistant mit dem Verlauf der Entität, ebenso die Namen unter Einstellungen und Diagnose.
   - **Einstellungen:** nach Themen in Reitern (Warmwasser, Heizung, Betrieb, Party und Urlaub, Verlauf), alle einstellbaren Werte mit Bereich und Erklärung, Änderung erst nach Rückfrage, die letzten Änderungen aus dem Logbuch.
-  - **Effizienz:** Wärme und Arbeitszahl (heute, 7, 30 Tage), Wärme je Tag, Starts und Laufzeit des Verdichters, Betrieb je Tag aus dem Protokoll, Temperaturen der letzten 24 Stunden.
+  - **Effizienz:** Wärme und Arbeitszahl (heute, 7, 30 Tage), Wärme je Tag, Starts und Laufzeit des Verdichters, Betrieb je Tag aus dem Protokoll, Temperaturen der letzten 24 Stunden. Ein Tipp in ein Diagramm zeigt die Werte darunter.
   - **Diagnose:** Auffälligkeiten, Fühlersuche, Vorher/Nachher und alle Datenpunkte.
   - **KI:** Export für KI mit Vorschau und Beispielfragen.
 - **Umzug vom YAML-Package:** Ein Reparaturhinweis übernimmt die alten Entitäts-IDs. Verlauf, Statistik, Dashboards und der Energy Hub laufen weiter.
@@ -332,4 +332,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.5.0, 101 pytest- und 30 node-Tests, mypy strict.
+Version 0.5.1, 101 pytest- und 31 node-Tests, mypy strict.

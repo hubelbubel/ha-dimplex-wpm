@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.5.1 – 22.12.2026
+
+- Effizienz: Ein Tipp in „Wärme je Tag“ oder in die Temperaturen zeigt die Werte dieses Tages oder dieser Uhrzeit unter dem Diagramm. Ein zweiter Tipp auf dieselbe Stelle nimmt sie weg.
+
 ## 0.5.0 – 19.12.2026
 
 - Übersicht: Im Kamin lodert jetzt ein bewegtes Feuer, solange der Kamin an ist. Die Flammen sind groß beim Anheizen, kleiner im Abbrand, und am Ende glüht nur noch die Glut.

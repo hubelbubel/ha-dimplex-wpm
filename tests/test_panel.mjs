@@ -338,3 +338,13 @@ test("Kopfzeile passt in eine Zeile, Smart Grid kurz", () => {
   assert.equal(panel.sgShort("boost"), "verstärkt");
   assert.equal(panel.sgShort(null, "–"), "–");
 });
+
+test("Ablesung per Tipp: Tag und Uhrzeit", () => {
+  const { barText, lineText, valueAt } = panel;
+  const pts = [[1000, 30], [2000, 35]];
+  assert.deepEqual([500, 1000, 1999, 5000].map((t) => valueAt(pts, t)), [null, 30, 30, 35]);
+  const day = new Date(2026, 11, 16).getTime();
+  assert.equal(barText({ day, heat: 24, dhw: 6.25, ratio: null }), "Mi., 16.12.: Heizen 24,0 kWh, Warmwasser 6,3 kWh, Arbeitszahl –");
+  const t = new Date(2026, 11, 16, 14, 5).getTime();
+  assert.equal(lineText({ a: [[t - 1, 34.5]], b: [] }, { a: "Vorlauf" }, t), "14:05 Uhr: Vorlauf 34,5 °C, b – °C");
+});

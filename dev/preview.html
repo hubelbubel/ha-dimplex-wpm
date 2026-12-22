@@ -35,7 +35,7 @@
              ?kamin=Rising|Falling|Glowing|… (Status der Kaminsteuerung; bei ?lage=regenerativ sonst Falling)
 -->
 <script type="module">
-  const VERSION = "0.5.0";
+  const VERSION = "0.5.1";
   const q = new URLSearchParams(location.search);
   document.body.className = ["light", "hell"].includes(q.get("theme")) ? "light" : "dark";
   const data = await (await fetch("./preview-data.json")).json();

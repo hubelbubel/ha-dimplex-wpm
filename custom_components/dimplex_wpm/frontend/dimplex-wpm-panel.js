@@ -495,6 +495,28 @@ export function seriesPoints(states) {
     .filter(([t, v]) => Number.isFinite(t) && Number.isFinite(v));
 }
 
+/** Wert einer Treppe zur Zeit `t`: gilt bis zur nächsten Änderung; davor null. */
+export function valueAt(points, t) {
+  let value = null;
+  for (const [at, v] of points ?? []) {
+    if (at > t) break;
+    value = v;
+  }
+  return value;
+}
+
+/** Ablesung unter „Wärme je Tag“ für einen Tag. */
+export function barText(row) {
+  const day = new Date(row.day).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
+  return `${day}: Heizen ${fmt(row.heat, 1)} kWh, Warmwasser ${fmt(row.dhw, 1)} kWh, Arbeitszahl ${row.ratio === null ? "–" : fmt(row.ratio, 1)}`;
+}
+
+/** Ablesung unter den Temperaturen: Uhrzeit und jeder Wert, der damals galt. */
+export function lineText(series, names, t) {
+  const time = new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  return `${time} Uhr: ${Object.entries(series).map(([k, pts]) => `${names[k] ?? k} ${fmt(valueAt(pts, t), 1)} °C`).join(", ")}`;
+}
+
 /** Obere Achsgrenze, aufgerundet auf 10, 20, 50, 100 … */
 export function niceMax(value) {
   const exp = 10 ** Math.floor(Math.log10(Math.max(value, 1)));
@@ -539,6 +561,11 @@ function svg(tag, attrs = {}, ...children) {
     el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
   return el;
+}
+
+function tappable(chart, onTap) {
+  chart.addEventListener("click", onTap);
+  return chart;
 }
 
 /* ------------------------------------------------------------ Design */
@@ -1015,6 +1042,10 @@ dialog.confirm h2 { font-size: 18px; font-weight: 600; line-height: 1.35; }
 .chart .band { fill: color-mix(in srgb, var(--ds-ok) 14%, transparent); }
 .chart .ratio { fill: none; stroke: var(--ds-gold); stroke-width: 2; }
 .chart .ratio-dot { fill: var(--surface); stroke: var(--ds-gold); stroke-width: 2; }
+.chart.tappable { cursor: pointer; touch-action: pan-y; }
+.chart .picked { fill: var(--ink); opacity: 0.1; }
+.chart .cursor { stroke: var(--ink-2); stroke-width: 1.5; }
+.readout { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--ink-2); font-size: 13px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
 .legend i.dot { border-radius: 50%; border: 2px solid var(--ds-gold); background: var(--surface); }
@@ -1675,6 +1706,12 @@ class DimplexWpmPanel extends HTMLElement {
     return Math.max(300, Math.min(1040, (this._main?.clientWidth || 360) - 44));
   }
 
+  /** Tipp ins Diagramm: Stelle in Einheiten der Zeichnung. */
+  _chartX(ev, W) {
+    const rect = ev.currentTarget.getBoundingClientRect();
+    return ((ev.clientX - rect.left) / rect.width) * W;
+  }
+
   _barChart(rows) {
     const W = this._chartWidth();
     const H = 200;
@@ -1691,6 +1728,13 @@ class DimplexWpmPanel extends HTMLElement {
     }
     parts.push(svg("text", { x: W - M.r + 6, y: yr(6) + 4, class: "tick" }, "6"), svg("text", { x: W - M.r + 6, y: yr(3) + 4, class: "tick" }, "3"));
     const pts = [];
+    const picked = rows.findIndex((r) => r.day === this._pickedDay);
+    if (picked >= 0) parts.push(svg("rect", { x: M.l + picked * bw, y: M.t, width: bw, height: H - M.t - M.b, class: "picked" }));
+    const pick = (ev) => {
+      const i = Math.floor((this._chartX(ev, W) - M.l) / bw);
+      this._pickedDay = rows[i] && i !== picked ? rows[i].day : null;
+      this._render();
+    };
     rows.forEach((r, i) => {
       const x = M.l + i * bw + bw * 0.15;
       const w = bw * 0.7;
@@ -1705,7 +1749,8 @@ class DimplexWpmPanel extends HTMLElement {
     if (pts.length > 1) parts.push(svg("polyline", { points: pts.map((p) => p.join(",")).join(" "), class: "ratio" }));
     for (const [px, py] of pts) parts.push(svg("circle", { cx: px, cy: py, r: 3, class: "ratio-dot" }));
     return h("div", {},
-      svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Wärme je Tag" }, parts),
+      tappable(svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart tappable", role: "img", "aria-label": "Wärme je Tag" }, parts), pick),
+      h("p", { class: "readout", role: "status" }, picked >= 0 ? barText(rows[picked]) : "Tippe auf einen Tag, um die Werte zu lesen."),
       h("div", { class: "legend" },
         h("span", {}, h("i", { style: "background:var(--c-flow)" }), "Heizen (kWh)"),
         h("span", {}, h("i", { style: "background:var(--c-dhw)" }), "Warmwasser (kWh)"),
@@ -1749,8 +1794,18 @@ class DimplexWpmPanel extends HTMLElement {
       if (pts.length < 2) continue;
       parts.push(svg("path", { d: stepPath(pts, x, y, to), class: "line", stroke: colors[key] }));
     }
+    const shown = this._pickedTime >= from && this._pickedTime <= to;
+    if (shown) parts.push(svg("line", { x1: x(this._pickedTime), x2: x(this._pickedTime), y1: M.t, y2: H - M.b, class: "cursor" }));
+    const pick = (ev) => {
+      const px = this._chartX(ev, W);
+      const again = shown && Math.abs(px - x(this._pickedTime)) <= 14;
+      const inside = px >= M.l - 12 && px <= W - M.r + 12;
+      this._pickedTime = again || !inside ? null : Math.max(from, Math.min(to, from + ((px - M.l) / (W - M.l - M.r)) * (to - from)));
+      this._render();
+    };
     return h("div", {},
-      svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Temperaturen der letzten 24 Stunden" }, parts),
+      tappable(svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart tappable", role: "img", "aria-label": "Temperaturen der letzten 24 Stunden" }, parts), pick),
+      h("p", { class: "readout", role: "status" }, shown ? lineText(series, this._names, this._pickedTime) : "Tippe ins Diagramm, um die Werte zu lesen."),
       h("div", { class: "legend" },
         Object.keys(series).map((k) => h("span", {}, h("i", { style: `background:${colors[k]}` }), this._names[k])),
         h("span", {}, h("i", { class: "bandkey" }), "Verdichter läuft")));
