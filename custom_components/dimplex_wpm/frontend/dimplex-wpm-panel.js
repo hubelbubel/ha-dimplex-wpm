@@ -79,45 +79,6 @@ export function entityFor(info, key) {
   return info.points?.find((p) => p.key === key)?.entity_id ?? info.calculated?.[key] ?? null;
 }
 
-/** Ab dieser Abgastemperatur gilt der Kamin als an (kalt liegt sie bei Raumtemperatur). */
-export const KAMIN_AN_AB = 50;
-
-/**
- * Zustände der Kaminsteuerung Spartherm S-Thermatik NEO (Text-Sensor „Status“ aus esphome-thermatik):
- * deutscher Name und Größe des Feuers im Bild (aus, glut, klein, mittel, gross).
- */
-export const KAMIN_STATUS = {
-  standby: ["Bereit", "aus"],
-  ignition: ["Anzünden", "klein"],
-  rising: ["Anheizen", "gross"],
-  falling: ["Abbrand", "mittel"],
-  glowing: ["Glut", "glut"],
-  "chamber flush": ["Brennraum spülen", "mittel"],
-  "no ignition": ["Nicht gezündet", "aus"],
-  overheated: ["Überhitzt", "gross"],
-  "reducing glow": ["Glut geht aus", "glut"],
-};
-
-/** Feuergröße allein aus der Abgastemperatur: [ab °C, Größe], aufsteigend. */
-export const KAMIN_ABGAS_STUFEN = [[KAMIN_AN_AB, "glut"], [100, "klein"], [160, "mittel"], [250, "gross"]];
-
-/**
- * Feuer im Kamin: { stufe, text }. Die Stufe kommt aus dem Status der Kaminsteuerung, sonst aus
- * der Abgastemperatur (`KAMIN_ABGAS_STUFEN`), ohne beides aus der „Sperre Regenerativ“ des WPM
- * (dann „mittel“). `text` ist der deutsche Status oder null.
- */
-export function kaminFeuer({ status, abgas, regen, mitStatus, mitFuehler } = {}) {
-  const bekannt = mitStatus && typeof status === "string" ? KAMIN_STATUS[status.trim().toLowerCase()] : undefined;
-  if (bekannt) return { stufe: bekannt[1], text: bekannt[0] };
-  if (mitFuehler) {
-    let stufe = "aus";
-    if (typeof abgas === "number" && Number.isFinite(abgas)) for (const [ab, s] of KAMIN_ABGAS_STUFEN) if (abgas >= ab) stufe = s;
-    return { stufe, text: null };
-  }
-  if (mitStatus) return { stufe: "aus", text: null }; // Steuerung nicht erreichbar
-  return { stufe: regen ? "mittel" : "aus", text: null };
-}
-
 /** Spreizung Vorlauf − Rücklauf in K oder `null`. */
 export function spread(v) {
   const flow = v?.flow_temperature;
@@ -580,6 +541,13 @@ function tappable(chart, onTap) {
  * Zustände in gedämpftem Grün, Bernstein und Rot. Text auf Flächen mindestens 4,5:1.
  */
 
+/* >>> gemeinsam: anlage.js e1308101fb23 */
+/*
+ * Anlagenbild der Wärmepumpe und die Farben von „Anthrazit & Gold“: eine Quelle für alle Panels und
+ * Karten. Gepflegt wird nur gemeinsam/anlage.js in ha-integration-vorlage; `python dev/gemeinsam.py`
+ * schreibt den Text in die Integrationen (als Abschnitt, weil jede einzeln installiert wird).
+ */
+
 /** Tokens für dunkel (Normalfall) und hell. */
 export const TOKENS = `
 :host {
@@ -604,19 +572,44 @@ export const TOKENS = `
 }
 `;
 
-/** Legt die Variablen von Home Assistant auf die Tokens, damit eingebettete Bausteine mitziehen. */
-export const HA_BRIDGE = `
-:host {
-  --primary-color: var(--ds-gold); --text-primary-color: var(--ds-on-gold);
-  --primary-background-color: var(--ds-bg); --secondary-background-color: var(--ds-surface-2);
-  --card-background-color: var(--ds-surface); --ha-card-background: var(--ds-surface);
-  --ha-card-border-radius: var(--ds-radius-l); --primary-text-color: var(--ds-text);
-  --secondary-text-color: var(--ds-text-2); --disabled-text-color: var(--ds-text-3);
-  --divider-color: var(--ds-line); --error-color: var(--ds-error); --warning-color: var(--ds-warn);
-  --success-color: var(--ds-ok); --info-color: var(--ds-info); --mdc-theme-primary: var(--ds-gold);
-  color: var(--ds-text); -webkit-font-smoothing: antialiased;
+/** Ab dieser Abgastemperatur gilt der Kamin als an (kalt liegt sie bei Raumtemperatur). */
+export const KAMIN_AN_AB = 50;
+
+/**
+ * Zustände der Kaminsteuerung Spartherm S-Thermatik NEO (Text-Sensor „Status“ aus esphome-thermatik):
+ * deutscher Name und Größe des Feuers im Bild (aus, glut, klein, mittel, gross).
+ */
+export const KAMIN_STATUS = {
+  standby: ["Bereit", "aus"],
+  ignition: ["Anzünden", "klein"],
+  rising: ["Anheizen", "gross"],
+  falling: ["Abbrand", "mittel"],
+  glowing: ["Glut", "glut"],
+  "chamber flush": ["Brennraum spülen", "mittel"],
+  "no ignition": ["Nicht gezündet", "aus"],
+  overheated: ["Überhitzt", "gross"],
+  "reducing glow": ["Glut geht aus", "glut"],
+};
+
+/** Feuergröße allein aus der Abgastemperatur: [ab °C, Größe], aufsteigend. */
+export const KAMIN_ABGAS_STUFEN = [[KAMIN_AN_AB, "glut"], [100, "klein"], [160, "mittel"], [250, "gross"]];
+
+/**
+ * Feuer im Kamin: { stufe, text }. Die Stufe kommt aus dem Status der Kaminsteuerung, sonst aus
+ * der Abgastemperatur (`KAMIN_ABGAS_STUFEN`), ohne beides aus der „Sperre Regenerativ“ des WPM
+ * (dann „mittel“). `text` ist der deutsche Status oder null.
+ */
+export function kaminFeuer({ status, abgas, regen, mitStatus, mitFuehler } = {}) {
+  const bekannt = mitStatus && typeof status === "string" ? KAMIN_STATUS[status.trim().toLowerCase()] : undefined;
+  if (bekannt) return { stufe: bekannt[1], text: bekannt[0] };
+  if (mitFuehler) {
+    let stufe = "aus";
+    if (typeof abgas === "number" && Number.isFinite(abgas)) for (const [ab, s] of KAMIN_ABGAS_STUFEN) if (abgas >= ab) stufe = s;
+    return { stufe, text: null };
+  }
+  if (mitStatus) return { stufe: "aus", text: null }; // Steuerung nicht erreichbar
+  return { stufe: regen ? "mittel" : "aus", text: null };
 }
-`;
 
 /**
  * Plastisches Bild der Wärmepumpe: ein Außengerät (Luft/Wasser) wie ein kleines Modell.
@@ -713,18 +706,22 @@ export function waermepumpeBild(art = "steht", p = "wp") {
  * und fließen, ruhende grau. Werte stehen als Schilder an den Geräten; Elemente mit `data-key`
  * öffnen im Panel den Verlauf.
  *
- * `d` enthält fertige Texte und Schalter (siehe `szeneDaten` im Panel), damit die Zeichnung rein
- * bleibt: art, running, dhw, heating, regen, outdoor, flow, ret, retTarget, spread, dhwTemp,
+ * `d` enthält fertige Texte und Schalter, damit die Zeichnung rein bleibt: art, running, dhw, heating, regen, outdoor, flow, ret, retTarget, spread, dhwTemp,
  * dhwTarget, store, storeNote, rod, wpTitle, wpHeat, wpPower, wpStatus, links (Schlüssel mit Verlauf),
  * fire (Größe des Feuers: aus, glut, klein, mittel, gross), fireText (Status der Kaminsteuerung),
  * fireWarn (Status ist eine Warnung), flue (Abgastemperatur als Text).
+ *
+ * Für Anlagen, bei denen nicht alles bekannt ist: `null` lässt einen Text weg, noDhw, noStore und
+ * noStove lassen Warmwasserspeicher, Kamin-Speicher und Kamin weg. Dazu storeName (sonst „Kamin“),
+ * storeState (Zeile im Speicher), stoveLoads (Kamin lädt den Speicher, sonst wie regen) und
+ * flueName (sonst „Abgas“).
  */
 export function anlageSzene(d, p = "sz") {
   const links = new Set(d.links ?? []);
   const e = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const key = (k) => (k && links.has(k) ? ` data-key="${k}" class="link"` : "");
   const txt = (x, y, t, cls, k, anchor = "middle") =>
-    `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}${k && links.has(k) ? " link" : ""}"${k && links.has(k) ? ` data-key="${k}"` : ""}>${e(t)}</text>`;
+    t === null || t === undefined ? "" : `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}${k && links.has(k) ? " link" : ""}"${k && links.has(k) ? ` data-key="${k}"` : ""}>${e(t)}</text>`;
   const stop = (o, c, a = 1) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`;
   const lin = (id, x2, y2, stops) => `<linearGradient id="${p}-${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops}</linearGradient>`;
   const tok = (id, name, fallback) => `<radialGradient id="${p}-${id}" cx=".5" cy=".5" r=".5">
@@ -762,10 +759,13 @@ export function anlageSzene(d, p = "sz") {
   const glut = stufe
     ? `<ellipse class="glut" cx="355" cy="279" rx="${stufe === "gross" ? 54 : 44}" ry="${stufe === "gross" ? 38 : 30}" fill="url(#${p}-glut)"${stufe === "glut" ? ' opacity=".6"' : ""}/>`
     : "";
-  const kaminText = [d.fireText, stufe && d.flue ? (d.fireText ? d.flue : `Abgas ${d.flue}`) : null].filter(Boolean).join(" · ");
+  const kaminText = [d.fireText, stufe && d.flue ? (d.fireText ? d.flue : `${d.flueName ?? "Abgas"} ${d.flue}`) : null].filter(Boolean).join(" · ");
   const waerme = d.heating ? `<ellipse cx="262" cy="276" rx="66" ry="44" fill="url(#${p}-boden)"/>` : "";
   const wp = waermepumpeBild(d.art, `${p}-wp`).replace('<svg class="wp', '<svg x="-6" y="58" width="168" height="123" class="wp');
-  return `<svg class="szene" viewBox="0 0 420 400" role="img" aria-label="Anlage">
+  // Zeilen unter dem Außengerät rücken auf, wenn eine fehlt
+  const zeilen = [[d.wpHeat, "heating_power"], [d.wpPower, d.wpPowerKey], [d.wpStatus, "status"]].filter(([t]) => t !== null && t !== undefined);
+  const breite = d.noStore && d.noStove ? 345 : 420;
+  return `<svg class="szene" viewBox="0 0 ${breite} 400" role="img" aria-label="Anlage">
   <defs>
     ${lin("tank", 1, 0, stop(0, "#d9d4ca") + stop(0.35, "#fbfaf6") + stop(1, "#b8b2a6"))}
     ${lin("tankdeckel", 1, 1, stop(0, "#ffffff") + stop(1, "#dcd7cd"))}
@@ -788,45 +788,99 @@ export function anlageSzene(d, p = "sz") {
   <path d="M158 28l12-10h12l-12 10z" fill="url(#${p}-wandoben)"/>
   <rect x="158" y="28" width="12" height="282" fill="url(#${p}-wand)" opacity=".85"/>
   ${[
-    ["M204 134V150H217", d.running && d.dhw, "var(--c-dhw)"],
+    !d.noDhw && ["M204 134V150H217", d.running && d.dhw, "var(--c-dhw)"],
     ["M204 134V210", d.running && !d.dhw, "var(--c-flow)"],
     ["M204 210V272H218", (d.running && !d.dhw) || d.regen, d.regen && !d.running ? "var(--c-store)" : "var(--c-flow)"],
-    ["M338 186V210H204", d.regen, "var(--c-store)"],
-    ["M358 226V188", d.regen, "var(--c-store)"],
+    !d.noStore && ["M338 186V210H204", d.regen, "var(--c-store)"],
+    !d.noStore && !d.noStove && ["M358 226V188", d.stoveLoads ?? d.regen, "var(--c-store)"],
     ["M150 134H204", d.running, d.dhw ? "var(--c-dhw)" : "var(--c-flow)"],
-  ].sort((a, b) => Number(a[1]) - Number(b[1])).map(([pfad, an, farbe]) => rohr(pfad, an, farbe)).join("")}
-  ${zylinder(252, 44, 70, 130, "tank", "tankdeckel", "hot_water_temperature")}
+  ].filter(Boolean).sort((a, b) => Number(a[1]) - Number(b[1])).map(([pfad, an, farbe]) => rohr(pfad, an, farbe)).join("")}
+  ${d.noDhw ? "" : `${zylinder(252, 44, 70, 130, "tank", "tankdeckel", "hot_water_temperature")}
   ${d.rod ? `<rect x="226" y="150" width="30" height="5" rx="2.5" fill="#e8735f"/><ellipse cx="241" cy="152" rx="26" ry="10" fill="#e8735f" opacity=".25"/>` : ""}
   ${txt(252, 104, d.dhwTemp, "auf-hell gross", "hot_water_temperature")}
   ${txt(252, 122, "Warmwasser", "auf-hell klein")}
-  ${d.rod ? txt(252, 140, "Heizstab an", "auf-hell klein warn", "flange_heater_e9") : ""}
-  ${zylinder(358, 44, 70, 130, "puffer", "pufferdeckel", "regenerative_temperature")}
+  ${d.rod ? txt(252, 140, "Heizstab an", "auf-hell klein warn", "flange_heater_e9") : ""}`}
+  ${d.noStore ? "" : `${zylinder(358, 44, 70, 130, "puffer", "pufferdeckel", "regenerative_temperature")}
   ${txt(358, 108, d.store, "auf-dunkel gross", "regenerative_temperature")}
-  ${txt(358, 126, "Kamin", "auf-dunkel klein")}
+  ${txt(358, 126, d.storeName ?? "Kamin", "auf-dunkel klein")}
+  ${txt(358, 143, d.storeState, "auf-dunkel klein", "store_state")}`}
   <g${key("flow_temperature")}>${schatten(261, 312, 50)}
     <rect x="218" y="240" width="88" height="70" rx="6" fill="#cfc9bd"/>${rippen.join("")}
     <rect x="216" y="236" width="92" height="8" rx="4" fill="url(#${p}-rippe)"/></g>
-  <g>${schatten(355, 322, 42)}
+  ${d.noStove ? "" : `<g${key("fireplace")}>${schatten(355, 322, 42)}
     <rect x="322" y="230" width="66" height="88" rx="8" fill="url(#${p}-ofen)"/>
     <rect x="318" y="226" width="74" height="10" rx="4" fill="url(#${p}-ofenoben)"/>
-    ${feuer}</g>
+    ${feuer}</g>`}
   ${txt(80, 206, d.outdoor, "wert", "outdoor_temperature")}
-  ${txt(80, 224, "Außenluft", "cap")}
+  ${txt(80, 224, d.outdoor === null ? null : "Außenluft", "cap")}
   ${txt(12, 268, d.wpTitle, "wert", "compressor_1", "start")}
-  ${txt(12, 288, d.wpHeat, "cap", "heating_power", "start")}
-  ${txt(12, 305, d.wpPower, "cap", d.wpPowerKey, "start")}
-  ${txt(12, 322, d.wpStatus, "cap", "status", "start")}
-  ${txt(252, 196, `Soll ${d.dhwTarget}`, "cap", "hot_water_target_current")}
+  ${zeilen.map(([t, k], i) => txt(12, 288 + 17 * i, t, "cap", k, "start")).join("\n  ")}
+  ${txt(252, 196, d.dhwTarget === null || d.noDhw ? null : `Soll ${d.dhwTarget}`, "cap", "hot_water_target_current")}
   ${txt(358, 212, d.storeNote, "cap")}
   ${txt(262, 338, "Heizung", "cap")}
   ${kaminText ? txt(355, 338, kaminText, d.fireWarn ? "cap warn" : "cap feuer-text", d.flue && stufe ? "flue_gas" : "fireplace_status") : ""}
   ${txt(196, 362, d.flow, "wert", "flow_temperature", "start")}
   ${txt(334, 362, d.ret, "wert", "return_temperature", "end")}
-  ${txt(196, 379, "Vorlauf", "cap", "flow_temperature", "start")}
-  ${txt(334, 379, "Rücklauf", "cap", "return_temperature", "end")}
-  ${txt(262, 396, [`Soll Rücklauf ${d.retTarget}`, d.spread ? `Spreizung ${d.spread}` : null].filter(Boolean).join(" · "), "cap", "return_target_temperature")}
+  ${txt(196, 379, d.flow === null ? null : "Vorlauf", "cap", "flow_temperature", "start")}
+  ${txt(334, 379, d.ret === null ? null : "Rücklauf", "cap", "return_temperature", "end")}
+  ${txt(262, 396, [d.retTarget === null ? null : `Soll Rücklauf ${d.retTarget}`, d.spread ? `Spreizung ${d.spread}` : null].filter(Boolean).join(" · "), "cap", "return_target_temperature")}
 </svg>`;
 }
+
+/** Aussehen und Bewegung des Anlagenbilds; braucht TOKENS am selben Element. */
+export const SZENE_CSS = `
+.wp .rotor { transform-box: view-box; transform-origin: 80px 88px; }
+.wp.laeuft .rotor { animation: szene-dreht 1.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .wp.laeuft .rotor { animation: none; } }
+
+.szene-box { width: 100%; max-width: 640px; margin: 0 auto; }
+.szene { --c-flow: var(--ds-warn); --c-dhw: var(--ds-ok); --c-store: #d9894f; width: 100%; height: auto; display: block; overflow: visible; }
+.szene text { fill: var(--ds-text); font-size: 13px; }
+.szene .wert { font-size: 16px; font-weight: 600; }
+.szene .cap { fill: var(--ds-text-2); font-size: 12px; }
+.szene .gross { font-size: 15px; font-weight: 700; }
+.szene .klein { font-size: 9.5px; font-weight: 600; letter-spacing: .02em; }
+.szene .auf-hell { fill: #2a2925; }
+.szene .auf-dunkel { fill: #fff6ea; }
+.szene .warn { fill: #c2412d; }
+.szene .mantel { fill: none; stroke: rgba(0, 0, 0, .28); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.szene .kern { fill: none; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+.szene .fluss { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 5.5; stroke-dasharray: 2 12; stroke-linecap: round; stroke-linejoin: round; animation: szene-fliesst 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .szene .fluss { animation: none; } }
+/* Kaminfeuer: Flammen strecken und neigen sich versetzt, die Glut atmet */
+.szene .flamme { transform-box: view-box; animation: szene-lodert 1.1s ease-in-out infinite alternate; }
+.szene .glut { animation: szene-glimmt 2.4s ease-in-out infinite alternate; }
+.szene .feuer-text { fill: #f0a040; }
+:host([hell]) .szene .feuer-text { fill: #b5612a; }
+@keyframes szene-lodert {
+  0% { transform: scale(1, 1) skewX(0deg); opacity: .95; }
+  35% { transform: scale(.92, 1.12) skewX(-4deg); opacity: 1; }
+  70% { transform: scale(1.06, .9) skewX(3deg); opacity: .85; }
+  100% { transform: scale(.97, 1.06) skewX(-2deg); opacity: 1; }
+}
+@keyframes szene-glimmt { from { opacity: .7; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .szene .flamme, .szene .glut { animation: none; } }
+:host([hell]) .szene { --c-store: #b5612a; }
+.szene .link { cursor: pointer; }
+.szene .link:focus-visible { outline: 2px solid var(--ds-gold); outline-offset: 2px; }
+@keyframes szene-dreht { to { transform: rotate(360deg); } }
+@keyframes szene-fliesst { to { stroke-dashoffset: -28; } }
+`;
+/* <<< gemeinsam: anlage.js */
+
+/** Legt die Variablen von Home Assistant auf die Tokens, damit eingebettete Bausteine mitziehen. */
+export const HA_BRIDGE = `
+:host {
+  --primary-color: var(--ds-gold); --text-primary-color: var(--ds-on-gold);
+  --primary-background-color: var(--ds-bg); --secondary-background-color: var(--ds-surface-2);
+  --card-background-color: var(--ds-surface); --ha-card-background: var(--ds-surface);
+  --ha-card-border-radius: var(--ds-radius-l); --primary-text-color: var(--ds-text);
+  --secondary-text-color: var(--ds-text-2); --disabled-text-color: var(--ds-text-3);
+  --divider-color: var(--ds-line); --error-color: var(--ds-error); --warning-color: var(--ds-warn);
+  --success-color: var(--ds-ok); --info-color: var(--ds-info); --mdc-theme-primary: var(--ds-gold);
+  color: var(--ds-text); -webkit-font-smoothing: antialiased;
+}
+`;
 
 /** Reiter der Navigation: Schlüssel und Name. */
 export const TABS = [["overview", "Übersicht"], ["settings", "Einstellungen"], ["efficiency", "Effizienz"], ["diagnose", "Diagnose"], ["ai", "KI"]];
@@ -905,38 +959,7 @@ h3 { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
 .note.info { background: color-mix(in srgb, var(--ds-info) 13%, transparent); }
 .note a { color: inherit; font-weight: 600; }
 
-.wp .rotor { transform-box: view-box; transform-origin: 80px 88px; }
-.wp.laeuft .rotor { animation: spin 1.8s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .wp.laeuft .rotor { animation: none; } }
-
-.szene-box { max-width: 640px; margin: 0 auto; }
-.szene { width: 100%; height: auto; display: block; overflow: visible; }
-.szene text { fill: var(--ink); font-size: 13px; }
-.szene .wert { font-size: 16px; font-weight: 600; }
-.szene .cap { fill: var(--ink-2); font-size: 12px; }
-.szene .gross { font-size: 15px; font-weight: 700; }
-.szene .klein { font-size: 9.5px; font-weight: 600; letter-spacing: .02em; }
-.szene .auf-hell { fill: #2a2925; }
-.szene .auf-dunkel { fill: #fff6ea; }
-.szene .warn { fill: #c2412d; }
-.szene .mantel { fill: none; stroke: rgba(0, 0, 0, .28); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
-.szene .kern { fill: none; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
-.szene .fluss { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 5.5; stroke-dasharray: 2 12; stroke-linecap: round; stroke-linejoin: round; animation: move 1.2s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .szene .fluss { animation: none; } }
-/* Kaminfeuer: Flammen strecken und neigen sich versetzt, die Glut atmet */
-.szene .flamme { transform-box: view-box; animation: lodern 1.1s ease-in-out infinite alternate; }
-.szene .glut { animation: glimmen 2.4s ease-in-out infinite alternate; }
-.szene .feuer-text { fill: #f0a040; }
-:host([hell]) .szene .feuer-text { fill: #b5612a; }
-@keyframes lodern {
-  0% { transform: scale(1, 1) skewX(0deg); opacity: .95; }
-  35% { transform: scale(.92, 1.12) skewX(-4deg); opacity: 1; }
-  70% { transform: scale(1.06, .9) skewX(3deg); opacity: .85; }
-  100% { transform: scale(.97, 1.06) skewX(-2deg); opacity: 1; }
-}
-@keyframes glimmen { from { opacity: .7; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .szene .flamme, .szene .glut { animation: none; } }
-.szene .link { cursor: pointer; }
+${SZENE_CSS}
 .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .subtabs button { min-height: 38px; padding: 0 14px; border: 1px solid var(--rule); border-radius: var(--ds-pill); background: var(--surface); color: var(--ink-2); cursor: pointer; font-size: 14px; font-weight: 600;
   transition: background .25s var(--ds-ease), color .2s; }

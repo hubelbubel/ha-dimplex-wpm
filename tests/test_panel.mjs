@@ -1,4 +1,6 @@
 // Tests der reinen Funktionen des Panels:  node --test tests/test_panel.mjs
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -347,4 +349,10 @@ test("Ablesung per Tipp: Tag und Uhrzeit", () => {
   assert.equal(barText({ day, heat: 24, dhw: 6.25, ratio: null }), "Mi., 16.12.: Heizen 24,0 kWh, Warmwasser 6,3 kWh, Arbeitszahl –");
   const t = new Date(2026, 11, 16, 14, 5).getTime();
   assert.equal(lineText({ a: [[t - 1, 34.5]], b: [] }, { a: "Vorlauf" }, t), "14:05 Uhr: Vorlauf 34,5 °C, b – °C");
+});
+
+test("Anlagenbild: Abschrift stimmt mit der Quelle in ha-integration-vorlage überein", () => {
+  const text = readFileSync(new URL("../custom_components/dimplex_wpm/frontend/dimplex-wpm-panel.js", import.meta.url), "utf8");
+  const [, summe, inhalt] = text.match(/\/\* >>> gemeinsam: anlage\.js (\w+) \*\/\n([\s\S]*?)\/\* <<< gemeinsam: anlage\.js \*\//);
+  assert.equal(createHash("sha256").update(inhalt).digest("hex").slice(0, 12), summe, "nur in gemeinsam/anlage.js ändern, dann dev/gemeinsam.py");
 });
