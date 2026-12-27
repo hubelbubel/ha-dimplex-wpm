@@ -356,3 +356,10 @@ test("Anlagenbild: Abschrift stimmt mit der Quelle in ha-integration-vorlage üb
   const [, summe, inhalt] = text.match(/\/\* >>> gemeinsam: anlage\.js (\w+) \*\/\n([\s\S]*?)\/\* <<< gemeinsam: anlage\.js \*\//);
   assert.equal(createHash("sha256").update(inhalt).digest("hex").slice(0, 12), summe, "nur in gemeinsam/anlage.js ändern, dann dev/gemeinsam.py");
 });
+
+test("Kopf: reicht unter die Statusleiste und bleibt beim Scrollen darunter", () => {
+  const css = readFileSync(new URL("../custom_components/dimplex_wpm/frontend/dimplex-wpm-panel.js", import.meta.url), "utf8");
+  const kopf = css.match(/^\.bar \{[^}]*\}/m)[0];
+  assert.match(kopf, /--oben: var\(--safe-area-inset-top, 0px\)/);
+  assert.match(kopf, /margin-top: calc\(-1 \* var\(--oben\)\); padding: var\(--oben\) /);
+});

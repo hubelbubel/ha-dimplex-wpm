@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.3 – 27.12.2026
+
+- Behoben: In der iPhone-App verschwand der Kopf mit Titel und Menüknopf beim Scrollen hinter der Statusleiste. Er bleibt jetzt darunter stehen.
+
 ## 0.6.2 – 22.12.2026
 
 - Zwei bisher unbekannte Ausgänge haben einen Namen: „Ausgang 53“ heißt jetzt „Mischer M22 zu“, „Ausgang 55 (Abtauen)“ heißt „Düsenringheizung“. Entitäts-ID und Verlauf bleiben.
