@@ -215,9 +215,6 @@ def findings(
             )
         elif ratio < SPF_MIN:
             out.append(Finding("environmental_low_ratio", "environmental_energy", {"ratio": ratio}))
-
-    if values.get("status") == "heating" and values.get("cooling_pump_m17") is True:
-        out.append(Finding("cooling_pump_while_heating", "cooling_pump_m17"))
     return out
 
 

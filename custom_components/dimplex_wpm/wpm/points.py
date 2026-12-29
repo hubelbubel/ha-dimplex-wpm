@@ -500,8 +500,8 @@ POINTS: tuple[Point, ...] = (
         quantity="energy",
         slow=True,
         note=(
-            "Dimplex nennt die Register „Umweltenergie“. An der Anlage bestätigt: Es ist der "
-            "gesamte Stromverbrauch der Wärmepumpe in kWh."
+            "Dimplex nennt die Register „Umweltenergie“. Es ist der Stromverbrauch in kWh, den der "
+            "WPM ausrechnet, nicht misst. An der Anlage zeigte er im Mittel 57 % der Stromklemme."
         ),
         legacy=("sensor.wp_umweltenergie",),
     ),

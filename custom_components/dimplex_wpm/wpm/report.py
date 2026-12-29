@@ -104,7 +104,6 @@ FINDING_TEXT = {
     "cop_implausible": "Leistungszahl im ruhigen Lauf unplausibel ({cop}).",
     "environmental_like_electric": "Wärme ÷ Register 334–336 = {ratio}: misst den Strom.",
     "environmental_low_ratio": "Wärme ÷ Register 334–336 = {ratio}: unplausibel.",
-    "cooling_pump_while_heating": "{name} meldet „an“ beim Heizen (Bit vermutlich anders belegt).",
     "electrical_factor": "Register 377 passt besser mit Faktor {suggest} (Stromklemme {meter} W).",
     "electrical_unclear": "Register 377 passt mit keinem Faktor zur Stromklemme ({meter} W).",
     "software_unsupported": "Softwarestand {software} wird nicht unterstützt.",

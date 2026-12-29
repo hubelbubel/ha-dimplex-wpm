@@ -147,9 +147,10 @@ async def test_auffaelligkeiten_an_der_anlage(unit) -> None:
     }
     assert ("zero", "regenerative_temperature") not in codes  # Register 25 bestätigt
     assert ("zero", "source_inlet_temperature") not in codes  # bekannt leer, anfangs aus
-    # Stromverbrauch ist bestätigt, also keine Schätzung mehr
+    # Bedeutung der Register ist bekannt (gerechneter Strom), also keine Schätzung mehr
     assert ("environmental_like_electric", "environmental_energy") not in codes
-    assert ("cooling_pump_while_heating", "cooling_pump_m17") in codes
+    # Bit 60 ist dauernd an, die Meldung dazu half niemandem
+    assert "cooling_pump_m17" not in {key for _, key in codes}
     # Verdichter gerade erst gestartet: Leistungszahl wird noch nicht geprüft
     assert ("cop_implausible", "heating_power") not in codes
     # Nach 30 min Lauf: 570 W / 800 W = 0,7 → unplausibel (Rohwerte des ersten Auslesens)

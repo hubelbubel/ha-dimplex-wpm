@@ -140,6 +140,14 @@ test("Abgleich Zähler „Umweltenergie“ mit dem Stromzähler", () => {
   assert.equal(compareCounter(rows([[60, 21], [55, 19], [70, 22]])).verdict, "other");
 });
 
+test("Hinweis zur Arbeitszahl gesamt nennt die Richtung der Abweichung", () => {
+  const { totalFactorHint } = panel;
+  assert.match(totalFactorHint({ days: 22, median: 0.57, verdict: "other" }), /57\u00a0% deines Stromzählers.*zu gut/);
+  assert.match(totalFactorHint({ days: 5, median: 1.4, verdict: "other" }), /zu schlecht/);
+  assert.doesNotMatch(totalFactorHint({ days: 5, median: 0.95, verdict: "electric" }), /vermutlich/);
+  assert.doesNotMatch(totalFactorHint({ days: 1, median: null, verdict: null }), /vermutlich/);
+});
+
 test("Strom im Anlagenbild: Klemme vor Rechenwert des WPM", () => {
   assert.equal(electricText(2780, 2150), "Strom 2,8 kW");
   assert.equal(electricText(null, 2150), "Strom ≈ 2,2 kW");

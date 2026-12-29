@@ -165,8 +165,6 @@ export function findingText(f, names = {}) {
       return `Wärmemenge geteilt durch „Umweltenergie“ ergibt ${fmt(d.ratio, 2)}. Das ist eine typische Jahresarbeitszahl: Der Zähler misst vermutlich den Stromverbrauch.`;
     case "environmental_low_ratio":
       return `Wärmemenge geteilt durch „Umweltenergie“ ergibt nur ${fmt(d.ratio, 2)}. Das ist unplausibel.`;
-    case "cooling_pump_while_heating":
-      return `${name} meldet „in Betrieb“, während die Wärmepumpe heizt. Bei Software M liegt auf diesem Bit vermutlich ein anderer Ausgang. Der Mitschnitt der Ein- und Ausgänge zeigt, in welchen Lagen es an ist.`;
     case "electrical_factor":
       return `Die elektrische Leistung zeigt ${fmtPower(d.value)}, dein Stromzähler misst ${fmtPower(d.meter)}. Mit Faktor ${fmt(d.suggest, 0)} statt ${fmt(d.scale, 0)} wären es ${fmtPower(d.value_suggest)}.`;
     case "electrical_unclear":
@@ -420,7 +418,7 @@ export function periodSum(rows, n, now = Date.now(), useMeter = false) {
 /**
  * Vergleicht den Zähler „Umweltenergie“ Tag für Tag mit dem eigenen Stromzähler.
  * Ab 3 Tagen mit mindestens 2 kWh: Liegt der Median des Verhältnisses zwischen 0,85 und 1,15,
- * misst das Register den Stromverbrauch (`electric`), sonst etwas anderes (`other`).
+ * passt der Rechenwert des WPM zum Stromzähler (`electric`), sonst nicht (`other`).
  */
 export function compareCounter(rows) {
   const ratios = rows.filter((r) => r.meter >= 2 && r.counter > 0).map((r) => r.counter / r.meter).sort((a, b) => a - b);
@@ -429,6 +427,17 @@ export function compareCounter(rows) {
   const median = ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2;
   const rounded = Math.round(median * 100) / 100;
   return { days: ratios.length, median: rounded, verdict: rounded >= 0.85 && rounded <= 1.15 ? "electric" : "other" };
+}
+
+/**
+ * Hinweis zur „Arbeitszahl gesamt“: Sie teilt durch den Strom, den der WPM ausrechnet.
+ * Weicht er vom eigenen Stromzähler ab, steht dabei, in welche Richtung sie falsch liegt.
+ */
+export function totalFactorHint(cmp) {
+  const base = "Die „Arbeitszahl gesamt“ (seit Einbau) nutzt dagegen den Strom, den die Wärmepumpe selbst ausrechnet (Register 334–336).";
+  if (cmp?.verdict !== "other") return base;
+  const side = cmp.median < 1 ? "zu gut" : "zu schlecht";
+  return `${base} Er lag im Mittel bei ${fmt(cmp.median * 100, 0)}\u00a0% deines Stromzählers, deshalb sieht sie vermutlich ${side} aus.`;
 }
 
 /** Verlauf eines Ein/Aus-Sensors → Starts und Laufzeit (h) im Zeitraum. */
@@ -1466,7 +1475,7 @@ class DimplexWpmPanel extends HTMLElement {
         fact("Wärmemenge Heizen", fmt(v.heat_energy_heating, 0, "kWh"), null, "heat_energy_heating"),
         fact("Wärmemenge Warmwasser", fmt(v.heat_energy_hot_water, 0, "kWh"), null, "heat_energy_hot_water"),
         fact("Stromverbrauch gesamt", fmt(v.environmental_energy, 0, "kWh"),
-          v.environmental_energy ? `Jahresarbeitszahl seit Einbau ${fmt(heatTotal / v.environmental_energy, 2)}, laut WPM (beides gerechnet)` : null, "environmental_energy"),
+          v.environmental_energy ? `Jahresarbeitszahl seit Einbau ${fmt(heatTotal / v.environmental_energy, 2)}, beides vom WPM gerechnet, nicht gemessen` : null, "environmental_energy"),
         fact("Verdichter", fmt(v.runtime_compressor_1, 0, "h"), "Laufzeit gesamt", "runtime_compressor_1"),
         fact("Parallelverschiebung", fmt(v.parallel_shift, 0, "K"), null, "parallel_shift"),
         fact("Warmwasser-Soll", fmt(v.hot_water_target, 0, "°C"), `Max. ${fmt(v.hot_water_maximum, 0)} · Min. ${fmt(v.hot_water_minimum, 0)} °C`, "hot_water_target"),
@@ -1651,8 +1660,9 @@ class DimplexWpmPanel extends HTMLElement {
             ]))
           : h("p", { class: "muted" }, "Noch keine Tageswerte. Home Assistant sammelt sie ab der Einrichtung, die ersten erscheinen morgen."),
         counterUnverified ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme durch den Zähler „Umweltenergie“ (Register 334–336). An deiner Anlage passt er zum Stromverbrauch; bestätigt ist das nicht. Mit einem eigenen Stromzähler (unter Konfigurieren) wird sie gemessen.") : null,
-        !useMeter && !counterUnverified ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme durch den Stromverbrauch, den die Wärmepumpe selbst zählt (Register 334–336).") : null,
-        useMeter ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme der Wärmepumpe durch deinen eigenen Stromzähler. Eine Stromklemme ist nicht ganz genau; über mehrere Tage gleicht sich das aus.") : null),
+        !useMeter && !counterUnverified ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme durch den Stromverbrauch, den die Wärmepumpe selbst ausrechnet, nicht misst (Register 334–336). Er kann deutlich vom echten Verbrauch abweichen.") : null,
+        useMeter ? h("p", { class: "muted small-text" }, "Die Arbeitszahl teilt die Wärme der Wärmepumpe durch deinen eigenen Stromzähler. Eine Stromklemme ist nicht ganz genau; über mehrere Tage gleicht sich das aus.") : null,
+        useMeter ? h("p", { class: "muted small-text" }, totalFactorHint(compareCounter(e.rows))) : null),
       useMeter ? this._meterSection() : null,
       h("section", {}, h("h2", {}, "Wärme je Tag"), e.rows.length ? this._barChart(e.rows.slice(-30)) : h("p", { class: "muted" }, "Noch keine Tageswerte.")),
       h("section", {}, h("h2", {}, "Verdichter"),
@@ -1862,7 +1872,7 @@ class DimplexWpmPanel extends HTMLElement {
         const verdict = cmp.verdict === "electric"
           ? `Der Stromverbrauch-Zähler der Wärmepumpe (Register 334–336) passt zu deinem Zähler: An ${cmp.days} Tagen lag er im Mittel bei ${fmt(cmp.median * 100, 0)}\u00a0% deines Zählers.`
           : cmp.verdict === "other"
-            ? `Der Stromverbrauch-Zähler der Wärmepumpe (Register 334–336) weicht von deinem Zähler ab: An ${cmp.days} Tagen lag er im Mittel bei ${fmt(cmp.median * 100, 0)}\u00a0% deines Zählers.`
+            ? `Der Stromverbrauch-Zähler der Wärmepumpe (Register 334–336) weicht von deinem Zähler ab: An ${cmp.days} Tagen lag er im Mittel bei ${fmt(cmp.median * 100, 0)}\u00a0% deines Zählers. Die Wärmepumpe rechnet diesen Wert nur aus, sie misst ihn nicht. Die Arbeitszahlen für heute, 7 und 30 Tage nehmen deshalb deinen Zähler.`
             : `Für den Vergleich mit dem Stromverbrauch-Zähler der Wärmepumpe braucht es 3 Tage mit Werten (bisher ${cmp.days}).`;
         out.push(h("p", {}, verdict));
         const last = e.rows.filter((r) => r.meter > 0).slice(-7).reverse();

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.6.4 – 29.12.2026
+
+- Die Meldung „Kühlpumpe M17 in Betrieb, während die Wärmepumpe heizt“ entfällt. Das Signal ist dauernd an und zeigt sehr wahrscheinlich keine laufende Kühlpumpe.
+- Der Stromverbrauch-Zähler der Wärmepumpe (Register 334–336) ist jetzt als gerechnet gekennzeichnet. Er kann deutlich unter dem echten Verbrauch liegen; der Abgleich mit dem eigenen Stromzähler erklärt das.
+- Effizienz: Mit eigenem Stromzähler steht dabei, dass die „Arbeitszahl gesamt“ den gerechneten Strom nutzt und ob sie dadurch vermutlich zu gut oder zu schlecht aussieht.
+
 ## 0.6.3 – 27.12.2026
 
 - Behoben: In der iPhone-App verschwand der Kopf mit Titel und Menüknopf beim Scrollen hinter der Statusleiste. Er bleibt jetzt darunter stehen.

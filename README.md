@@ -38,7 +38,7 @@ Abgelesen werden die Betriebsdaten alle 30 s, Einstellungen, Zähler und Softwar
 | Softwarestand | 65–67 | – | geprüft |
 | Laufzeiten | 71–78 | h | geprüft |
 | Wärmemenge Heizen / Warmwasser | 303–305, 306–308 | kWh | geprüft |
-| Stromverbrauch (Dimplex: „Umweltenergie“) | 334–336 | kWh | geprüft: gesamter Stromverbrauch |
+| Stromverbrauch (Dimplex: „Umweltenergie“) | 334–336 | kWh | Adresse geprüft, Wert vom WPM **gerechnet**, nicht gemessen: an der Anlage im Mittel 57 % der Stromklemme |
 | Betriebsmodus, Smart Grid, Sperre extern | 222, 374, 337 | Code | – |
 | Einstellungen Heizkreis und Warmwasser | 46, 47, 223, 224, 243–245, 252, 254, 255, 352 | – | – |
 | Verdichter 1, Ventilator, Warmwasserpumpe M18, Erzeugerkreispumpe M16 | Coils 41, 43, 46, 49 | – | passt zum Display (Heizbetrieb), im Logbuch und im Mitschnitt zu Status und Sperre: Heizen, Warmwasser, Abtauen (Ventilator aus, Verdichter an), Sperre Regenerativ (M16 an, Verdichter aus) |
@@ -91,7 +91,7 @@ Unter Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurie
 |---|---|---|
 | Arbeitszahl | Energiesensor hinterlegt | Wärme ÷ gemessener Strom statt Stromverbrauch aus Register 334–336 |
 | Register 377 gegen gemessene Leistung | Verdichter läuft seit 5 min, Zähler über 300 W | Faktor 1, 10 oder 100, der am nächsten liegt; bis 35 % Abweichung gilt er als passend. Passt ein anderer als der eingestellte, schlägt die Diagnose ihn zum Übernehmen vor |
-| Register 334–336 gegen Stromzähler | mindestens 3 Tage mit je 2 kWh | Median des Verhältnisses zwischen 85 und 115 %: misst den Stromverbrauch, sonst etwas anderes |
+| Register 334–336 gegen Stromzähler | mindestens 3 Tage mit je 2 kWh | Median des Verhältnisses zwischen 85 und 115 %: passt zum Stromzähler, sonst weicht der Rechenwert des WPM ab |
 
 Aus dem hinterlegten Stromzähler entstehen zwei eigene Sensoren. Sie laufen auch weiter, wenn die Verbindung zum WPM fehlt:
 
@@ -119,6 +119,8 @@ Der WPM misst seinen Strom nicht, er rechnet ihn aus Betriebsdaten aus. Dimplex 
 | nach dem Abschalten | sofort etwa 0 W | fällt über etwa 30 min langsam von 2,0 kW auf 820 W |
 | im Lauf | 2,7–2,8 kW | 2,1–2,2 kW, also etwa 20 % weniger; der Verlauf passt aber |
 | beim Start | steigt mit (Minutenmittel) | springt 1–2 min früher hoch |
+
+Auch der Stromverbrauch-Zähler (Register 334–336) ist gerechnet: Bis zum 27.12.2026 lag er an 22 Tagen im Mittel bei 57 % der Stromklemme. Die „Arbeitszahl gesamt“ teilt durch ihn und sieht deshalb vermutlich zu gut aus.
 
 Die Heizleistung (Register 375) verhält sich genauso: Bei stehendem Verdichter zeigt sie weiter einige Hundert Watt. Daraus folgt:
 
@@ -288,7 +290,7 @@ Unter **Wärmepumpe → Diagnose** (nur für Administratoren):
 - **Mitschnitt der Ein- und Ausgänge:** Bei jeder Abfrage (alle 30 s) liest die Integration alle Bits 1–128 und zählt je Bit, wie lange es in welcher Lage an war. Die Lage ist der Status, bei „Gesperrt“ mit Grund: Heizen, Pause, Warmwasser, Abtauen, Durchflussüberwachung, Sperre Regenerativ, Sperre Pumpenvorlauf und so weiter. Die Tabelle zeigt je Bit und Lage, wie viel Prozent der Zeit es an war. Ein Bit, das nur beim Abtauen an ist, gehört zum Abtauen; eines, das bei Warmwasser ausgeht, ist eine Heizungspumpe. Der Diagnose-Download enthält dazu eine Zeitleiste in Ortszeit mit den letzten 10.000 Lagewechseln und Schaltvorgängen. Zu jeder Runde mit einem Wechsel stehen dort Außen, Vorlauf, Rücklauf, Rücklauf-Soll, Warmwasser, Kamin-Speicher und die Leistung der Stromklemme; daran lässt sich ablesen, worauf ein unbekanntes Bit reagiert. Der Mitschnitt liegt im `.storage` von Home Assistant und übersteht Neustarts; „Neu beginnen“ (nur Administratoren) löscht ihn. Er kostet zwei Modbus-Anfragen mehr je Abfrage.
 - **Vorher/Nachher:** Register und Bits 1–128 merken, am Display einen Wert verstellen oder einen Betriebswechsel abwarten, vergleichen. So findet man Einstellregister und ordnet die Ausgänge zu: beim Heizen merken, vergleichen bei Warmwasser, Abtauen oder wenn der Kamin-Mischer fährt.
 - **Datenpunkte:** Register, Rohwert und Wert jedes Datenpunkts. Adresse und Faktor lassen sich ändern. Änderungen gelten sofort, stehen in den Optionen des Eintrags und bleiben bei Updates erhalten. Ansehen und zurücksetzen lassen sie sich auch ohne Panel: Einstellungen → Geräte & Dienste → Dimplex Wärmepumpe → Konfigurieren.
-- **Auffälligkeiten:** dauerhaft 0,0, −99,9, unbekannte Codes, eine Leistungszahl außerhalb von 1 bis 7, Heizleistung bei stehendem Verdichter, das Verhältnis Wärmemenge zu Register 334–336 (solange nicht bestätigt) und die Kühlpumpe M17 im Heizbetrieb.
+- **Auffälligkeiten:** dauerhaft 0,0, −99,9, unbekannte Codes, eine Leistungszahl außerhalb von 1 bis 7, Heizleistung bei stehendem Verdichter und das Verhältnis Wärmemenge zu Register 334–336 (solange nicht bestätigt).
 
 | Fühlersuche | Diagnose |
 |---|---|
@@ -374,4 +376,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.6.3, 128 pytest- und 33 node-Tests, mypy strict.
+Version 0.6.4, 128 pytest- und 34 node-Tests, mypy strict.
