@@ -376,4 +376,4 @@ Rückkanal von der echten Anlage: Diagnose herunterladen (Gerät → ⋮ → Dia
 
 ## Stand
 
-Version 0.6.4, 128 pytest- und 34 node-Tests, mypy strict.
+Version 0.6.5, 134 pytest- und 34 node-Tests, mypy strict.

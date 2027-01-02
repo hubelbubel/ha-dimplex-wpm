@@ -396,6 +396,10 @@ EXCEPTIONS = {
         "Schreiben gesperrt: Die Außentemperatur ist unplausibel, die Adressen passen vermutlich nicht.",
         "Writing blocked: the outdoor temperature is implausible, the addresses probably do not match.",
     ),
+    "write_blocked_remapped": (
+        "Schreiben gesperrt: Für diesen Datenpunkt ist in der Diagnose ein anderes Register oder ein anderer Faktor eingetragen. Erst dort zurücksetzen.",
+        "Writing blocked: a different register or factor is set for this data point in the diagnostics. Reset it there first.",
+    ),
 }
 ISSUES = {
     "meter_templates_active": (

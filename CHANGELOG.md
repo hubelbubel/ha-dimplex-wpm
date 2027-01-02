@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.6.5 – 02.01.2027
+
+- Behoben: Arbeitszahlen, Betriebsprotokoll, Mitschnitt und die letzten guten Zählerstände wurden nur beim sauberen Beenden von Home Assistant gespeichert. Nach einem Stromausfall oder Absturz fehlte alles seit dem letzten Start. Jetzt werden sie laufend gespeichert, es fehlen höchstens die letzten 5 bis 10 Minuten.
+- Sicherheit: Einstellungen, deren Adresse oder Faktor du unter „Diagnose“ umgestellt hast, lassen sich nicht mehr schreiben. Sonst könnte ein Wert im falschen Register der Wärmepumpe landen.
+- Meldet der Stromzähler eine unsinnige Zahl („nan“), zählt das wie kein Messwert.
+
 ## 0.6.4 – 29.12.2026
 
 - Die Meldung „Kühlpumpe M17 in Betrieb, während die Wärmepumpe heizt“ entfällt. Das Signal ist dauernd an und zeigt sehr wahrscheinlich keine laufende Kühlpumpe.

@@ -85,6 +85,12 @@ class DimplexEntity(CoordinatorEntity[DimplexCoordinator]):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=f"write_blocked_{reason}"
             )
+        if self.key in self.coordinator.device.overrides:
+            # Zum Lesen darf ein Datenpunkt umziehen. Geschrieben wird nur, wohin points.py zeigt:
+            # Ein Zahlendreher träfe sonst ein fremdes Register, ein Faktor umginge die Grenzen.
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="write_blocked_remapped"
+            )
         try:
             await self.coordinator.device.async_write(self.key, value)
         except ValueError as err:

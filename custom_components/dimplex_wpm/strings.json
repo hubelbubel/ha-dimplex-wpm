@@ -702,6 +702,9 @@
     },
     "write_blocked_outdoor_implausible": {
       "message": "Writing blocked: the outdoor temperature is implausible, the addresses probably do not match."
+    },
+    "write_blocked_remapped": {
+      "message": "Writing blocked: a different register or factor is set for this data point in the diagnostics. Reset it there first."
     }
   },
   "issues": {

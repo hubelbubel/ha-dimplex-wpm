@@ -13,11 +13,11 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_CIRCULATION_POWER, CONF_CIRCULATION_SWITCH, CONF_ROOM_SENSORS, DOMAIN
 from .efficiency import POWER_TO_W, state_number
+from .store import RegularStore
 from .wpm import WpmDevice
 from .wpm.operation import SETTING_KEYS, OperationLog, sample_from
 
@@ -47,8 +47,11 @@ class OperationRecording:
         self.hass = hass
         self.entry = entry
         self.log = OperationLog()
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, storage_key(entry.entry_id)
+        self._store = RegularStore(
+            hass,
+            STORAGE_VERSION,
+            storage_key(entry.entry_id),
+            lambda: self.log.as_dict(),  # noqa: PLW0108 - async_load ersetzt das Protokoll
         )
 
     @property
@@ -90,7 +93,7 @@ class OperationRecording:
         self.log = OperationLog.from_dict(await self._store.async_load())
 
     async def async_save(self) -> None:
-        await self._store.async_save(self.log.as_dict())
+        await self._store.async_save()
 
     def update(self, device: WpmDevice, meter_w: float | None) -> None:
         """Nach jeder erfolgreichen Leserunde."""
@@ -107,7 +110,7 @@ class OperationRecording:
             )
         )
         self.log.observe_settings(now.timestamp(), {k: device.value(k) for k in SETTING_KEYS})
-        self._store.async_delay_save(self.log.as_dict, SAVE_DELAY)
+        self._store.save_within(SAVE_DELAY)
 
     def note_write(self, key: str, value: Any) -> None:
         if key in SETTING_KEYS:

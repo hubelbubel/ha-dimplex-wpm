@@ -702,6 +702,9 @@
     },
     "write_blocked_outdoor_implausible": {
       "message": "Schreiben gesperrt: Die Außentemperatur ist unplausibel, die Adressen passen vermutlich nicht."
+    },
+    "write_blocked_remapped": {
+      "message": "Schreiben gesperrt: Für diesen Datenpunkt ist in der Diagnose ein anderes Register oder ein anderer Faktor eingetragen. Erst dort zurücksetzen."
     }
   },
   "issues": {

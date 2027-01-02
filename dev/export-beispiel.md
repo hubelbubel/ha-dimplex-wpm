@@ -1,6 +1,6 @@
 # Wärmepumpe: Betriebsdaten für Vorschläge zur Optimierung
 
-Erstellt am 29.12.2026 um 08:44 von der Home-Assistant-Integration „Dimplex Wärmepumpe“ 0.6.4. Protokoll seit 27.12.2026.
+Erstellt am 29.12.2026 um 08:44 von der Home-Assistant-Integration „Dimplex Wärmepumpe“ 0.6.5. Protokoll seit 27.12.2026.
 
 ## Auftrag an dich
 

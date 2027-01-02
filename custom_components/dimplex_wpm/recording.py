@@ -7,10 +7,10 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .store import RegularStore
 from .wpm import WpmDevice
 from .wpm.analysis import used_coils
 from .wpm.recorder import RECORDED_BITS, BitRecorder, context_of, ranges, situation_of
@@ -50,15 +50,18 @@ class BitRecording:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.recorder = BitRecorder()
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, storage_key(entry.entry_id)
+        self._store = RegularStore(
+            hass,
+            STORAGE_VERSION,
+            storage_key(entry.entry_id),
+            lambda: self.recorder.as_dict(),  # noqa: PLW0108 - async_load ersetzt den Mitschnitt
         )
 
     async def async_load(self) -> None:
         self.recorder = BitRecorder.from_dict(await self._store.async_load())
 
     async def async_save(self) -> None:
-        await self._store.async_save(self.recorder.as_dict())
+        await self._store.async_save()
 
     def update(self, device: WpmDevice, meter_w: float | None = None) -> None:
         """Nach jeder erfolgreichen Leserunde; ``meter_w`` ist die Leistung der Stromklemme."""
@@ -69,7 +72,7 @@ class BitRecording:
             situation_of(device),
             context_of(device, meter_w),
         )
-        self._store.async_delay_save(self.recorder.as_dict, SAVE_DELAY)
+        self._store.save_within(SAVE_DELAY)
 
     async def async_reset(self) -> None:
         self.recorder.reset()

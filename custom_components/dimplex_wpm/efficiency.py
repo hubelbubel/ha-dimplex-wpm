@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from datetime import date
+import math
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_METER_ENERGY, CONF_METER_POWER, DOMAIN
+from .store import RegularStore
 from .wpm import WpmDevice
 from .wpm.counters import CounterGuard
 from .wpm.efficiency import (
@@ -52,6 +53,8 @@ def state_number(
         value = float(state.state)
     except ValueError:
         return None
+    if not math.isfinite(value):
+        return None  # „nan“ oder „inf“ würde in den Summen für immer stehen bleiben
     if factors is None:
         return value
     unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
@@ -73,9 +76,7 @@ class EfficiencyTracker:
         self.meter_total = MeterTotal()
         self.counters = CounterGuard()
         """Zählerstände des WPM, gemeinsam mit ``WpmDevice``; hier nur gespeichert."""
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, storage_key(entry.entry_id)
-        )
+        self._store = RegularStore(hass, STORAGE_VERSION, storage_key(entry.entry_id), self.as_dict)
 
     @property
     def meter_energy(self) -> str | None:
@@ -99,7 +100,7 @@ class EfficiencyTracker:
         self.counters.load((data or {}).get("counters"))
 
     async def async_save(self) -> None:
-        await self._store.async_save(self.as_dict())
+        await self._store.async_save()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -116,7 +117,7 @@ class EfficiencyTracker:
         source = self.meter_energy
         value = state_number(self.hass, source, ENERGY_TO_KWH)
         self.meter_total.add(value, source, dt_util.utcnow().timestamp())
-        self._store.async_delay_save(self.as_dict, SAVE_DELAY)
+        self._store.save_within(SAVE_DELAY)
 
     def update(self, device: WpmDevice) -> None:
         """Nach jeder Leserunde: die aktuellen Zählerstände übernehmen."""
@@ -128,7 +129,7 @@ class EfficiencyTracker:
             "meter": state_number(self.hass, self.meter_energy, ENERGY_TO_KWH),
         }
         self.ledger.add(self.today(), values, self.meter_energy)
-        self._store.async_delay_save(self.as_dict, SAVE_DELAY)
+        self._store.save_within(SAVE_DELAY)
 
     def period(self, days: int) -> Period:
         """Arbeitszahl über ``days`` Tage: mit eigenem Stromzähler, sobald er Tage hat."""
