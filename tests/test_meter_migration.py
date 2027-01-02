@@ -140,7 +140,9 @@ async def test_energie_dashboard_ohne_sprung(
 ) -> None:
     """Der Recorder rechnet die Summe über den Umzug hinweg ohne Sprung weiter."""
     await async_setup_component(hass, "sensor", {})
-    beginn = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    # Nächste volle Stunde: Den laufenden Abschnitt hat der Recorder beim Start schon berechnet, dann
+    # fehlte die Statistik (der Test scheiterte zwischen Minute 5 und 10 jeder Stunde)
+    beginn = dt_util.utcnow().replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
     freezer.move_to(beginn + timedelta(seconds=10))
     zaehler = {**KWH, "state_class": "total_increasing"}
     hass.states.async_set(ALT_ENERGIE, "460.0", zaehler)
